@@ -9,6 +9,7 @@ import {
     Mail,
     PackageCheck,
     Printer,
+    ReceiptText,
     Save,
     Undo2,
 } from 'lucide-react'
@@ -33,6 +34,7 @@ type InvoiceMenuProps = {
     canRevert: boolean
     canDuplicate: boolean
     canConvertToGoodsReceipt: boolean
+    canConvertToPriceQuote: boolean
     isSaving: boolean
     isDuplicating: boolean
     isExportingXml: boolean
@@ -50,6 +52,7 @@ type InvoiceMenuProps = {
     onConvertToCreditNote: () => void
     onConvertToDeliveryNote: () => void
     onConvertToGoodsReceipt: () => void
+    onConvertToPriceQuote: () => void
     onTaxConfirm: () => void
 }
 
@@ -60,6 +63,7 @@ function InvoiceMenu(props: InvoiceMenuProps) {
         canTaxConfirm, isTaxConfirming, onSave, onSaveClosingText, onPrint, onEmail,
         onExportXml, onExportHalcom, onRevert, onDuplicate,
         onConvertToCreditNote, onConvertToDeliveryNote, onConvertToGoodsReceipt, onTaxConfirm,
+        canConvertToPriceQuote, onConvertToPriceQuote,
     } = props
     return (
         <Menubar className="w-fit">
@@ -101,6 +105,9 @@ function InvoiceMenu(props: InvoiceMenuProps) {
                         <MenubarSubContent className="min-w-56 whitespace-nowrap">
                             <MenubarItem onClick={onConvertToDeliveryNote}>
                                 <PackageCheck />Convert to delivery note
+                            </MenubarItem>
+                            <MenubarItem disabled={!canConvertToPriceQuote} onClick={onConvertToPriceQuote}>
+                                <ReceiptText />Convert to price quote
                             </MenubarItem>
                             <MenubarItem onClick={onConvertToCreditNote}>
                                 <FileMinus2 />Convert to credit note

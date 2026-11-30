@@ -36,6 +36,7 @@ import { useInvoiceHalcomExport } from './hooks/useInvoiceHalcomExport'
 import { useInvoiceKeyboardShortcuts } from './hooks/useInvoiceKeyboardShortcuts'
 import { useInvoiceLoader } from './hooks/useInvoiceLoader'
 import { useInvoiceNumberNavigation } from './hooks/useInvoiceNumberNavigation'
+import { useInvoicePriceQuoteConversion } from './hooks/useInvoicePriceQuoteConversion'
 import { useInvoicePrint } from './hooks/useInvoicePrint'
 import { useInvoiceRevert } from './hooks/useInvoiceRevert'
 import { useInvoiceSave } from './hooks/useInvoiceSave'
@@ -64,6 +65,9 @@ function InvoicePage() {
         draft, navigate, allowNavigation: guard.allowNavigation,
     })
     const creditNoteConversion = useInvoiceCreditNoteConversion({
+        draft, navigate, allowNavigation: guard.allowNavigation,
+    })
+    const priceQuoteConversion = useInvoicePriceQuoteConversion({
         draft, navigate, allowNavigation: guard.allowNavigation,
     })
 
@@ -172,6 +176,7 @@ function InvoicePage() {
                 canRevert={revert.canRevert}
                 canDuplicate={loader.invoiceId != null && !loader.isLoading && !save.isSaving}
                 canConvertToGoodsReceipt={!loader.isLoading && !loader.error && draft.invoiceItems.length > 0}
+                canConvertToPriceQuote={!loader.isLoading && !loader.error && !save.isSaving && !duplicate.isDuplicating}
                 isSaving={save.isSaving} isDuplicating={duplicate.isDuplicating}
                 onSave={() => { void save.requestSave() }} onPrint={print.printInvoice}
                 onSaveClosingText={() => { void save.requestSaveClosingText() }}
@@ -182,6 +187,7 @@ function InvoicePage() {
                 onConvertToDeliveryNote={deliveryNoteConversion.convertToDeliveryNote}
                 onConvertToCreditNote={creditNoteConversion.convertToCreditNote}
                 onConvertToGoodsReceipt={() => setGoodsReceiptDialogOpen(true)}
+                onConvertToPriceQuote={priceQuoteConversion.convertToPriceQuote}
                 onDuplicate={() => { void duplicate.duplicate() }} />
             <Button type="button" variant="outline" size="icon" aria-label="Previous invoice"
                 disabled={!navigation.canNavigatePrevious} onClick={navigation.navigatePrevious}><ChevronLeft /></Button>

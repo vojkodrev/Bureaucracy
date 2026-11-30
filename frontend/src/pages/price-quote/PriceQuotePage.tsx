@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
 import WarningAlert from '@/components/WarningAlert'
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
@@ -17,7 +17,7 @@ import PriceQuoteMenu from './PriceQuoteMenu'
 import PriceQuoteNumberAlert from './PriceQuoteNumberAlert'
 import PriceQuoteSummary from './PriceQuoteSummary'
 import UnsavedPriceQuoteAlerts from './UnsavedPriceQuoteAlerts'
-import { usePriceQuoteDraft } from './hooks/usePriceQuoteDraft'
+import { usePriceQuoteDraft, type PriceQuoteConversionDraft } from './hooks/usePriceQuoteDraft'
 import { usePriceQuoteDuplicate } from './hooks/usePriceQuoteDuplicate'
 import { usePriceQuoteDueDate } from './hooks/usePriceQuoteDueDate'
 import { usePriceQuoteInvoiceConversion } from './hooks/usePriceQuoteInvoiceConversion'
@@ -32,11 +32,15 @@ import { useUnsavedPriceQuoteGuard } from './hooks/useUnsavedPriceQuoteGuard'
 export default function PriceQuotePage() {
     const { quoteNumber: routeQuoteNumber } = useParams()
     const navigate = useNavigate()
+    const location = useLocation()
+    const state = location.state as { convertedInvoice?: PriceQuoteConversionDraft } | null
     const draftState = usePriceQuoteDraft()
     const { draft, setDraft, setField } = draftState
     const guard = useUnsavedPriceQuoteGuard(draftState.hasUnsavedChanges)
     const loader = usePriceQuoteLoader({
-        routeQuoteNumber, replaceDraft: setDraft, markClean: draftState.markClean,
+        routeQuoteNumber, invoiceConversion: state?.convertedInvoice,
+        replaceDraft: setDraft, markClean: draftState.markClean,
+        markUnsaved: draftState.markUnsaved,
         clearCleanDraft: draftState.clearCleanDraft,
         disallowNavigation: guard.disallowNavigation,
     })
