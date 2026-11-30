@@ -68,7 +68,7 @@
                 <span>Znesek skupaj brez popusta</span><span>{{.Document.NetBeforeDiscount}}</span>
                 <span>Obračunani popust</span><span>{{.Document.DiscountTotal}}</span>
                 {{end}}
-                <strong>Znesek brez DDV skupaj</strong>
+                <strong{{if .Document.DiscountTotal}} class="total-rule"{{end}}>Znesek brez DDV skupaj</strong>
                 <strong>{{.Document.NetTotal}}</strong>
                 <strong>DDV skupaj</strong>
                 <strong>{{.Document.TaxTotal}}</strong>
