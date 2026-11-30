@@ -43,6 +43,7 @@ export function usePriceQuoteSave({
                 customerAddress: emptyToNull(draft.customerAddress),
                 customerCity: emptyToNull(draft.customerCity),
                 introductoryText: emptyToNull(draft.introductoryText),
+                purchaseOrderNumber: emptyToNull(draft.purchaseOrderNumber),
                 closingText: emptyToNull(draft.closingText),
                 items: draft.items.map((item, index) => ({
                     id: item.id > 0 ? item.id : null, sequence: index + 1,

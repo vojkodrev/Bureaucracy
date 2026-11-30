@@ -13,6 +13,7 @@ type StoredPriceQuote = {
     customerCountry: string
     issueDate: number | null
     dueDate: number | null
+    purchaseOrderNumber?: string
     introductoryText: string
     closingText: string
     items: InvoiceItem[]

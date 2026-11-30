@@ -47,7 +47,7 @@ const priceQuoteQuery = `
     query PriceQuote($businessYear: String!, $quoteNumber: String!) {
         priceQuote(businessYear: $businessYear, quoteNumber: $quoteNumber) {
             id quoteNumber issueDate dueDate customerCode customerName customerAddress
-            customerPostalCode customerCity customerCountry amount introductoryText closingText
+            customerPostalCode customerCity customerCountry amount purchaseOrderNumber introductoryText closingText
             items { id sequence productCode productName unit taxCode taxRate unitPrice
                 unitTaxAmount quantity discount netAmount grossAmount }
         }

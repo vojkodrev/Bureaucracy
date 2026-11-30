@@ -38,6 +38,7 @@ function draftFromPriceQuote(priceQuote: PriceQuote): PriceQuoteDraft {
         customerCountry: priceQuote.customerCountry ?? '',
         issueDate: dateFromValue(priceQuote.issueDate), dueDate: dateFromValue(priceQuote.dueDate),
         introductoryText: priceQuote.introductoryText ?? '',
+        purchaseOrderNumber: priceQuote.purchaseOrderNumber ?? '',
         closingText: priceQuote.closingText ?? '', items: priceQuote.items ?? [],
     }
 }

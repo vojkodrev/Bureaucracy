@@ -19,6 +19,10 @@
                 <span>{{.Document.DueDate}}</span>
                 <strong>Kraj izdaje :</strong>
                 <span>{{.Document.IssuePlace}}</span>
+                {{if .Document.PurchaseOrderNumber}}
+                <strong>Naro&#269;ilnica :</strong>
+                <span>{{.Document.PurchaseOrderNumber}}</span>
+                {{end}}
             </div>
         </section>
 

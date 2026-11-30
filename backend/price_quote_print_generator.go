@@ -60,11 +60,12 @@ func (generator *PriceQuotePrintGenerator) Generate(
 		return nil, err
 	}
 	document := invoicePrintDocument{
-		InvoiceNumber: displayNumber,
-		Title:         strings.TrimSpace(trimmedString(quote.CustomerName) + " " + displayNumber),
-		IssueDate:     formatDocumentDate(quote.IssueDate),
-		DueDate:       formatDocumentDate(quote.DueDate),
-		IssuePlace:    valueOrDefault(quote.IssuePlace, "1000 Ljubljana"),
+		InvoiceNumber:       displayNumber,
+		Title:               strings.TrimSpace(trimmedString(quote.CustomerName) + " " + displayNumber),
+		PurchaseOrderNumber: trimmedString(quote.PurchaseOrderNumber),
+		IssueDate:           formatDocumentDate(quote.IssueDate),
+		DueDate:             formatDocumentDate(quote.DueDate),
+		IssuePlace:          valueOrDefault(quote.IssuePlace, "1000 Ljubljana"),
 		Customer: invoicePrintCustomer{
 			Name: trimmedString(quote.CustomerName), Address: trimmedString(quote.CustomerAddress),
 			Location: customerLocation(quote.CustomerPostalCode, quote.CustomerCity), TaxID: trimmedString(quote.CustomerTaxID),

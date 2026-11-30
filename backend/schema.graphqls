@@ -291,6 +291,7 @@ type PriceQuote {
   amount: Float
   introductoryText: String
   closingText: String
+  purchaseOrderNumber: String
   items: [InvoiceItem!]!
 }
 
@@ -377,6 +378,7 @@ input PriceQuoteInput {
   customerCity: String
   introductoryText: String
   closingText: String
+  purchaseOrderNumber: String
   items: [PriceQuoteItemInput!]!
 }
 

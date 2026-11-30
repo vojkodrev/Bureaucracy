@@ -13,6 +13,7 @@ export type PriceQuote = {
     customerCountry?: string | null
     currency: string | null
     amount: number | null
+    purchaseOrderNumber?: string | null
     introductoryText?: string | null
     closingText?: string | null
     items?: InvoiceItem[]

@@ -9,6 +9,8 @@ type Props = {
     businessYear: number | null
     issueDate?: Date
     dueDate?: Date
+    purchaseOrderNumber: string
+    onPurchaseOrderNumberChange: (value: string) => void
     onQuoteNumberChange: (value: string) => void
     onIssueDateChange: (date?: Date) => void
     onDueDateChange: (date?: Date) => void
@@ -67,6 +69,14 @@ export default function PriceQuoteGeneralInformation(props: Props) {
                             onClick: props.onRecalculateDueDate,
                         }}
                     />
+                    <Field>
+                        <FieldLabel htmlFor="price-quote-purchase-order-number">
+                            Purchase order number
+                        </FieldLabel>
+                        <Input id="price-quote-purchase-order-number" name="purchaseOrderNumber"
+                            value={props.purchaseOrderNumber}
+                            onChange={(event) => props.onPurchaseOrderNumberChange(event.target.value)} />
+                    </Field>
                 </FieldGroup>
             </CardContent>
         </Card>

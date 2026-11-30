@@ -179,6 +179,8 @@ export default function PriceQuotePage() {
                     setField('dueDate', dateAfterDays(draft.issueDate, term))} />
             <PriceQuoteGeneralInformation quoteNumber={draft.quoteNumber}
                 businessYear={loader.businessYear} issueDate={draft.issueDate} dueDate={draft.dueDate}
+                purchaseOrderNumber={draft.purchaseOrderNumber}
+                onPurchaseOrderNumberChange={(value) => setField('purchaseOrderNumber', value)}
                 onQuoteNumberChange={(value) => setField('quoteNumber', value)}
                 onIssueDateChange={(value) => setField('issueDate', value)}
                 onDueDateChange={(value) => setField('dueDate', value)}

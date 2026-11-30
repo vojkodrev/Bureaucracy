@@ -17,6 +17,7 @@ export function useInvoicePriceQuoteConversion({ draft, navigate, allowNavigatio
             customerPostalCode: draft.customerPostalCode,
             customerCity: draft.customerCity,
             customerCountry: draft.customerCountry,
+            purchaseOrderNumber: draft.purchaseOrderNumber,
             introductoryText: draft.introductoryText,
             closingText: draft.closingText,
             items: draft.invoiceItems.map((item, index) => ({ ...item, id: -index - 1 })),

@@ -214,6 +214,7 @@ export function useInvoiceLoader({
                     introductoryText: [
                         nextDraft.introductoryText, source.introductoryText,
                     ].filter(Boolean).join('\n'),
+                    purchaseOrderNumber: priceQuote?.purchaseOrderNumber ?? '',
                     closingText: nextDraft.closingText || source.closingText,
                     invoiceItems: source.items.map((item, index) => ({
                         ...item, id: -index - 1,

@@ -103,11 +103,11 @@ function InvoiceMenu(props: InvoiceMenuProps) {
                             <FileOutput />Convert
                         </MenubarSubTrigger>
                         <MenubarSubContent className="min-w-56 whitespace-nowrap">
-                            <MenubarItem onClick={onConvertToDeliveryNote}>
-                                <PackageCheck />Convert to delivery note
-                            </MenubarItem>
                             <MenubarItem disabled={!canConvertToPriceQuote} onClick={onConvertToPriceQuote}>
                                 <ReceiptText />Convert to price quote
+                            </MenubarItem>
+                            <MenubarItem onClick={onConvertToDeliveryNote}>
+                                <PackageCheck />Convert to delivery note
                             </MenubarItem>
                             <MenubarItem onClick={onConvertToCreditNote}>
                                 <FileMinus2 />Convert to credit note

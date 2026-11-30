@@ -163,17 +163,18 @@ type Mutation struct {
 }
 
 type PriceQuoteInput struct {
-	ID               *int                   `json:"id,omitempty"`
-	QuoteNumber      string                 `json:"quoteNumber"`
-	IssueDate        *time.Time             `json:"issueDate,omitempty"`
-	DueDate          *time.Time             `json:"dueDate,omitempty"`
-	CustomerCode     *string                `json:"customerCode,omitempty"`
-	CustomerName     *string                `json:"customerName,omitempty"`
-	CustomerAddress  *string                `json:"customerAddress,omitempty"`
-	CustomerCity     *string                `json:"customerCity,omitempty"`
-	IntroductoryText *string                `json:"introductoryText,omitempty"`
-	ClosingText      *string                `json:"closingText,omitempty"`
-	Items            []*PriceQuoteItemInput `json:"items"`
+	ID                  *int                   `json:"id,omitempty"`
+	QuoteNumber         string                 `json:"quoteNumber"`
+	IssueDate           *time.Time             `json:"issueDate,omitempty"`
+	DueDate             *time.Time             `json:"dueDate,omitempty"`
+	CustomerCode        *string                `json:"customerCode,omitempty"`
+	CustomerName        *string                `json:"customerName,omitempty"`
+	CustomerAddress     *string                `json:"customerAddress,omitempty"`
+	CustomerCity        *string                `json:"customerCity,omitempty"`
+	IntroductoryText    *string                `json:"introductoryText,omitempty"`
+	ClosingText         *string                `json:"closingText,omitempty"`
+	PurchaseOrderNumber *string                `json:"purchaseOrderNumber,omitempty"`
+	Items               []*PriceQuoteItemInput `json:"items"`
 }
 
 type PriceQuoteItemInput struct {
