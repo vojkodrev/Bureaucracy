@@ -143,6 +143,7 @@ function InvoicePage() {
         ['due-date', 'Due date could not be recalculated', 'The customer payment term could not be loaded.', dueDate.error],
         ['tax-confirmation', 'Invoice could not be tax confirmed', 'The invoice was not confirmed by FURS.', taxConfirmation.error],
         ['convert', 'Invoice could not be converted', 'The delivery note draft could not be prepared.', deliveryNoteConversion.error],
+        ['convert-price-quote', 'Invoice could not be converted', 'The price quote draft could not be prepared.', priceQuoteConversion.error],
         [
             'convert-credit-note',
             'Invoice could not be converted',
