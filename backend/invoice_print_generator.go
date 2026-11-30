@@ -14,63 +14,6 @@ import (
 	"bureaucracy/backend/lib"
 )
 
-type invoicePrintDocument struct {
-	XMLName             xml.Name             `xml:"invoice"`
-	InvoiceNumber       string               `xml:"number"`
-	Title               string               `xml:"title"`
-	IssueDate           string               `xml:"issueDate"`
-	DueDate             string               `xml:"dueDate"`
-	ServiceDate         string               `xml:"serviceDate"`
-	IssuePlace          string               `xml:"issuePlace"`
-	PurchaseOrderNumber string               `xml:"purchaseOrderNumber"`
-	Customer            invoicePrintCustomer `xml:"customer"`
-	IntroText           string               `xml:"introText"`
-	Items               []invoicePrintItem   `xml:"items>item"`
-	NetTotal            string               `xml:"totals>net"`
-	TaxTotal            string               `xml:"totals>tax"`
-	GrossTotal          string               `xml:"totals>gross"`
-	AmountInWords       string               `xml:"amountInWords"`
-	TaxSummaries        []invoicePrintTax    `xml:"taxes>tax"`
-	ClosingText         string               `xml:"closingText"`
-	PaymentQRCode       string               `xml:"paymentQRCode"`
-	FiscalQRCode        string               `xml:"fiscalQRCode"`
-	ZOI                 string               `xml:"zoi"`
-	EOR                 string               `xml:"eor"`
-	DocumentLabel       string               `xml:"documentLabel"`
-	ShowDueDate         bool                 `xml:"showDueDate"`
-	ShowOriginalInvoice bool                 `xml:"showOriginalInvoice"`
-}
-
-type invoicePrintCustomer struct {
-	Name     string `xml:"name"`
-	Address  string `xml:"address"`
-	Location string `xml:"location"`
-	Country  string `xml:"country"`
-	TaxID    string `xml:"taxId"`
-}
-
-type invoicePrintItem struct {
-	Sequence              string `xml:"sequence"`
-	Description           string `xml:"description"`
-	Quantity              string `xml:"quantity"`
-	Unit                  string `xml:"unit"`
-	UnitPrice             string `xml:"unitPrice"`
-	Discount              string `xml:"discount"`
-	DiscountAmount        string `xml:"discountAmount"`
-	DiscountedPrice       string `xml:"discountedPrice"`
-	TaxRate               string `xml:"taxRate"`
-	UnitPriceWithTax      string `xml:"unitPriceWithTax"`
-	NetAmount             string `xml:"netAmount"`
-	OriginalInvoiceNumber string `xml:"originalInvoiceNumber"`
-}
-
-type invoicePrintTax struct {
-	Description string `xml:"description"`
-	Rate        string `xml:"rate"`
-	NetAmount   string `xml:"netAmount"`
-	TaxAmount   string `xml:"taxAmount"`
-}
-
 //go:embed print/invoice/template.html
 var htmlTemplate string
 
@@ -163,7 +106,7 @@ func (generator *InvoicePrintGenerator) Generate(
 		}
 	}
 
-	xmlDocument, err := xml.Marshal(invoicePrintDocument{
+	document := invoicePrintDocument{
 		InvoiceNumber:       displayNumber,
 		Title:               strings.TrimSpace(trimmedString(invoice.CustomerName) + " " + displayNumber),
 		IssueDate:           formatDocumentDate(invoice.IssueDate),
@@ -193,7 +136,9 @@ func (generator *InvoicePrintGenerator) Generate(
 		DocumentLabel:       string(documentType),
 		ShowDueDate:         documentType != CreditNotePrintDocument || invoice.DueDate != nil,
 		ShowOriginalInvoice: documentType == CreditNotePrintDocument,
-	})
+	}
+	setPrintDiscountTotals(&document, calculatedTotals)
+	xmlDocument, err := xml.Marshal(document)
 	if err != nil {
 		return nil, fmt.Errorf("create invoice XML: %w", err)
 	}
@@ -254,11 +199,19 @@ func buildPrintItems(items []*InvoiceItem) ([]invoicePrintItem, []invoicePrintTa
 	printItems := make([]invoicePrintItem, 0, len(items))
 	taxGroups := make(map[float64][2]float64)
 	calculatedTotals := calculatedInvoiceTotals{}
+	var net, netBeforeDiscount float64
 	for index, item := range items {
 		if item == nil {
 			continue
 		}
 		amounts := calculateInvoiceItemAmounts(item)
+		net += amounts.NetAmount
+		originalNet := amounts.NetAmount
+		if amounts.Discount != 0 {
+			calculatedTotals.hasDiscount = true
+			originalNet = lib.RoundCurrency(amounts.OriginalNetAmount)
+		}
+		netBeforeDiscount += originalNet
 		calculatedTotals.gross += lib.CurrencyCents(amounts.GrossAmount)
 		group := taxGroups[amounts.TaxRate]
 		taxGroups[amounts.TaxRate] = [2]float64{group[0] + amounts.NetAmount, group[1] + amounts.GrossAmount - amounts.NetAmount}
@@ -302,6 +255,8 @@ func buildPrintItems(items []*InvoiceItem) ([]invoicePrintItem, []invoicePrintTa
 			TaxAmount:   formatMoneyAmount(amounts[1]),
 		})
 	}
+	calculatedTotals.netBeforeDiscount = lib.CurrencyCents(netBeforeDiscount)
+	calculatedTotals.discount = calculatedTotals.netBeforeDiscount - lib.CurrencyCents(net)
 	return printItems, taxes, calculatedTotals
 }
 

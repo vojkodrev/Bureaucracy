@@ -7,40 +7,38 @@ import (
 )
 
 type calculatedInvoiceTotals struct {
-	net   int64
-	vat   int64
-	gross int64
+	net               int64
+	vat               int64
+	gross             int64
+	netBeforeDiscount int64
+	discount          int64
+	hasDiscount       bool
 }
 
 func validateInvoiceGrossTotal(invoice *Invoice) error {
-	itemTotal := int64(0)
-	for index, item := range invoice.Items {
-		if item != nil {
-			if err := validateInvoiceItemGrossTotal(invoice.InvoiceNumber, index+1,
-				float64OrZero(item.NetAmount), float64OrZero(item.GrossAmount), float64OrZero(item.TaxRate)); err != nil {
-				return err
-			}
-			itemTotal += lib.CurrencyCents(float64OrZero(item.GrossAmount))
-		}
-	}
-	return validateCalculatedInvoiceGrossTotal(invoice, float64(itemTotal)/100, "line")
+	return validateDocumentGrossTotal("invoice", invoice.InvoiceNumber, invoice.Items, float64OrZero(invoice.Amount))
 }
 
 func validatePriceQuoteGrossTotal(quote *PriceQuote) error {
-	itemTotal := int64(0)
-	for index, item := range quote.Items {
-		if item != nil {
-			if err := validateDocumentItemGrossTotal("price quote", quote.QuoteNumber, index+1,
-				float64OrZero(item.NetAmount), float64OrZero(item.GrossAmount), float64OrZero(item.TaxRate)); err != nil {
-				return err
-			}
-			itemTotal += lib.CurrencyCents(float64OrZero(item.GrossAmount))
+	return validateDocumentGrossTotal("price quote", quote.QuoteNumber, quote.Items, float64OrZero(quote.Amount))
+}
+
+func validateDocumentGrossTotal(documentName, documentNumber string, items []*InvoiceItem, amount float64) error {
+	var itemTotal int64
+	for index, item := range items {
+		if item == nil {
+			continue
 		}
+		if err := validateDocumentItemGrossTotal(documentName, documentNumber, index+1,
+			float64OrZero(item.NetAmount), float64OrZero(item.GrossAmount), float64OrZero(item.TaxRate)); err != nil {
+			return err
+		}
+		itemTotal += lib.CurrencyCents(float64OrZero(item.GrossAmount))
 	}
-	headerTotal := lib.CurrencyCents(float64OrZero(quote.Amount))
+	headerTotal := lib.CurrencyCents(amount)
 	if headerTotal != itemTotal {
-		return fmt.Errorf("price quote %s total %.2f does not match line total %.2f",
-			quote.QuoteNumber, float64(headerTotal)/100, float64(itemTotal)/100)
+		return fmt.Errorf("%s %s total %.2f does not match line total %.2f",
+			documentName, documentNumber, float64(headerTotal)/100, float64(itemTotal)/100)
 	}
 	return nil
 }
@@ -56,33 +54,6 @@ func validateDocumentItemGrossTotal(documentName, documentNumber string, lineNum
 	if grossTotal != netTotal+vatTotal {
 		return fmt.Errorf("%s %s line %d gross total %.2f does not match net total %.2f plus VAT %.2f",
 			documentName, documentNumber, lineNumber, float64(grossTotal)/100, float64(netTotal)/100, float64(vatTotal)/100)
-	}
-	return nil
-}
-
-func validateCalculatedPriceQuoteTotals(quote *PriceQuote, netTotal, taxTotal, grossTotal float64, calculated calculatedInvoiceTotals) error {
-	printNetTotal := lib.CurrencyCents(netTotal)
-	printTaxTotal := lib.CurrencyCents(taxTotal)
-	printGrossTotal := lib.CurrencyCents(grossTotal)
-	if printGrossTotal != calculated.gross {
-		return fmt.Errorf("price quote %s print gross total %.2f does not match calculated line gross total %.2f",
-			quote.QuoteNumber, float64(printGrossTotal)/100, float64(calculated.gross)/100)
-	}
-	if printNetTotal != calculated.net {
-		return fmt.Errorf("price quote %s print net total %.2f does not match calculated line net total %.2f",
-			quote.QuoteNumber, float64(printNetTotal)/100, float64(calculated.net)/100)
-	}
-	if printTaxTotal != calculated.vat {
-		return fmt.Errorf("price quote %s print VAT total %.2f does not match calculated line VAT total %.2f",
-			quote.QuoteNumber, float64(printTaxTotal)/100, float64(calculated.vat)/100)
-	}
-	if printGrossTotal != printNetTotal+printTaxTotal {
-		return fmt.Errorf("price quote %s print gross total %.2f does not match net total %.2f plus VAT %.2f",
-			quote.QuoteNumber, float64(printGrossTotal)/100, float64(printNetTotal)/100, float64(printTaxTotal)/100)
-	}
-	if calculated.gross != calculated.net+calculated.vat {
-		return fmt.Errorf("price quote %s calculated print gross total %.2f does not match net total %.2f plus VAT %.2f",
-			quote.QuoteNumber, float64(calculated.gross)/100, float64(calculated.net)/100, float64(calculated.vat)/100)
 	}
 	return nil
 }
@@ -116,25 +87,40 @@ func validateCalculatedInvoiceTotals(invoice *Invoice, netTotal, taxTotal, gross
 		return fmt.Errorf("invoice %s input VAT total %.2f does not match print VAT total %.2f",
 			invoice.InvoiceNumber, float64(inputTaxTotal)/100, float64(printTaxTotal)/100)
 	}
+	return validateCalculatedDocumentTotals("invoice", invoice.InvoiceNumber, printNetTotal, printTaxTotal, printGrossTotal, calculated)
+}
+
+func validateCalculatedDocumentTotals(documentName, documentNumber string, printNetTotal, printTaxTotal, printGrossTotal int64, calculated calculatedInvoiceTotals) error {
 	if printNetTotal != calculated.net {
-		return fmt.Errorf("invoice %s print net total %.2f does not match calculated line net total %.2f",
-			invoice.InvoiceNumber, float64(printNetTotal)/100, float64(calculated.net)/100)
+		return fmt.Errorf("%s %s print net total %.2f does not match calculated line net total %.2f",
+			documentName, documentNumber, float64(printNetTotal)/100, float64(calculated.net)/100)
+	}
+	if err := validatePrintDiscountTotals(documentName, documentNumber, printNetTotal, calculated); err != nil {
+		return err
 	}
 	if printGrossTotal != calculated.gross {
-		return fmt.Errorf("invoice %s print gross total %.2f does not match calculated line gross total %.2f",
-			invoice.InvoiceNumber, float64(printGrossTotal)/100, float64(calculated.gross)/100)
+		return fmt.Errorf("%s %s print gross total %.2f does not match calculated line gross total %.2f",
+			documentName, documentNumber, float64(printGrossTotal)/100, float64(calculated.gross)/100)
 	}
 	if printTaxTotal != calculated.vat {
-		return fmt.Errorf("invoice %s print VAT total %.2f does not match calculated line VAT total %.2f",
-			invoice.InvoiceNumber, float64(printTaxTotal)/100, float64(calculated.vat)/100)
+		return fmt.Errorf("%s %s print VAT total %.2f does not match calculated line VAT total %.2f",
+			documentName, documentNumber, float64(printTaxTotal)/100, float64(calculated.vat)/100)
 	}
 	if printGrossTotal != printNetTotal+printTaxTotal {
-		return fmt.Errorf("invoice %s print gross total %.2f does not match net total %.2f plus VAT %.2f",
-			invoice.InvoiceNumber, float64(printGrossTotal)/100, float64(printNetTotal)/100, float64(printTaxTotal)/100)
+		return fmt.Errorf("%s %s print gross total %.2f does not match net total %.2f plus VAT %.2f",
+			documentName, documentNumber, float64(printGrossTotal)/100, float64(printNetTotal)/100, float64(printTaxTotal)/100)
 	}
 	if calculated.gross != calculated.net+calculated.vat {
-		return fmt.Errorf("invoice %s calculated print gross total %.2f does not match net total %.2f plus VAT %.2f",
-			invoice.InvoiceNumber, float64(calculated.gross)/100, float64(calculated.net)/100, float64(calculated.vat)/100)
+		return fmt.Errorf("%s %s calculated print gross total %.2f does not match net total %.2f plus VAT %.2f",
+			documentName, documentNumber, float64(calculated.gross)/100, float64(calculated.net)/100, float64(calculated.vat)/100)
+	}
+	return nil
+}
+
+func validatePrintDiscountTotals(documentName, documentNumber string, netTotal int64, calculated calculatedInvoiceTotals) error {
+	if calculated.hasDiscount && calculated.netBeforeDiscount-calculated.discount != netTotal {
+		return fmt.Errorf("%s %s print total before discount %.2f minus discount %.2f does not match net total %.2f",
+			documentName, documentNumber, float64(calculated.netBeforeDiscount)/100, float64(calculated.discount)/100, float64(netTotal)/100)
 	}
 	return nil
 }

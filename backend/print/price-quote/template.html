@@ -60,6 +60,10 @@
                 </tbody>
             </table>
             <div class="totals">
+                {{if .Document.DiscountTotal}}
+                <span>Znesek skupaj brez popusta</span><span>{{.Document.NetBeforeDiscount}}</span>
+                <span>Obračunani popust</span><span>{{.Document.DiscountTotal}}</span>
+                {{end}}
                 <strong>Znesek brez DDV skupaj</strong>
                 <strong>{{.Document.NetTotal}}</strong>
                 <strong>DDV skupaj</strong>

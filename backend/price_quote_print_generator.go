@@ -51,7 +51,8 @@ func (generator *PriceQuotePrintGenerator) Generate(
 		grossTotal = sumInvoiceGross(quote.Items)
 	}
 	taxTotal := grossTotal - netTotal
-	if err := validateCalculatedPriceQuoteTotals(quote, netTotal, taxTotal, grossTotal, calculatedTotals); err != nil {
+	if err := validateCalculatedDocumentTotals("price quote", quote.QuoteNumber,
+		lib.CurrencyCents(netTotal), lib.CurrencyCents(taxTotal), lib.CurrencyCents(grossTotal), calculatedTotals); err != nil {
 		return nil, err
 	}
 	paymentQRCode, err := generatePriceQuoteUPNQRCode(quote, displayNumber, grossTotal)
@@ -76,6 +77,7 @@ func (generator *PriceQuotePrintGenerator) Generate(
 		ClosingText:   strings.ReplaceAll(trimmedString(quote.ClosingText), "#ŠTEVILKA#", displayNumber),
 		PaymentQRCode: paymentQRCode,
 	}
+	setPrintDiscountTotals(&document, calculatedTotals)
 	serialized, err := xml.Marshal(document)
 	if err != nil {
 		return nil, fmt.Errorf("create price quote XML: %w", err)

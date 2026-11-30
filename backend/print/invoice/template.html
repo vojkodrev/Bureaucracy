@@ -83,7 +83,13 @@
             </table>
 
             <div class="invoice-totals">
+                {{if .Document.DiscountTotal}}
+                <span>Znesek skupaj brez popusta</span><span>{{.Document.NetBeforeDiscount}}</span>
+                <span>Obračunani popust</span><span>{{.Document.DiscountTotal}}</span>
+                <strong class="total-rule">Znesek brez DDV skupaj</strong><strong>{{.Document.NetTotal}}</strong>
+                {{else}}
                 <strong>Znesek brez DDV skupaj</strong><strong>{{.Document.NetTotal}}</strong>
+                {{end}}
                 <strong>DDV skupaj</strong><strong>{{.Document.TaxTotal}}</strong>
                 <strong>Znesek z DDV skupaj</strong><strong>{{.Document.GrossTotal}}</strong>
                 <span class="total-rule"></span><strong>{{.Document.GrossTotal}}</strong>
