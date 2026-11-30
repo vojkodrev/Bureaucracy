@@ -18,6 +18,7 @@ import { toast } from '@/lib/toast'
 import GoodsReceiptConversionDialog from '../goods-receipt/GoodsReceiptConversionDialog'
 import CustomerInputFields from './CustomerInputFields'
 import GeneralInformationInput from './GeneralInformationInput'
+import { useInvoiceNumberRefresh } from './hooks/useInvoiceNumberRefresh'
 import InvoiceNumberAlert from './InvoiceNumberAlert'
 import InvoiceMenu from './InvoiceMenu'
 import InvoiceSummary from './InvoiceSummary'
@@ -115,6 +116,13 @@ function InvoicePage() {
         onConfirmed: loader.setTaxConfirmation,
     })
     useInvoiceKeyboardShortcuts(() => { void save.requestSave() }, print.printInvoice)
+    const numberRefresh = useInvoiceNumberRefresh({
+        invoiceNumber: draft.invoiceNumber,
+        businessYear: loader.invoiceBusinessYear ?? undefined,
+        disabled: loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
+        setDraft,
+        setRequestErrors: loader.setRequestErrors,
+    })
     const errors = [
         ['invoice', 'Invoice could not be loaded', 'The invoice data could not be retrieved.', loader.error],
         ['print', 'Invoice could not be printed', 'The invoice PDF could not be prepared.', print.printError],
@@ -122,7 +130,7 @@ function InvoicePage() {
         ['halcom', 'Halcom package could not be exported', 'The invoice package could not be prepared.', halcomExport.exportError],
         ['save', 'Invoice could not be saved', 'Your changes were not saved.', save.saveError],
         ['latest', 'Latest invoice number could not be loaded', 'Invoice navigation may be unavailable.', navigation.latestInvoiceNumberError],
-        ['next', 'Next invoice number could not be loaded', 'A number could not be assigned to the new invoice.', loader.requestErrors.nextInvoiceNumber],
+        ['next', 'Next invoice number could not be loaded', 'The next number could not be assigned to the invoice.', loader.requestErrors.nextInvoiceNumber],
         ['template', 'Invoice text template could not be loaded', 'The new invoice was opened without its default text.', loader.requestErrors.invoiceTextTemplate],
         ['year', 'Business year could not be loaded', 'The invoice business-year details are unavailable.', loader.requestErrors.businessYear],
         ['current-year', 'Current business year could not be loaded', 'The invoice could not be duplicated.', loader.requestErrors.currentBusinessYear],
@@ -276,6 +284,9 @@ function InvoicePage() {
                 invoiceDate={draft.invoiceDate} dueDate={draft.dueDate} serviceDate={draft.serviceDate}
                 purchaseOrderNumber={draft.purchaseOrderNumber}
                 onInvoiceNumberChange={(v) => setField('invoiceNumber', v)}
+                onRefreshNumber={() => { void numberRefresh.refresh() }}
+                canRefreshNumber={numberRefresh.canRefresh}
+                isRefreshingNumber={numberRefresh.isRefreshing}
                 onInvoiceDateChange={(v) => setField('invoiceDate', v)}
                 onDueDateChange={(v) => setField('dueDate', v)}
                 onRecalculateDueDate={() => { void dueDate.recalculate() }}

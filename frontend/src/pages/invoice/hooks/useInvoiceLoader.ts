@@ -201,6 +201,7 @@ export function useInvoiceLoader({
                 const source = deliveryNote ?? priceQuote
                 const convertedDraft: InvoiceDraft = source ? {
                     ...nextDraft,
+                    invoiceNumber: deliveryNote?.invoiceNumber || nextDraft.invoiceNumber,
                     customerId: source.customerId,
                     customerName: source.customerName,
                     customerAddress: source.customerAddress,

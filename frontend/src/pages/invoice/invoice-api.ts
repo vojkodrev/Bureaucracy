@@ -59,11 +59,14 @@ export async function fetchInvoice(invoiceNumber: string, signal?: AbortSignal, 
     return result.data.invoice
 }
 
-export async function fetchInvoiceExists(invoiceNumber: string): Promise<boolean> {
+export async function fetchInvoiceExists(
+    invoiceNumber: string,
+    businessYear = getSelectedBusinessYear(),
+): Promise<boolean> {
     const result = await postGraphql<{
         data?: { invoice: { id: number } | null }
     }>(invoiceExistsQuery, {
-        businessYear: getSelectedBusinessYear(), invoiceNumber,
+        businessYear, invoiceNumber,
     })
     return result.data?.invoice != null
 }

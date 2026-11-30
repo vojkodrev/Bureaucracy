@@ -3,6 +3,10 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
 import WarningAlert from '@/components/WarningAlert'
+import {
+    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+    AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
@@ -345,6 +349,24 @@ export default function DeliveryNotePage() {
                     }}
                 />
             </div>
+            <AlertDialog open={invoiceConversion.existingNumber !== null}
+                onOpenChange={(open) => { if (!open) invoiceConversion.dismissConfirmation() }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Invoice already exists</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Invoice {invoiceConversion.existingNumber} already exists.
+                            Do you want to convert the delivery note anyway?
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={invoiceConversion.convertAnyway}>
+                            Convert anyway
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             <div className="mt-8 space-y-6">
                 <Field>
                     <FieldLabel htmlFor="delivery-note-introductory-text">

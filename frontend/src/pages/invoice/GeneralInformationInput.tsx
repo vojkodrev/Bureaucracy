@@ -3,6 +3,7 @@ import { RefreshCwIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 
 type GeneralInformationInputProps = {
     invoiceNumber: string
@@ -12,6 +13,9 @@ type GeneralInformationInputProps = {
     serviceDate?: Date
     purchaseOrderNumber: string
     onInvoiceNumberChange: (value: string) => void
+    onRefreshNumber: () => void
+    canRefreshNumber: boolean
+    isRefreshingNumber: boolean
     onInvoiceDateChange: (date?: Date) => void
     onDueDateChange: (date?: Date) => void
     onRecalculateDueDate: () => void
@@ -48,7 +52,27 @@ function GeneralInformationInput(props: GeneralInformationInputProps) {
             <CardContent>
                 <FieldGroup>
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <Field><FieldLabel htmlFor="invoice-number">Number</FieldLabel><Input id="invoice-number" value={props.invoiceNumber} onChange={(event) => props.onInvoiceNumberChange(event.target.value)} /></Field>
+                        <Field>
+                            <FieldLabel htmlFor="invoice-number">Number</FieldLabel>
+                            <InputGroup>
+                                <InputGroupInput
+                                    id="invoice-number"
+                                    value={props.invoiceNumber}
+                                    onChange={(event) => props.onInvoiceNumberChange(event.target.value)}
+                                />
+                                <InputGroupAddon align="inline-end">
+                                    <InputGroupButton
+                                        size="icon-xs"
+                                        aria-label="Get next invoice number"
+                                        title="Get next invoice number"
+                                        disabled={!props.canRefreshNumber}
+                                        onClick={props.onRefreshNumber}
+                                    >
+                                        <RefreshCwIcon className={props.isRefreshingNumber ? 'animate-spin' : undefined} />
+                                    </InputGroupButton>
+                                </InputGroupAddon>
+                            </InputGroup>
+                        </Field>
                         <Field><FieldLabel htmlFor="business-year">Business year</FieldLabel><Input id="business-year" value={props.businessYear ?? ''} readOnly /></Field>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
