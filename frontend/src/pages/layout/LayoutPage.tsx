@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useMatch } from "react-router-dom";
 import {
     SidebarInset,
     SidebarProvider,
@@ -116,6 +116,7 @@ function breadcrumbLabel(pathname: string) {
 
 export default function LayoutPage() {
     const { pathname, search } = useLocation();
+    const businessYearsPage = useMatch("/business-years");
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [openedBusinessYear, setOpenedBusinessYear] = useState(
         getSelectedBusinessYear,
@@ -216,7 +217,7 @@ export default function LayoutPage() {
                 </SidebarInset>
             </SidebarProvider>
             <AlertDialog
-                open={businessYearChanged}
+                open={!businessYearsPage && businessYearChanged}
                 onOpenChange={() => undefined}
             >
                 <AlertDialogContent>
