@@ -41,6 +41,7 @@ func NewCronServer(
 	purchasePredictorTrainingHandler *PurchasePredictorTrainingJobHandler,
 	purchasePredictorPredictionHandler *PurchasePredictorPredictionJobHandler,
 	purchasePredictionCleanupHandler *PurchasePredictionCleanupJobHandler,
+	codeReviewHandler *CodeReviewJobHandler,
 ) (*CronServer, error) {
 	jobs, err := loadCronJobConfig(cronJobsConfig)
 	if err != nil {
@@ -53,6 +54,7 @@ func NewCronServer(
 		purchasePredictorTrainingHandler.Name():   purchasePredictorTrainingHandler,
 		purchasePredictorPredictionHandler.Name(): purchasePredictorPredictionHandler,
 		purchasePredictionCleanupHandler.Name():   purchasePredictionCleanupHandler,
+		codeReviewHandler.Name():                  codeReviewHandler,
 	}
 	jobContext, cancel := context.WithCancel(context.Background())
 	scheduler := cron.New(cron.WithChain(
