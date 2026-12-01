@@ -341,6 +341,9 @@ func (repository *InvoiceRepository) Save(ctx context.Context, businessYear stri
 	if _, err = tx.ExecContext(ctx, "SET XACT_ABORT ON"); err != nil {
 		return nil, fmt.Errorf("enable invoice transaction abort: %w", err)
 	}
+	if err := validateDocumentCustomerVATNumber(ctx, tx, databaseName, input.CustomerCode); err != nil {
+		return nil, err
+	}
 
 	oldInvoiceNumber := input.InvoiceNumber
 	invoiceID := 0

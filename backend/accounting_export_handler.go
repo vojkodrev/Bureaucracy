@@ -117,8 +117,21 @@ func (handler *AccountingExportHandler) generate(context *gin.Context, monthValu
 		context.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 		return nil, 0, 0, false
 	}
+	if err := validateAccountingExportVATNumbers(rows); err != nil {
+		context.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		return nil, 0, 0, false
+	}
 
 	return generateAccountingExport(rows), month, year, true
+}
+
+func validateAccountingExportVATNumbers(rows []AccountingExportRow) error {
+	for _, row := range rows {
+		if err := validateCustomerVATNumber(nullString(row.CustomerTaxID)); err != nil {
+			return fmt.Errorf("invoice %s: %w", nullString(row.InvoiceNumber), err)
+		}
+	}
+	return nil
 }
 
 func validAccountingExportNumber(value string) bool {

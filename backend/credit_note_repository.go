@@ -143,6 +143,9 @@ func (repository *CreditNoteRepository) Save(
 	if _, err = tx.ExecContext(ctx, "SET XACT_ABORT ON"); err != nil {
 		return nil, err
 	}
+	if err := validateDocumentCustomerVATNumber(ctx, tx, databaseName, input.CustomerCode); err != nil {
+		return nil, err
+	}
 	oldNumber, id := input.CreditNoteNumber, 0
 	if input.ID != nil && *input.ID > 0 {
 		id = *input.ID

@@ -128,6 +128,9 @@ func (repository *DeliveryNoteRepository) Save(
 	if _, err = tx.ExecContext(ctx, "SET XACT_ABORT ON"); err != nil {
 		return nil, fmt.Errorf("enable delivery note transaction abort: %w", err)
 	}
+	if err := validateDocumentCustomerVATNumber(ctx, tx, databaseName, input.CustomerCode); err != nil {
+		return nil, err
+	}
 	oldNumber := input.DeliveryNoteNumber
 	noteID := 0
 	args := deliveryNoteArguments(input, noteID)
