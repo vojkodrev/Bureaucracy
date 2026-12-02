@@ -30,7 +30,7 @@ in the production environment to enable scheduled jobs.
 The project code review runs daily at 07:00. It starts at a
 random source file and can follow connected code across the project. It reads
 `../review/instructions.md` and saves each completed report as
-`../review/report-yyyy-MM-dd_HHmmss_fff.md`, using the host's local time.
+`../review/reports/report-yyyy-MM-dd_HHmmss_fff.md`, using the host's local time.
 Run the backend from the project with PowerShell (Windows PowerShell on
 Windows or `pwsh` elsewhere) and the Codex
 CLI available to the backend account. Sign in to Codex under that account.

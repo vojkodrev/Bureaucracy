@@ -2,6 +2,8 @@
 
 Begin with the supplied source file. Follow related files as needed, including callers, dependencies, and other implementations of the same behavior. Findings may come from any of the connected files you inspect.
 
+The repository’s [database](../database/) folder contains database schema descriptions. Consult them to look up relevant tables and columns when you need to understand the code’s database behavior.
+
 Check for:
 
 - Bugs, including incorrect business logic, financial calculations and document conversions, authorization mistakes, migration and transaction issues, and data loss.

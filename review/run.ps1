@@ -7,7 +7,7 @@ $repository = Split-Path -Parent $PSScriptRoot
 $reports = Join-Path $PSScriptRoot 'reports'
 $null = New-Item -ItemType Directory -Force -Path $reports
 $stamp = Get-Date -Format 'yyyy-MM-dd_HHmmss_fff'
-$report = Join-Path $PSScriptRoot "report-$stamp.md"
+$report = Join-Path $reports "report-$stamp.md"
 $draft = Join-Path $reports "$stamp.pending"
 $log = Join-Path $reports "$stamp.log"
 
