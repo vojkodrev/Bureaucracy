@@ -32,6 +32,9 @@ export function storeInvoiceForCreditNote(draft: InvoiceDraft) {
         closingText: draft.closingText,
         items: draft.invoiceItems.map((item) => ({
             ...item,
+            quantity: item.quantity == null ? null : -item.quantity,
+            netAmount: item.netAmount == null ? null : -item.netAmount,
+            grossAmount: item.grossAmount == null ? null : -item.grossAmount,
             originalInvoiceNumber: invoiceNumber,
         })),
     }
