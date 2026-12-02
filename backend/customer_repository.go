@@ -124,6 +124,11 @@ func (repository *CustomerRepository) Save(ctx context.Context, businessYear str
 	if input.Name == nil {
 		return nil, fmt.Errorf("name is required")
 	}
+	if input.TaxNumber != nil {
+		if err := validateCustomerVATNumber(*input.TaxNumber); err != nil {
+			return nil, err
+		}
+	}
 	for name, field := range map[string]struct {
 		value *string
 		limit int
@@ -132,7 +137,7 @@ func (repository *CustomerRepository) Save(ctx context.Context, businessYear str
 		"postalCode": {input.PostalCode, 10}, "city": {input.City, 50},
 		"country": {input.Country, 3}, "contact": {input.Contact, 60},
 		"email": {input.Email, 50}, "phone": {input.Phone, 60},
-		"taxNumber": {input.TaxNumber, 22}, "registrationNumber": {input.RegistrationNumber, 10},
+		"registrationNumber": {input.RegistrationNumber, 10},
 		"iban": {input.Iban, 60}, "bic": {input.Bic, 60},
 	} {
 		if field.value != nil && len([]rune(*field.value)) > field.limit {

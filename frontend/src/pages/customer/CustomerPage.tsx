@@ -5,7 +5,7 @@ import CountryComboboxField from '@/components/CountryComboboxField'
 import DuplicateIdentifierAlert from '@/components/DuplicateIdentifierAlert'
 import ErrorAlert from '@/components/ErrorAlert'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
 import { getSelectedBusinessYear } from '@/lib/business-year'
@@ -118,7 +118,9 @@ function CustomerPage() {
     const isLoading = Boolean(routeCustomerId) && loadResult.requestKey !== requestKey
     const loadError = loadResult.requestKey === requestKey ? loadResult.error : null
     const hasUnsavedChanges = JSON.stringify(draft) !== cleanDraft
+    const invalidTaxNumber = !/^[A-Z0-9]{0,20}$/.test(draft.taxNumber.trim())
     const canSave = Boolean(draft.customerId.trim() && draft.name.trim()) &&
+        !invalidTaxNumber &&
         isOptionalIntegerInRange(draft.paymentTerm, 0, 32767) &&
         isOptionalNumberInRange(draft.discount, 0, 100) && !isLoading && !loadError && !isDuplicating
     const blocker = useBlocker(({ currentLocation, nextLocation }) =>
@@ -372,7 +374,21 @@ function CustomerPage() {
                                 <Field><FieldLabel htmlFor="customer-code">Customer ID</FieldLabel><Input id="customer-code" maxLength={10} required value={draft.customerId} onChange={(event) => setField('customerId', event.target.value)} /></Field>
                                 <Field><FieldLabel htmlFor="customer-name">Name</FieldLabel><Input id="customer-name" maxLength={52} required value={draft.name} onChange={(event) => setField('name', event.target.value)} /></Field>
                                 <div className="grid grid-cols-2 gap-4">
-                                    <Field><FieldLabel htmlFor="customer-tax-number">Tax number</FieldLabel><Input id="customer-tax-number" maxLength={22} value={draft.taxNumber} onChange={(event) => setField('taxNumber', event.target.value)} /></Field>
+                                    <Field data-invalid={invalidTaxNumber}>
+                                        <FieldLabel htmlFor="customer-tax-number">VAT number</FieldLabel>
+                                        <Input
+                                            id="customer-tax-number"
+                                            value={draft.taxNumber}
+                                            onChange={(event) => setField('taxNumber', event.target.value)}
+                                            aria-invalid={invalidTaxNumber}
+                                            aria-describedby={invalidTaxNumber ? 'customer-tax-number-error' : undefined}
+                                        />
+                                        {invalidTaxNumber && (
+                                            <FieldError id="customer-tax-number-error">
+                                                Use up to 20 uppercase letters and digits with no spaces.
+                                            </FieldError>
+                                        )}
+                                    </Field>
                                     <Field><FieldLabel htmlFor="customer-registration-number">Registration number</FieldLabel><Input id="customer-registration-number" maxLength={10} value={draft.registrationNumber} onChange={(event) => setField('registrationNumber', event.target.value)} /></Field>
                                 </div>
                                 <div className="grid grid-cols-2 gap-4">
