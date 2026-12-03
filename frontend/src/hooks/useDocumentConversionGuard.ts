@@ -1,11 +1,11 @@
 import { useState } from 'react'
 
-export function useInvoiceConversionGuard(isInvoiceReady: boolean, canUseSavedInvoice: boolean) {
+export function useDocumentConversionGuard(isDocumentReady: boolean, isSaved: boolean) {
     const [confirmingUnsavedConversion, setConfirmingUnsavedConversion] = useState(false)
 
     const requestConversion = (convert: () => void) => {
-        if (!isInvoiceReady) return
-        if (canUseSavedInvoice) convert()
+        if (!isDocumentReady) return
+        if (isSaved) convert()
         else setConfirmingUnsavedConversion(true)
     }
 

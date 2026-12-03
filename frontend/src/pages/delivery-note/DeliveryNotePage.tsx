@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
 import WarningAlert from '@/components/WarningAlert'
+import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -13,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import GoodsReceiptConversionDialog from '../goods-receipt/GoodsReceiptConversionDialog'
 import CustomerInputFields from '../invoice/CustomerInputFields'
 import Products from '../invoice/Products'
+import SaveBeforeConversionAlert from '../invoice/SaveBeforeConversionAlert'
 import DeliveryNoteAlert from './DeliveryNoteAlert'
 import DeliveryNoteGeneralInformation from './DeliveryNoteGeneralInformation'
 import DeliveryNoteMenu from './DeliveryNoteMenu'
@@ -81,6 +83,10 @@ export default function DeliveryNotePage() {
         preserveDuplicateDraft: loader.preserveDuplicateDraft,
         allowNavigation: guard.allowNavigation,
     })
+    const { requestConversion, confirmingUnsavedConversion, setConfirmingUnsavedConversion } = useDocumentConversionGuard(
+        !loader.isLoading && !loader.error && !save.isSaving && !duplicate.isDuplicating,
+        loader.deliveryNoteId != null && !draftState.hasUnsavedChanges,
+    )
     const print = useDeliveryNotePrint({
         deliveryNoteId: loader.deliveryNoteId,
         deliveryNoteNumber: draft.deliveryNoteNumber,
@@ -203,7 +209,6 @@ export default function DeliveryNotePage() {
                     canSave={save.canSave}
                     canPrint={print.canRequestPrint}
                     canRevert={revert.canRevert}
-                    canConvertToGoodsReceipt={!loader.isLoading && !loader.error && draft.items.length > 0}
                     canDuplicate={
                         loader.deliveryNoteId != null
                         && !loader.isLoading
@@ -215,8 +220,8 @@ export default function DeliveryNotePage() {
                     onPrint={print.printDeliveryNote}
                     onRevert={revert.requestRevert}
                     onDuplicate={() => { void duplicate.duplicate() }}
-                    onConvertToInvoice={invoiceConversion.convertToInvoice}
-                    onConvertToGoodsReceipt={() => setGoodsReceiptDialogOpen(true)}
+                    onConvertToInvoice={() => requestConversion(invoiceConversion.convertToInvoice)}
+                    onConvertToGoodsReceipt={() => requestConversion(() => setGoodsReceiptDialogOpen(true))}
                 />
                 {goodsReceiptDialogOpen && (
                     <GoodsReceiptConversionDialog
@@ -297,6 +302,9 @@ export default function DeliveryNotePage() {
                 title="Save before printing?"
                 description="Save first so the PDF matches the current values."
             />
+            <SaveBeforeConversionAlert documentName="delivery note" open={confirmingUnsavedConversion}
+                onOpenChange={setConfirmingUnsavedConversion}
+                onSave={() => { void save.requestSave() }} canSave={save.canSave && !save.isSaving} />
 
             <div className="grid items-start gap-6 lg:grid-cols-2">
                 <CustomerInputFields

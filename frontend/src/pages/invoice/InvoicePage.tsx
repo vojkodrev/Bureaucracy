@@ -24,11 +24,11 @@ import InvoiceMenu from './InvoiceMenu'
 import InvoiceSummary from './InvoiceSummary'
 import PaidInvoiceEmailAlert from './PaidInvoiceEmailAlert'
 import Products from './Products'
-import UnsavedInvoiceAlert from './UnsavedInvoiceAlert'
+import SaveBeforeConversionAlert from './SaveBeforeConversionAlert'
 import UnsavedInvoiceAlerts from './UnsavedInvoiceAlerts'
 import TaxConfirmationAlert from './TaxConfirmationAlert'
 import { useInvoiceCreditNoteConversion } from './hooks/useInvoiceCreditNoteConversion'
-import { useInvoiceConversionGuard } from './hooks/useInvoiceConversionGuard'
+import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
 import { useInvoiceDeliveryNoteConversion } from './hooks/useInvoiceDeliveryNoteConversion'
 import { useInvoiceDraft } from './hooks/useInvoiceDraft'
 import { useInvoiceDuplicate } from './hooks/useInvoiceDuplicate'
@@ -102,7 +102,7 @@ function InvoicePage() {
         isDuplicating: duplicate.isDuplicating,
     })
     const { requestConversion, confirmingUnsavedConversion, setConfirmingUnsavedConversion } =
-        useInvoiceConversionGuard(isInvoiceReady, canUseSavedInvoice)
+        useDocumentConversionGuard(isInvoiceReady, canUseSavedInvoice)
     const print = useInvoicePrint({
         invoiceNumber: draft.invoiceNumber,
         canPrint: canUseSavedInvoice,
@@ -254,12 +254,9 @@ function InvoicePage() {
         <InvoiceNumberAlert invoiceNumber={draft.invoiceNumber.trim()} warning={save.invoiceNumberWarning}
             onOpenChange={(open) => { if (!open) save.setInvoiceNumberWarning(null) }}
             onConfirm={() => { void save.confirmSave() }} />
-        <UnsavedInvoiceAlert open={confirmingUnsavedConversion}
+        <SaveBeforeConversionAlert documentName="invoice" open={confirmingUnsavedConversion}
             onOpenChange={setConfirmingUnsavedConversion}
-            onDiscard={() => { setConfirmingUnsavedConversion(false); void save.requestSave() }}
-            title="Save before converting?"
-            description="This invoice has not been saved with its current values. Save it before converting."
-            actionLabel="Save invoice" actionVariant="default" actionDisabled={!save.canSave || save.isSaving} />
+            onSave={() => { void save.requestSave() }} canSave={save.canSave && !save.isSaving} />
         <UnsavedInvoiceAlerts isNavigationBlocked={guard.blocker.state === 'blocked'}
             isConfirmingRevert={revert.confirmingRevert} isConfirmingDuplicate={duplicate.confirmingDuplicate}
             isConfirmingPrint={print.confirmingPrint}

@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
 import WarningAlert from '@/components/WarningAlert'
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
+import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
@@ -12,6 +13,7 @@ import { sendDocumentEmail } from '@/lib/document-email'
 import { toast } from '@/lib/toast'
 import CustomerInputFields from '../invoice/CustomerInputFields'
 import Products from '../invoice/Products'
+import SaveBeforeConversionAlert from '../invoice/SaveBeforeConversionAlert'
 import PriceQuoteGeneralInformation from './PriceQuoteGeneralInformation'
 import PriceQuoteMenu from './PriceQuoteMenu'
 import PriceQuoteNumberAlert from './PriceQuoteNumberAlert'
@@ -69,6 +71,10 @@ export default function PriceQuotePage() {
         preserveDuplicateDraft: loader.preserveDuplicateDraft,
         allowNavigation: guard.allowNavigation,
     })
+    const { requestConversion, confirmingUnsavedConversion, setConfirmingUnsavedConversion } = useDocumentConversionGuard(
+        !loader.isLoading && !loader.error && !save.isSaving && !duplicate.isDuplicating,
+        loader.priceQuoteId != null && !draftState.hasUnsavedChanges,
+    )
     const print = usePriceQuotePrint({
         priceQuoteId: loader.priceQuoteId, quoteNumber: draft.quoteNumber,
         hasUnsavedChanges: draftState.hasUnsavedChanges,
@@ -124,7 +130,7 @@ export default function PriceQuotePage() {
                 isSaving={save.isSaving} isDuplicating={duplicate.isDuplicating}
                 onSave={() => { void save.requestSave() }} onPrint={print.printPriceQuote}
                 onEmail={email}
-                onConvertToInvoice={invoiceConversion.convertToInvoice}
+                onConvertToInvoice={() => requestConversion(invoiceConversion.convertToInvoice)}
                 onRevert={revert.requestRevert} onDuplicate={() => { void duplicate.duplicate() }} />
             <Button type="button" variant="outline" size="icon" aria-label="Previous price quote"
                 disabled={!navigation.canNavigatePrevious} onClick={navigation.navigatePrevious}>
@@ -152,6 +158,9 @@ export default function PriceQuotePage() {
         <PriceQuoteNumberAlert quoteNumber={draft.quoteNumber.trim()} warning={save.numberWarning}
             onOpenChange={(open) => { if (!open) save.setNumberWarning(null) }}
             onConfirm={() => { void save.confirmSave() }} />
+        <SaveBeforeConversionAlert documentName="price quote" open={confirmingUnsavedConversion}
+            onOpenChange={setConfirmingUnsavedConversion}
+            onSave={() => { void save.requestSave() }} canSave={save.canSave && !save.isSaving} />
         <UnsavedPriceQuoteAlerts isNavigationBlocked={guard.blocker.state === 'blocked'}
             isConfirmingRevert={revert.confirmingRevert} isConfirmingDuplicate={duplicate.confirmingDuplicate}
             isConfirmingPrint={print.confirmingPrint}

@@ -16,7 +16,6 @@ type Props = {
     canPrint: boolean
     canRevert: boolean
     canDuplicate: boolean
-    canConvertToGoodsReceipt: boolean
     isSaving: boolean
     isDuplicating: boolean
     onSave: () => void
@@ -59,10 +58,7 @@ export default function DeliveryNoteMenu(props: Props) {
                                 <Receipt />
                                 Convert to invoice
                             </MenubarItem>
-                            <MenubarItem
-                                disabled={!props.canConvertToGoodsReceipt}
-                                onClick={props.onConvertToGoodsReceipt}
-                            >
+                            <MenubarItem onClick={props.onConvertToGoodsReceipt}>
                                 <PackageCheck />
                                 Convert to goods receipt
                             </MenubarItem>
