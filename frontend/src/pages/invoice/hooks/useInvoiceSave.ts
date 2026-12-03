@@ -16,6 +16,7 @@ type Options = {
     draft: InvoiceDraft
     routeInvoiceNumber?: string
     isLoading: boolean
+    isTaxConfirming: boolean
     loadError: string | null
     navigate: NavigateFunction
     markClean: (draft: InvoiceDraft) => void
@@ -25,15 +26,16 @@ type Options = {
 }
 
 export function useInvoiceSave({
-    invoiceId, invoiceBusinessYear, draft, routeInvoiceNumber, isLoading, loadError, navigate, markClean,
+    invoiceId, invoiceBusinessYear, draft, routeInvoiceNumber, isLoading, isTaxConfirming, loadError, navigate, markClean,
     markClosingTextClean, allowNavigation, reloadAfterSave,
 }: Options) {
     const [isSaving, setIsSaving] = useState(false)
     const [saveError, setSaveError] = useState<string | null>(null)
     const [invoiceNumberWarning, setInvoiceNumberWarning] = useState<InvoiceNumberWarning | null>(null)
-    const canSave = Boolean(draft.invoiceNumber.trim()) && !isLoading && !loadError &&
+    const canSave = Boolean(draft.invoiceNumber.trim()) && !isLoading && !isTaxConfirming && !loadError &&
         (!routeInvoiceNumber || invoiceId != null || draft.invoiceNumber !== routeInvoiceNumber)
-    const canSaveClosingText = invoiceId != null && invoiceBusinessYear != null && !isLoading && !loadError
+    const canSaveClosingText = invoiceId != null && invoiceBusinessYear != null &&
+        !isLoading && !isTaxConfirming && !loadError
 
     const requestSaveClosingText = async () => {
         if (!canSaveClosingText || isSaving) return

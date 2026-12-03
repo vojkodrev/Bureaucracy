@@ -42,6 +42,7 @@ import { useInvoiceRevert } from './hooks/useInvoiceRevert'
 import { useInvoiceSave } from './hooks/useInvoiceSave'
 import { useInvoiceXmlExport } from './hooks/useInvoiceXmlExport'
 import { useInvoiceTaxConfirmation } from './hooks/useInvoiceTaxConfirmation'
+import { useSavedInvoiceActions } from './hooks/useSavedInvoiceActions'
 import { useUnsavedInvoiceGuard } from './hooks/useUnsavedInvoiceGuard'
 
 function InvoicePage() {
@@ -71,9 +72,13 @@ function InvoicePage() {
         draft, navigate, allowNavigation: guard.allowNavigation,
     })
 
+    const taxConfirmation = useInvoiceTaxConfirmation({
+        invoiceNumber: draft.invoiceNumber,
+        onConfirmed: loader.setTaxConfirmation,
+    })
     const save = useInvoiceSave({
         invoiceId: loader.invoiceId, invoiceBusinessYear: loader.invoiceBusinessYear, draft, routeInvoiceNumber,
-        isLoading: loader.isLoading, loadError: loader.error, navigate,
+        isLoading: loader.isLoading, isTaxConfirming: taxConfirmation.isConfirming, loadError: loader.error, navigate,
         markClean: draftState.markClean, allowNavigation: guard.allowNavigation,
         markClosingTextClean: draftState.markClosingTextClean,
         reloadAfterSave: loader.reloadAfterSave,
@@ -85,26 +90,33 @@ function InvoicePage() {
         setBusinessYear: loader.setBusinessYear, setRequestErrors: loader.setRequestErrors,
         preserveDuplicateDraft: loader.preserveDuplicateDraft, allowNavigation: guard.allowNavigation,
     })
-    const print = useInvoicePrint({
-        invoiceId: loader.invoiceId, invoiceNumber: draft.invoiceNumber,
+    const { canRequestSavedInvoiceAction, canUseSavedInvoice } = useSavedInvoiceActions({
+        invoiceNumber: draft.invoiceNumber,
+        invoiceId: loader.invoiceId,
         hasUnsavedChanges: draftState.hasUnsavedChanges,
-        isLoading: loader.isLoading, loadError: loader.error,
-        isSaving: save.isSaving, isDuplicating: duplicate.isDuplicating,
+        isLoading: loader.isLoading,
+        loadError: loader.error,
+        isSaving: save.isSaving,
+        isDuplicating: duplicate.isDuplicating,
+    })
+    const print = useInvoicePrint({
+        invoiceNumber: draft.invoiceNumber,
+        canPrint: canUseSavedInvoice,
         canSave: save.canSave,
     })
     const email = useInvoiceEmail({
-        canEmail: print.canPrint,
+        canEmail: canUseSavedInvoice,
         canSave: save.canSave,
         total: draftState.totalIncludingVat,
         paidAmount: draft.paidAmount,
     })
     const xmlExport = useInvoiceXmlExport({
         invoiceNumber: draft.invoiceNumber,
-        canExport: print.canPrint, canSave: save.canSave,
+        canExport: canUseSavedInvoice, canSave: save.canSave,
     })
     const halcomExport = useInvoiceHalcomExport({
         invoiceNumber: draft.invoiceNumber,
-        canExport: print.canPrint, canSave: save.canSave,
+        canExport: canUseSavedInvoice, canSave: save.canSave,
     })
     const revert = useInvoiceRevert({
         routeInvoiceNumber, hasUnsavedChanges: draftState.hasUnsavedChanges,
@@ -112,12 +124,6 @@ function InvoicePage() {
         isDuplicating: duplicate.isDuplicating,
         clearSaveError: () => save.setSaveError(null),
         clearPrintError: () => print.setPrintError(null), reload: loader.reload,
-    })
-    const taxConfirmation = useInvoiceTaxConfirmation({
-        invoiceNumber: draft.invoiceNumber,
-        canConfirm: print.canPrint,
-        canSave: save.canSave,
-        onConfirmed: loader.setTaxConfirmation,
     })
     useInvoiceKeyboardShortcuts(() => { void save.requestSave() }, print.printInvoice)
     const numberRefresh = useInvoiceNumberRefresh({
@@ -170,10 +176,10 @@ function InvoicePage() {
         </div>}
         <div className="mb-6 flex items-center gap-2">
             <InvoiceMenu canSave={save.canSave} canSaveClosingText={save.canSaveClosingText}
-                canPrint={print.canRequestPrint} canEmail={print.canRequestPrint}
-                canExportXml={print.canRequestPrint} isExportingXml={xmlExport.isExporting}
+                canPrint={canRequestSavedInvoiceAction} canEmail={canRequestSavedInvoiceAction}
+                canExportXml={canRequestSavedInvoiceAction} isExportingXml={xmlExport.isExporting}
                 isExportingHalcom={halcomExport.isExporting}
-                canTaxConfirm={print.canRequestPrint} isTaxConfirming={taxConfirmation.isConfirming}
+                canTaxConfirm={canRequestSavedInvoiceAction} isTaxConfirming={taxConfirmation.isConfirming}
                 canRevert={revert.canRevert}
                 canDuplicate={loader.invoiceId != null && !loader.isLoading && !save.isSaving}
                 canConvertToGoodsReceipt={!loader.isLoading && !loader.error && draft.invoiceItems.length > 0}
@@ -184,7 +190,7 @@ function InvoicePage() {
                 onEmail={email.requestEmail} onRevert={revert.requestRevert}
                 onExportXml={() => { void xmlExport.exportXml() }}
                 onExportHalcom={() => { void halcomExport.exportHalcom() }}
-                onTaxConfirm={taxConfirmation.request}
+                onTaxConfirm={() => taxConfirmation.request({ canConfirm: canUseSavedInvoice, canSave: save.canSave })}
                 onConvertToDeliveryNote={deliveryNoteConversion.convertToDeliveryNote}
                 onConvertToCreditNote={creditNoteConversion.convertToCreditNote}
                 onConvertToGoodsReceipt={() => setGoodsReceiptDialogOpen(true)}
@@ -224,7 +230,7 @@ function InvoicePage() {
         <TaxConfirmationAlert open={taxConfirmation.dialogOpen} pending={taxConfirmation.isConfirming}
             alreadyConfirmed={loader.taxConfirmation != null}
             onOpenChange={taxConfirmation.setDialogOpen}
-            onConfirm={() => { void taxConfirmation.confirm() }} />
+            onConfirm={() => { if (canUseSavedInvoice) void taxConfirmation.confirm() }} />
         <AlertDialog open={deliveryNoteConversion.existingNumber !== null}
             onOpenChange={(open) => { if (!open) deliveryNoteConversion.dismissConfirmation() }}>
             <AlertDialogContent>

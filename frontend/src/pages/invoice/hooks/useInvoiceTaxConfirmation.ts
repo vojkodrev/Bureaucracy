@@ -6,19 +6,17 @@ import type { InvoiceTaxConfirmation } from '../invoice-api'
 
 type Options = {
     invoiceNumber: string
-    canConfirm: boolean
-    canSave: boolean
     onConfirmed: (confirmation: InvoiceTaxConfirmation) => void
 }
 
-export function useInvoiceTaxConfirmation({ invoiceNumber, canConfirm, canSave, onConfirmed }: Options) {
+export function useInvoiceTaxConfirmation({ invoiceNumber, onConfirmed }: Options) {
     const [dialogOpen, setDialogOpen] = useState(false)
     const [confirmingUnsavedTaxConfirmation, setConfirmingUnsavedTaxConfirmation] = useState(false)
     const [isConfirming, setIsConfirming] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
     const confirm = async () => {
-        if (!canConfirm || isConfirming) return
+        if (isConfirming) return
         setIsConfirming(true)
         setError(null)
         try {
@@ -39,7 +37,7 @@ export function useInvoiceTaxConfirmation({ invoiceNumber, canConfirm, canSave, 
         }
     }
 
-    const request = () => {
+    const request = ({ canConfirm, canSave }: { canConfirm: boolean; canSave: boolean }) => {
         if (canConfirm) setDialogOpen(true)
         else if (canSave) setConfirmingUnsavedTaxConfirmation(true)
     }
