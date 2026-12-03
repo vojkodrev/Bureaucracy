@@ -16,6 +16,7 @@ type UnsavedInvoiceAlertProps = {
     onOpenChange: (open: boolean) => void
     onDiscard: () => void
     actionLabel?: string
+    actionDisabled?: boolean
     title?: string
     description?: string
     actionVariant?: ComponentProps<typeof Button>['variant']
@@ -26,6 +27,7 @@ function UnsavedInvoiceAlert({
     onOpenChange,
     onDiscard,
     actionLabel = 'Leave without saving',
+    actionDisabled,
     title = 'Discard unsaved changes?',
     description = 'This invoice has changes that have not been saved. If you continue, those changes will be lost.',
     actionVariant = 'destructive',
@@ -39,7 +41,7 @@ function UnsavedInvoiceAlert({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Keep editing</AlertDialogCancel>
-                    <AlertDialogAction variant={actionVariant} onClick={onDiscard}>
+                    <AlertDialogAction variant={actionVariant} disabled={actionDisabled} onClick={onDiscard}>
                         {actionLabel}
                     </AlertDialogAction>
                 </AlertDialogFooter>

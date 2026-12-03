@@ -11,9 +11,9 @@ type Options = {
 export function useSavedInvoiceActions({
     invoiceNumber, invoiceId, hasUnsavedChanges, isLoading, loadError, isSaving, isDuplicating,
 }: Options) {
-    const canRequestSavedInvoiceAction = Boolean(invoiceNumber.trim()) &&
-        !isLoading && !loadError && !isSaving && !isDuplicating
+    const isInvoiceReady = !isLoading && !loadError && !isSaving && !isDuplicating
+    const canRequestSavedInvoiceAction = isInvoiceReady && Boolean(invoiceNumber.trim())
     const canUseSavedInvoice = canRequestSavedInvoiceAction && invoiceId != null && !hasUnsavedChanges
 
-    return { canRequestSavedInvoiceAction, canUseSavedInvoice }
+    return { isInvoiceReady, canRequestSavedInvoiceAction, canUseSavedInvoice }
 }
