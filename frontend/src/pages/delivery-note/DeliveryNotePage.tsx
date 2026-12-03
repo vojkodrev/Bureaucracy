@@ -221,7 +221,7 @@ export default function DeliveryNotePage() {
                 {goodsReceiptDialogOpen && (
                     <GoodsReceiptConversionDialog
                         source="Delivery note"
-                        conversionDate={draft.issueDate ?? draft.deliveryDate}
+                        conversionDate={draft.deliveryDate ?? draft.issueDate}
                         items={draft.items}
                         onClose={() => setGoodsReceiptDialogOpen(false)}
                         allowNavigation={guard.allowNavigation}

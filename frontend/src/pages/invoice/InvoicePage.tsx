@@ -198,7 +198,7 @@ function InvoicePage() {
         {goodsReceiptDialogOpen && (
             <GoodsReceiptConversionDialog
                 source="Invoice"
-                conversionDate={draft.invoiceDate ?? draft.serviceDate}
+                conversionDate={draft.serviceDate ?? draft.invoiceDate}
                 items={draft.invoiceItems}
                 onClose={() => setGoodsReceiptDialogOpen(false)}
                 allowNavigation={guard.allowNavigation}
