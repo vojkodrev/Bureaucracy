@@ -71,6 +71,7 @@ export function useInvoiceLoader({
     const pendingRevertRef = useRef(false)
     const [invoiceId, setInvoiceId] = useState<number | null>(null)
     const [creditedAmount, setCreditedAmount] = useState(0)
+    const [hasCreditNotes, setHasCreditNotes] = useState(false)
     const [taxConfirmation, setTaxConfirmation] = useState<InvoiceTaxConfirmation | null>(null)
     const [businessYear, setBusinessYear] = useState<number | null>(null)
     const [reloadVersion, setReloadVersion] = useState(0)
@@ -110,6 +111,7 @@ export function useInvoiceLoader({
             })
             setInvoiceId(invoice.id ?? null)
             setCreditedAmount(invoice.creditedAmount ?? 0)
+            setHasCreditNotes((invoice.creditNoteCount ?? 0) > 0)
             setTaxConfirmation(invoice.zoi && invoice.eor ? { zoi: invoice.zoi, eor: invoice.eor } : null)
             replaceLoadedDraft(nextDraft)
             markLoadedDraftClean(nextDraft)
@@ -160,6 +162,7 @@ export function useInvoiceLoader({
         }
         setInvoiceId(null)
         setCreditedAmount(0)
+        setHasCreditNotes(false)
         setTaxConfirmation(null)
         replaceLoadedDraft(initialDraft)
         clearLoadedDraft()
@@ -259,7 +262,8 @@ export function useInvoiceLoader({
     }
 
     return {
-        invoiceId, setInvoiceId, creditedAmount, taxConfirmation, setTaxConfirmation,
+        invoiceId, setInvoiceId, creditedAmount, hasCreditNotes: invoiceId != null && hasCreditNotes,
+        taxConfirmation, setTaxConfirmation,
         businessYear, setBusinessYear, isLoading, error, warnings,
         invoiceBusinessYear: loadResult.requestKey === requestKey ? loadResult.businessYear : null,
         storedTotal,

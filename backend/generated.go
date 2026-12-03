@@ -254,6 +254,7 @@ type ComplexityRoot struct {
 		Amount              func(childComplexity int) int
 		Cancelled           func(childComplexity int) int
 		ClosingText         func(childComplexity int) int
+		CreditNoteCount     func(childComplexity int) int
 		CreditedAmount      func(childComplexity int) int
 		Currency            func(childComplexity int) int
 		CustomerAddress     func(childComplexity int) int
@@ -448,7 +449,7 @@ type ComplexityRoot struct {
 		ProductInvoiceCounts            func(childComplexity int, businessYear string, productCodes []string) int
 		PurchasePredictionSnapshots     func(childComplexity int) int
 		SearchBankStatements            func(childComplexity int, businessYear string, dateFrom *time.Time, dateTo *time.Time, statementNumber *int, documentNumber *string, reference *string, bankAccount *string, customerID *string, customerName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
-		SearchCreditNotes               func(childComplexity int, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, originalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
+		SearchCreditNotes               func(childComplexity int, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, similarOriginalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
 		SearchCustomers                 func(childComplexity int, businessYear string, customerID *string, customerName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
 		SearchDeliveryNotes             func(childComplexity int, businessYear string, deliveryNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
 		SearchGoodsReceipts             func(childComplexity int, businessYear string, receiptNumber *string, inventoryItemCode *string, inventoryItemName *string, receivedFrom *time.Time, receivedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
@@ -522,7 +523,7 @@ type QueryResolver interface {
 	Countries(ctx context.Context, businessYear string) ([]*Country, error)
 	Invoice(ctx context.Context, businessYear string, invoiceNumber string) (*Invoice, error)
 	CreditNote(ctx context.Context, businessYear string, creditNoteNumber string) (*CreditNote, error)
-	SearchCreditNotes(ctx context.Context, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, originalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*CreditNotePage, error)
+	SearchCreditNotes(ctx context.Context, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, similarOriginalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*CreditNotePage, error)
 	TextTemplate(ctx context.Context, businessYear string, documentType model.TextTemplateDocumentType) (*TextTemplate, error)
 	PriceQuote(ctx context.Context, businessYear string, quoteNumber string) (*PriceQuote, error)
 	DeliveryNote(ctx context.Context, businessYear string, deliveryNoteNumber string) (*DeliveryNote, error)
@@ -1470,6 +1471,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Invoice.ClosingText(childComplexity), true
+	case "Invoice.creditNoteCount":
+		if e.ComplexityRoot.Invoice.CreditNoteCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Invoice.CreditNoteCount(childComplexity), true
 	case "Invoice.creditedAmount":
 		if e.ComplexityRoot.Invoice.CreditedAmount == nil {
 			break
@@ -2560,7 +2567,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.SearchCreditNotes(childComplexity, args["businessYear"].(string), args["creditNoteNumber"].(*string), args["customerId"].(*string), args["customerName"].(*string), args["productCode"].(*string), args["productName"].(*string), args["originalInvoiceNumber"].(*string), args["issuedFrom"].(*time.Time), args["issuedTo"].(*time.Time), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
+		return e.ComplexityRoot.Query.SearchCreditNotes(childComplexity, args["businessYear"].(string), args["creditNoteNumber"].(*string), args["customerId"].(*string), args["customerName"].(*string), args["productCode"].(*string), args["productName"].(*string), args["similarOriginalInvoiceNumber"].(*string), args["issuedFrom"].(*time.Time), args["issuedTo"].(*time.Time), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
 	case "Query.searchCustomers":
 		if e.ComplexityRoot.Query.SearchCustomers == nil {
 			break
@@ -3318,6 +3325,8 @@ func (ec *executionContext) childFields_Invoice(ctx context.Context, field graph
 		return ec.fieldContext_Invoice_amount(ctx, field)
 	case "creditedAmount":
 		return ec.fieldContext_Invoice_creditedAmount(ctx, field)
+	case "creditNoteCount":
+		return ec.fieldContext_Invoice_creditNoteCount(ctx, field)
 	case "netTotal":
 		return ec.fieldContext_Invoice_netTotal(ctx, field)
 	case "paidAmount":
@@ -4643,14 +4652,14 @@ func (ec *executionContext) field_Query_searchCreditNotes_args(ctx context.Conte
 		return nil, err
 	}
 	args["productName"] = arg5
-	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "originalInvoiceNumber",
+	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "similarOriginalInvoiceNumber",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["originalInvoiceNumber"] = arg6
+	args["similarOriginalInvoiceNumber"] = arg6
 	arg7, err := graphql.ProcessArgField(ctx, rawArgs, "issuedFrom",
 		func(ctx context.Context, v any) (*time.Time, error) {
 			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
@@ -9517,6 +9526,29 @@ func (ec *executionContext) fieldContext_Invoice_creditedAmount(_ context.Contex
 	return graphql.NewScalarFieldContext("Invoice", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
+func (ec *executionContext) _Invoice_creditNoteCount(ctx context.Context, field graphql.CollectedField, obj *Invoice) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Invoice_creditNoteCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CreditNoteCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Invoice_creditNoteCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Invoice", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
 func (ec *executionContext) _Invoice_netTotal(ctx context.Context, field graphql.CollectedField, obj *Invoice) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -13239,7 +13271,7 @@ func (ec *executionContext) _Query_searchCreditNotes(ctx context.Context, field 
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().SearchCreditNotes(ctx, fc.Args["businessYear"].(string), fc.Args["creditNoteNumber"].(*string), fc.Args["customerId"].(*string), fc.Args["customerName"].(*string), fc.Args["productCode"].(*string), fc.Args["productName"].(*string), fc.Args["originalInvoiceNumber"].(*string), fc.Args["issuedFrom"].(*time.Time), fc.Args["issuedTo"].(*time.Time), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
+			return ec.Resolvers.Query().SearchCreditNotes(ctx, fc.Args["businessYear"].(string), fc.Args["creditNoteNumber"].(*string), fc.Args["customerId"].(*string), fc.Args["customerName"].(*string), fc.Args["productCode"].(*string), fc.Args["productName"].(*string), fc.Args["similarOriginalInvoiceNumber"].(*string), fc.Args["issuedFrom"].(*time.Time), fc.Args["issuedTo"].(*time.Time), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *CreditNotePage) graphql.Marshaler {
@@ -18206,6 +18238,11 @@ func (ec *executionContext) _Invoice(ctx context.Context, sel ast.SelectionSet, 
 			}
 		case "creditedAmount":
 			out.Values[i] = ec._Invoice_creditedAmount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "creditNoteCount":
+			out.Values[i] = ec._Invoice_creditNoteCount(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

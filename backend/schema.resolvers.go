@@ -206,7 +206,7 @@ func (r *queryResolver) CreditNote(ctx context.Context, businessYear string, cre
 }
 
 // SearchCreditNotes is the resolver for the searchCreditNotes field.
-func (r *queryResolver) SearchCreditNotes(ctx context.Context, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, originalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*CreditNotePage, error) {
+func (r *queryResolver) SearchCreditNotes(ctx context.Context, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, similarOriginalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*CreditNotePage, error) {
 	resultPage := 1
 	if page != nil {
 		resultPage = *page
@@ -223,7 +223,7 @@ func (r *queryResolver) SearchCreditNotes(ctx context.Context, businessYear stri
 		customerName,
 		productCode,
 		productName,
-		originalInvoiceNumber,
+		similarOriginalInvoiceNumber,
 		issuedFrom,
 		issuedTo,
 		sortBy,

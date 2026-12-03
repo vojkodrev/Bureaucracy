@@ -170,6 +170,7 @@ type Invoice {
   currency: String
   amount: Float
   creditedAmount: Float!
+  creditNoteCount: Int!
   netTotal: Float
   paidAmount: Float
   purchaseOrderNumber: String
@@ -674,7 +675,7 @@ type Query {
     customerName: String
     productCode: String
     productName: String
-    originalInvoiceNumber: String
+    similarOriginalInvoiceNumber: String
     issuedFrom: Time
     issuedTo: Time
     sortBy: String

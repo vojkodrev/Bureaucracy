@@ -7,6 +7,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '
 
 type GeneralInformationInputProps = {
     invoiceNumber: string
+    invoiceNumberDisabled: boolean
     businessYear: number | null
     invoiceDate?: Date
     dueDate?: Date
@@ -58,6 +59,7 @@ function GeneralInformationInput(props: GeneralInformationInputProps) {
                                 <InputGroupInput
                                     id="invoice-number"
                                     value={props.invoiceNumber}
+                                    disabled={props.invoiceNumberDisabled}
                                     onChange={(event) => props.onInvoiceNumberChange(event.target.value)}
                                 />
                                 <InputGroupAddon align="inline-end">

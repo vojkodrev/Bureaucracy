@@ -129,7 +129,7 @@ function InvoicePage() {
     const numberRefresh = useInvoiceNumberRefresh({
         invoiceNumber: draft.invoiceNumber,
         businessYear: loader.invoiceBusinessYear ?? undefined,
-        disabled: loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
+        disabled: loader.hasCreditNotes || loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
         setDraft,
         setRequestErrors: loader.setRequestErrors,
     })
@@ -294,6 +294,7 @@ function InvoicePage() {
                 onCustomerCountryChange={(v) => setField('customerCountry', v)}
                 onCustomerPaymentTermChange={(term) => setField('dueDate', dateAfterDays(draft.invoiceDate, term))} />
             <GeneralInformationInput invoiceNumber={draft.invoiceNumber} businessYear={loader.businessYear}
+                invoiceNumberDisabled={loader.hasCreditNotes}
                 invoiceDate={draft.invoiceDate} dueDate={draft.dueDate} serviceDate={draft.serviceDate}
                 purchaseOrderNumber={draft.purchaseOrderNumber}
                 onInvoiceNumberChange={(v) => setField('invoiceNumber', v)}

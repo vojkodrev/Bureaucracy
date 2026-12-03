@@ -367,6 +367,21 @@ func (repository *InvoiceRepository) Save(ctx context.Context, businessYear stri
 		if taxConfirmed {
 			return nil, fmt.Errorf("invoice %s is already tax confirmed and cannot be saved", oldInvoiceNumber)
 		}
+		if input.InvoiceNumber != strings.TrimSpace(oldInvoiceNumber) {
+			var hasCreditNotes bool
+			query := fmt.Sprintf(`SELECT CASE WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[DobropisSpecifikacija] ds WITH (HOLDLOCK)
+				INNER JOIN [%[1]s].[dbo].[Dobropis] d WITH (HOLDLOCK) ON d.Stevilka = ds.Stevilka
+				WHERE ISNULL(ds.Deleted, 0) = 0 AND ISNULL(d.Storno, 0) = 0
+				  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(@invoiceNumber)))
+			) THEN 1 ELSE 0 END`, databaseName)
+			if err = tx.QueryRowContext(ctx, query, sql.Named("invoiceNumber", oldInvoiceNumber)).Scan(&hasCreditNotes); err != nil {
+				return nil, fmt.Errorf("check invoice credit notes: %w", err)
+			}
+			if hasCreditNotes {
+				return nil, fmt.Errorf("invoice %s cannot be renumbered because it has linked credit notes", oldInvoiceNumber)
+			}
+		}
 		result, updateErr := tx.ExecContext(ctx, fmt.Sprintf(`
 			UPDATE [%s].[dbo].[Racuni]
 			SET Stevilka=@invoiceNumber, DatumIzstavitve=@issueDate, DatumDUR=@serviceDate,
@@ -561,14 +576,8 @@ func (repository *InvoiceRepository) GetByNumber(
 			r.KontaktPartnerja,
 			r.Valuta,
 			r.Znesek,
-			COALESCE((
-				SELECT SUM(ds.Znesek)
-				FROM [%s].[dbo].[DobropisSpecifikacija] ds
-				INNER JOIN [%s].[dbo].[Dobropis] d ON d.Stevilka = ds.Stevilka
-				WHERE ISNULL(ds.Deleted, 0) = 0
-				  AND ISNULL(d.Storno, 0) = 0
-				  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(r.Stevilka)))
-			), 0),
+			credits.CreditedAmount,
+			credits.CreditNoteCount,
 			r.PlacanoSIT,
 			r.Narocilnica,
 			r.StevilkaDobavnice,
@@ -582,9 +591,18 @@ func (repository *InvoiceRepository) GetByNumber(
 		FROM [%s].[dbo].[Racuni] r
 		LEFT JOIN [%s].[dbo].[Partner] p ON p.Sifra = r.SifraPartnerja
 		LEFT JOIN [%s].[dbo].[Drzave] d ON d.OznakaDrzave = p.Drzava AND ISNULL(d.Deleted, 0) = 0
+		OUTER APPLY (
+			SELECT COALESCE(SUM(ds.Znesek), 0) AS CreditedAmount,
+				COUNT(DISTINCT d.RecNo) AS CreditNoteCount
+			FROM [%s].[dbo].[DobropisSpecifikacija] ds
+			INNER JOIN [%s].[dbo].[Dobropis] d ON d.Stevilka = ds.Stevilka
+			WHERE ISNULL(ds.Deleted, 0) = 0
+			  AND ISNULL(d.Storno, 0) = 0
+			  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(r.Stevilka)))
+		) credits
 		LEFT JOIN [Bureaucracy].[dbo].[invoice_details] details
 			ON details.business_year_id = @businessYearID AND details.invoice_id = r.RecNo
-		WHERE r.Stevilka = @invoiceNumber`, invoiceDatabaseName, invoiceDatabaseName, invoiceDatabaseName, customerDatabaseName, customerDatabaseName),
+		WHERE r.Stevilka = @invoiceNumber`, invoiceDatabaseName, customerDatabaseName, customerDatabaseName, invoiceDatabaseName, invoiceDatabaseName),
 		sql.Named("invoiceNumber", invoiceNumber), sql.Named("businessYearID", businessYearID),
 	)
 
@@ -613,6 +631,7 @@ func (repository *InvoiceRepository) GetByNumber(
 		&invoice.Currency,
 		&invoice.Amount,
 		&invoice.CreditedAmount,
+		&invoice.CreditNoteCount,
 		&invoice.PaidAmount,
 		&invoice.PurchaseOrderNumber,
 		&invoice.DeliveryNoteNumber,
@@ -925,19 +944,22 @@ func (repository *InvoiceRepository) search(
 			KontaktPartnerja,
 			Valuta,
 			Znesek,
-			COALESCE((
-				SELECT SUM(ds.Znesek)
-				FROM [%s].[dbo].[DobropisSpecifikacija] ds
-				INNER JOIN [%s].[dbo].[Dobropis] d ON d.Stevilka = ds.Stevilka
-				WHERE ISNULL(ds.Deleted, 0) = 0
-				  AND ISNULL(d.Storno, 0) = 0
-				  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(Racuni.Stevilka)))
-			), 0),
+			credits.CreditedAmount,
+			credits.CreditNoteCount,
 			PlacanoSIT,
 			Sklic,
 			Storno
 		FROM [%s].[dbo].[Racuni]
 		%s
+		OUTER APPLY (
+			SELECT COALESCE(SUM(ds.Znesek), 0) AS CreditedAmount,
+				COUNT(DISTINCT d.RecNo) AS CreditNoteCount
+			FROM [%s].[dbo].[DobropisSpecifikacija] ds
+			INNER JOIN [%s].[dbo].[Dobropis] d ON d.Stevilka = ds.Stevilka
+			WHERE ISNULL(ds.Deleted, 0) = 0
+			  AND ISNULL(d.Storno, 0) = 0
+			  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(Racuni.Stevilka)))
+		) credits
 		WHERE (@invoiceNumber = '' OR Stevilka LIKE @invoiceNumber ESCAPE '\')
 		  AND (@invoiceNumberFrom = '' OR Stevilka >= @invoiceNumberFrom)
 		  AND (@invoiceNumberTo = '' OR Stevilka <= @invoiceNumberTo)
@@ -960,7 +982,7 @@ func (repository *InvoiceRepository) search(
 		    OR (@paymentStatus = 'overdue' AND DatumPlacila IS NULL AND COALESCE(DatumZapadlosti, DatumIzstavitve) < CAST(GETDATE() AS date))
 		    OR (@paymentStatus = 'paid' AND DatumPlacila IS NOT NULL)
 		    OR (@paymentStatus = 'unpaid' AND DatumPlacila IS NULL))
-		%s`, databaseName, databaseName, databaseName, pageJoin, databaseName, productDatabaseName, pagination),
+		%s`, databaseName, pageJoin, databaseName, databaseName, databaseName, productDatabaseName, pagination),
 		queryArguments...,
 	)
 	if err != nil {
@@ -987,6 +1009,7 @@ func (repository *InvoiceRepository) search(
 			&invoice.Currency,
 			&invoice.Amount,
 			&invoice.CreditedAmount,
+			&invoice.CreditNoteCount,
 			&invoice.PaidAmount,
 			&invoice.PaymentReference,
 			&cancelled,
