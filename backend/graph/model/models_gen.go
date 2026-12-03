@@ -135,12 +135,10 @@ type InvoiceInput struct {
 	IssueDate           *time.Time          `json:"issueDate,omitempty"`
 	ServiceDate         *time.Time          `json:"serviceDate,omitempty"`
 	DueDate             *time.Time          `json:"dueDate,omitempty"`
-	PaymentDate         *time.Time          `json:"paymentDate,omitempty"`
 	CustomerCode        *string             `json:"customerCode,omitempty"`
 	CustomerName        *string             `json:"customerName,omitempty"`
 	CustomerAddress     *string             `json:"customerAddress,omitempty"`
 	CustomerCity        *string             `json:"customerCity,omitempty"`
-	PaidAmount          *float64            `json:"paidAmount,omitempty"`
 	PurchaseOrderNumber *string             `json:"purchaseOrderNumber,omitempty"`
 	DeliveryNoteNumber  *string             `json:"deliveryNoteNumber,omitempty"`
 	IntroductoryText    *string             `json:"introductoryText,omitempty"`

@@ -370,9 +370,9 @@ func (repository *InvoiceRepository) Save(ctx context.Context, businessYear stri
 		result, updateErr := tx.ExecContext(ctx, fmt.Sprintf(`
 			UPDATE [%s].[dbo].[Racuni]
 			SET Stevilka=@invoiceNumber, DatumIzstavitve=@issueDate, DatumDUR=@serviceDate,
-				DatumZapadlosti=@dueDate, DatumPlacila=@paymentDate,
+				DatumZapadlosti=@dueDate,
 				SifraPartnerja=@customerCode, ImePartnerja=@customerName,
-				NaslovPartnerja=@customerAddress, KrajPartnerja=@customerCity, PlacanoSIT=@paidAmount,
+				NaslovPartnerja=@customerAddress, KrajPartnerja=@customerCity,
 				Narocilnica=@purchaseOrderNumber, StevilkaDobavnice=@deliveryNoteNumber,
 				SpremniText=@introductoryText, Klavzula=@closingText, Znesek=@amount, ZnesekBlaga=NULL
 			WHERE RecNo=@id`, databaseName), invoiceArguments(input, invoiceID)...)
@@ -390,8 +390,8 @@ func (repository *InvoiceRepository) Save(ctx context.Context, businessYear stri
 				ImePartnerja, NaslovPartnerja, KrajPartnerja, PlacanoSIT, Narocilnica, StevilkaDobavnice,
 				SpremniText, Klavzula, Znesek, Storno
 			) OUTPUT INSERTED.RecNo VALUES (
-				@invoiceNumber, @issueDate, @serviceDate, @dueDate, @paymentDate, @customerCode,
-				@customerName, @customerAddress, @customerCity, @paidAmount, @purchaseOrderNumber, @deliveryNoteNumber,
+				@invoiceNumber, @issueDate, @serviceDate, @dueDate, NULL, @customerCode,
+				@customerName, @customerAddress, @customerCity, NULL, @purchaseOrderNumber, @deliveryNoteNumber,
 				@introductoryText, @closingText, @amount, 0
 			)`, databaseName), invoiceArguments(input, 0)...).Scan(&invoiceID)
 		if err != nil {
@@ -491,10 +491,10 @@ func invoiceArguments(input model.InvoiceInput, id int) []any {
 	return []any{
 		sql.Named("id", id), sql.Named("invoiceNumber", input.InvoiceNumber),
 		sql.Named("issueDate", nullableInputTime(input.IssueDate)), sql.Named("serviceDate", nullableInputTime(input.ServiceDate)),
-		sql.Named("dueDate", nullableInputTime(input.DueDate)), sql.Named("paymentDate", nullableInputTime(input.PaymentDate)),
+		sql.Named("dueDate", nullableInputTime(input.DueDate)),
 		sql.Named("customerCode", input.CustomerCode),
 		sql.Named("customerName", input.CustomerName), sql.Named("customerAddress", input.CustomerAddress),
-		sql.Named("customerCity", input.CustomerCity), sql.Named("paidAmount", input.PaidAmount),
+		sql.Named("customerCity", input.CustomerCity),
 		sql.Named("purchaseOrderNumber", input.PurchaseOrderNumber),
 		sql.Named("deliveryNoteNumber", input.DeliveryNoteNumber),
 		sql.Named("introductoryText", input.IntroductoryText), sql.Named("closingText", input.ClosingText),

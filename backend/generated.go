@@ -16204,7 +16204,7 @@ func (ec *executionContext) unmarshalInputInvoiceInput(ctx context.Context, obj 
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"id", "invoiceNumber", "issueDate", "serviceDate", "dueDate", "paymentDate", "customerCode", "customerName", "customerAddress", "customerCity", "paidAmount", "purchaseOrderNumber", "deliveryNoteNumber", "introductoryText", "closingText", "items"}
+	fieldsInOrder := [...]string{"id", "invoiceNumber", "issueDate", "serviceDate", "dueDate", "customerCode", "customerName", "customerAddress", "customerCity", "purchaseOrderNumber", "deliveryNoteNumber", "introductoryText", "closingText", "items"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -16246,13 +16246,6 @@ func (ec *executionContext) unmarshalInputInvoiceInput(ctx context.Context, obj 
 				return it, err
 			}
 			it.DueDate = data
-		case "paymentDate":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("paymentDate"))
-			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.PaymentDate = data
 		case "customerCode":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("customerCode"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
@@ -16281,13 +16274,6 @@ func (ec *executionContext) unmarshalInputInvoiceInput(ctx context.Context, obj 
 				return it, err
 			}
 			it.CustomerCity = data
-		case "paidAmount":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("paidAmount"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.PaidAmount = data
 		case "purchaseOrderNumber":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("purchaseOrderNumber"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)

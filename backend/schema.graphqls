@@ -424,12 +424,10 @@ input InvoiceInput {
   issueDate: Time
   serviceDate: Time
   dueDate: Time
-  paymentDate: Time
   customerCode: String
   customerName: String
   customerAddress: String
   customerCity: String
-  paidAmount: Float
   purchaseOrderNumber: String
   deliveryNoteNumber: String
   introductoryText: String

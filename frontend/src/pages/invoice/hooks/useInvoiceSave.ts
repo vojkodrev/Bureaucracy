@@ -3,7 +3,7 @@ import type { NavigateFunction } from 'react-router-dom'
 import { getSelectedBusinessYear } from '@/lib/business-year'
 import { dateForApi, dateTimeForApi } from '@/lib/dates'
 import { emptyToNull } from '@/lib/form-input'
-import { nextPaddedNumber, numberOrNull, roundCurrency } from '@/lib/numbers'
+import { nextPaddedNumber, roundCurrency } from '@/lib/numbers'
 import { postalCodeAndCity } from '@/lib/postal-address'
 import { toast } from '@/lib/toast'
 import type { InvoiceNumberWarning } from '../InvoiceNumberAlert'
@@ -60,13 +60,12 @@ export function useInvoiceSave({
                 invoice: {
                     id: invoiceId, invoiceNumber: draft.invoiceNumber.trim(),
                     issueDate: dateTimeForApi(draft.invoiceDate), serviceDate: dateForApi(draft.serviceDate),
-                    dueDate: dateForApi(draft.dueDate), paymentDate: dateForApi(draft.paymentDate),
+                    dueDate: dateForApi(draft.dueDate),
                     customerCode: emptyToNull(draft.customerId), customerName: emptyToNull(draft.customerName),
                     customerAddress: emptyToNull(draft.customerAddress),
                     customerCity: emptyToNull(postalCodeAndCity(
                         draft.customerPostalCode, draft.customerCity,
                     )),
-                    paidAmount: numberOrNull(draft.paidAmount),
                     purchaseOrderNumber: emptyToNull(draft.purchaseOrderNumber),
                     deliveryNoteNumber: emptyToNull(draft.deliveryNoteNumber),
                     introductoryText: emptyToNull(draft.introductoryText),
