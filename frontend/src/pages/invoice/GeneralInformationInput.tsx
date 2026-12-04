@@ -95,7 +95,18 @@ function GeneralInformationInput(props: GeneralInformationInputProps) {
                             disabled: !props.canRecalculateDueDate || props.isRecalculatingDueDate,
                             onClick: props.onRecalculateDueDate,
                         }} />
-                    <DatePickerField id="service-date" label="Service date" name="serviceDate" date={props.serviceDate} onSelect={props.onServiceDateChange} />
+                    <DatePickerField
+                        id="service-date"
+                        label="Service date"
+                        name="serviceDate"
+                        date={props.serviceDate}
+                        onSelect={props.onServiceDateChange}
+                        action={{
+                            icon: <RefreshCwIcon />,
+                            label: 'Set service date to today',
+                            onClick: () => props.onServiceDateChange(new Date()),
+                        }}
+                    />
                     <Field>
                         <FieldLabel htmlFor="purchase-order-number">Purchase order number</FieldLabel>
                         <Input id="purchase-order-number" name="purchaseOrderNumber"
