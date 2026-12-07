@@ -46,10 +46,10 @@ type StoredInvoice = {
     items: InvoiceItem[]
 }
 
-export function storeInvoiceForDeliveryNote(draft: InvoiceDraft, deliveryNoteNumber: string) {
+export function storeInvoiceForDeliveryNote(draft: InvoiceDraft, deliveryNoteNumber: string, useToday = false) {
     const storedInvoice: StoredInvoice = {
         deliveryNoteNumber,
-        serviceDate: dateForApi(draft.serviceDate),
+        serviceDate: dateForApi(useToday ? new Date() : draft.serviceDate),
         customerId: draft.customerId,
         customerName: draft.customerName,
         customerAddress: draft.customerAddress,

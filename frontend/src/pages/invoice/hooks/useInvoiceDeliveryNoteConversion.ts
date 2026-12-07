@@ -27,9 +27,9 @@ export function useInvoiceDeliveryNoteConversion({ draft, navigate, allowNavigat
 
     useEffect(() => () => { pendingLookup.current = null }, [draft])
 
-    const convert = (businessYearCode: string, deliveryNoteNumber: string) => {
+    const convert = (businessYearCode: string, deliveryNoteNumber: string, useToday = false) => {
         try {
-            storeInvoiceForDeliveryNote(draft, deliveryNoteNumber)
+            storeInvoiceForDeliveryNote(draft, deliveryNoteNumber, useToday)
             setError(null)
             if (businessYearCode !== getSelectedBusinessYear()) {
                 setSelectedBusinessYear(businessYearCode)
@@ -81,7 +81,7 @@ export function useInvoiceDeliveryNoteConversion({ draft, navigate, allowNavigat
     return {
         convertToDeliveryNote,
         convertAnyway: () => {
-            if (currentMatch) convert(currentMatch.businessYearCode, '')
+            if (currentMatch) convert(currentMatch.businessYearCode, '', true)
         },
         existingNumber: currentMatch?.number ?? null,
         dismissConfirmation: () => setMatch(null),
