@@ -481,6 +481,85 @@ func (repository *InvoiceRepository) SaveClosingText(ctx context.Context, busine
 	return nil
 }
 
+func (repository *InvoiceRepository) Delete(ctx context.Context, businessYear string, invoiceID int) error {
+	if !businessYearPattern.MatchString(businessYear) {
+		return fmt.Errorf("businessYear must contain only digits")
+	}
+	businessYearID, err := strconv.Atoi(businessYear)
+	if err != nil {
+		return fmt.Errorf("invalid businessYear: %w", err)
+	}
+	if invoiceID <= 0 {
+		return fmt.Errorf("invoiceId must be positive")
+	}
+
+	databaseName := fmt.Sprintf("BIRO%s5", businessYear)
+	tx, err := repository.database.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin deleting invoice: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var invoiceNumber sql.NullString
+	var blocker string
+	query := fmt.Sprintf(`
+		SELECT invoice.Stevilka, CASE
+			WHEN EXISTS (
+				SELECT 1 FROM [Bureaucracy].[dbo].[invoice_details] WITH (HOLDLOCK)
+				WHERE business_year_id=@businessYearID AND invoice_id=@invoiceID
+				  AND NULLIF(LTRIM(RTRIM(zoi)), '') IS NOT NULL
+				  AND NULLIF(LTRIM(RTRIM(eor)), '') IS NOT NULL
+			) THEN 'it is tax confirmed'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[DobropisSpecifikacija] item WITH (HOLDLOCK)
+				INNER JOIN [%[1]s].[dbo].[Dobropis] note WITH (HOLDLOCK) ON note.Stevilka=item.Stevilka
+				WHERE ISNULL(item.Deleted, 0)=0 AND ISNULL(note.Storno, 0)=0
+				  AND UPPER(LTRIM(RTRIM(item.Racun)))=UPPER(LTRIM(RTRIM(invoice.Stevilka)))
+			) THEN 'it has linked credit notes'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[RacuniSpecifikacijaPlacila] WITH (HOLDLOCK)
+				WHERE StevilkaRacuna=invoice.Stevilka
+			) THEN 'it has linked payment records'
+			ELSE '' END
+		FROM [%[1]s].[dbo].[Racuni] invoice WITH (UPDLOCK, HOLDLOCK)
+		WHERE invoice.RecNo=@invoiceID`, databaseName)
+	err = tx.QueryRowContext(ctx, query,
+		sql.Named("businessYearID", businessYearID), sql.Named("invoiceID", invoiceID),
+	).Scan(&invoiceNumber, &blocker)
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("invoice RecNo %d was not found", invoiceID)
+	}
+	if err != nil {
+		return fmt.Errorf("check invoice for deletion: %w", err)
+	}
+	if blocker != "" {
+		return fmt.Errorf("invoice %s cannot be deleted because %s", invoiceNumber.String, blocker)
+	}
+
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`
+		DELETE FROM [%s].[dbo].[RacuniSpecifikacija] WHERE Stevilka=@invoiceNumber`, databaseName),
+		sql.Named("invoiceNumber", invoiceNumber)); err != nil {
+		return fmt.Errorf("delete invoice items: %w", err)
+	}
+	result, err := tx.ExecContext(ctx, fmt.Sprintf(`
+		DELETE FROM [%s].[dbo].[Racuni] WHERE RecNo=@invoiceID`, databaseName),
+		sql.Named("invoiceID", invoiceID))
+	if err != nil {
+		return fmt.Errorf("delete invoice: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check deleted invoice: %w", err)
+	}
+	if affected != 1 {
+		return fmt.Errorf("delete invoice RecNo %d affected %d rows", invoiceID, affected)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit invoice deletion: %w", err)
+	}
+	return nil
+}
+
 func invoiceArguments(input model.InvoiceInput, id int) []any {
 	amount := 0.0
 	for _, item := range input.Items {

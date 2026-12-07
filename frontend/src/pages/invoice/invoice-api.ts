@@ -183,3 +183,12 @@ export async function postSaveInvoiceClosingText(businessYear: string, invoiceId
     `, { businessYear, invoiceId, closingText })
     if (!result.data?.saveInvoiceClosingText) throw new Error('Saving invoice closing text failed')
 }
+
+export async function postDeleteInvoice(businessYear: string, invoiceId: number) {
+    const result = await postGraphql<{ data?: { deleteInvoice: boolean } }>(`
+        mutation DeleteInvoice($businessYear: String!, $invoiceId: Int!) {
+            deleteInvoice(businessYear: $businessYear, invoiceId: $invoiceId)
+        }
+    `, { businessYear, invoiceId })
+    if (!result.data?.deleteInvoice) throw new Error('Deleting invoice failed')
+}

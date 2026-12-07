@@ -11,6 +11,7 @@ import {
     Printer,
     ReceiptText,
     Save,
+    Trash2,
     Undo2,
 } from 'lucide-react'
 import {
@@ -18,6 +19,7 @@ import {
     MenubarContent,
     MenubarItem,
     MenubarMenu,
+    MenubarSeparator,
     MenubarShortcut,
     MenubarSub,
     MenubarSubContent,
@@ -33,6 +35,7 @@ type InvoiceMenuProps = {
     canExportXml: boolean
     canRevert: boolean
     canDuplicate: boolean
+    canDelete: boolean
     isSaving: boolean
     isDuplicating: boolean
     isExportingXml: boolean
@@ -47,6 +50,7 @@ type InvoiceMenuProps = {
     onExportHalcom: () => void
     onRevert: () => void
     onDuplicate: () => void
+    onDelete: () => void
     onConvertToCreditNote: () => void
     onConvertToDeliveryNote: () => void
     onConvertToGoodsReceipt: () => void
@@ -61,7 +65,7 @@ function InvoiceMenu(props: InvoiceMenuProps) {
         canTaxConfirm, isTaxConfirming, onSave, onSaveClosingText, onPrint, onEmail,
         onExportXml, onExportHalcom, onRevert, onDuplicate,
         onConvertToCreditNote, onConvertToDeliveryNote, onConvertToGoodsReceipt, onTaxConfirm,
-        onConvertToPriceQuote,
+        onConvertToPriceQuote, canDelete, onDelete,
     } = props
     return (
         <Menubar className="w-fit">
@@ -117,6 +121,10 @@ function InvoiceMenu(props: InvoiceMenuProps) {
                     </MenubarSub>
                     <MenubarItem disabled={!canTaxConfirm || isTaxConfirming} onClick={onTaxConfirm}>
                         <BadgeCheck />{isTaxConfirming ? 'Tax confirming…' : 'Tax confirmation'}
+                    </MenubarItem>
+                    <MenubarSeparator />
+                    <MenubarItem variant="destructive" disabled={!canDelete} onClick={onDelete}>
+                        <Trash2 />Delete
                     </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>

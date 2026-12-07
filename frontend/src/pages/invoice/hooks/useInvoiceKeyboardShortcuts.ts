@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent } from 'react'
 
-export function useInvoiceKeyboardShortcuts(onSave: () => void, onPrint: () => void) {
-    const save = useEffectEvent(onSave)
-    const print = useEffectEvent(onPrint)
+export function useInvoiceKeyboardShortcuts(requestSave: () => Promise<boolean>, printInvoice: () => Promise<void>) {
+    const save = useEffectEvent(requestSave)
+    const print = useEffectEvent(printInvoice)
 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -10,8 +10,9 @@ export function useInvoiceKeyboardShortcuts(onSave: () => void, onPrint: () => v
             const key = event.key.toLowerCase()
             if (key !== 's' && key !== 'p') return
             event.preventDefault()
-            if (key === 's') save()
-            if (key === 'p') print()
+            if (document.querySelector('[role="dialog"][data-open], [role="alertdialog"][data-open]')) return
+            if (key === 's') void save()
+            else void print()
         }
         window.addEventListener('keydown', handleKeyDown)
         return () => window.removeEventListener('keydown', handleKeyDown)

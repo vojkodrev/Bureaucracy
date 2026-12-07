@@ -43,6 +43,12 @@ func (r *mutationResolver) SaveInvoiceClosingText(ctx context.Context, businessY
 	return err == nil, err
 }
 
+// DeleteInvoice is the resolver for the deleteInvoice field.
+func (r *mutationResolver) DeleteInvoice(ctx context.Context, businessYear string, invoiceID int) (bool, error) {
+	err := r.Invoices.Delete(ctx, businessYear, invoiceID)
+	return err == nil, err
+}
+
 // SaveCreditNote is the resolver for the saveCreditNote field.
 func (r *mutationResolver) SaveCreditNote(ctx context.Context, businessYear string, creditNote model.CreditNoteInput) (*CreditNote, error) {
 	return r.CreditNotes.Save(ctx, businessYear, creditNote)

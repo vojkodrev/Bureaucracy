@@ -29,6 +29,7 @@ import UnsavedInvoiceAlerts from './UnsavedInvoiceAlerts'
 import TaxConfirmationAlert from './TaxConfirmationAlert'
 import { useInvoiceCreditNoteConversion } from './hooks/useInvoiceCreditNoteConversion'
 import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
+import { useInvoiceDelete } from './hooks/useInvoiceDelete'
 import { useInvoiceDeliveryNoteConversion } from './hooks/useInvoiceDeliveryNoteConversion'
 import { useInvoiceDraft } from './hooks/useInvoiceDraft'
 import { useInvoiceDuplicate } from './hooks/useInvoiceDuplicate'
@@ -101,6 +102,13 @@ function InvoicePage() {
         isSaving: save.isSaving,
         isDuplicating: duplicate.isDuplicating,
     })
+    const deletion = useInvoiceDelete({
+        routeInvoiceNumber, invoiceId: loader.invoiceId, invoiceBusinessYear: loader.invoiceBusinessYear,
+        isLoading: loader.isLoading, loadError: loader.error, isTaxConfirmed: Boolean(loader.taxConfirmation),
+        isSaving: save.isSaving, isDuplicating: duplicate.isDuplicating,
+        isTaxConfirming: taxConfirmation.isConfirming, allowNavigation: guard.allowNavigation, navigate,
+    })
+
     const { requestConversion, confirmingUnsavedConversion, setConfirmingUnsavedConversion } =
         useDocumentConversionGuard(isInvoiceReady, canUseSavedInvoice)
     const print = useInvoicePrint({
@@ -129,7 +137,7 @@ function InvoicePage() {
         clearSaveError: () => save.setSaveError(null),
         clearPrintError: () => print.setPrintError(null), reload: loader.reload,
     })
-    useInvoiceKeyboardShortcuts(() => { void save.requestSave() }, print.printInvoice)
+    useInvoiceKeyboardShortcuts(save.requestSave, print.printInvoice)
     const numberRefresh = useInvoiceNumberRefresh({
         invoiceNumber: draft.invoiceNumber,
         businessYear: loader.invoiceBusinessYear ?? undefined,
@@ -186,6 +194,7 @@ function InvoicePage() {
                 canTaxConfirm={canRequestSavedInvoiceAction} isTaxConfirming={taxConfirmation.isConfirming}
                 canRevert={revert.canRevert}
                 canDuplicate={loader.invoiceId != null && !loader.isLoading && !save.isSaving}
+                canDelete={deletion.canDelete}
                 isSaving={save.isSaving} isDuplicating={duplicate.isDuplicating}
                 onSave={() => { void save.requestSave() }} onPrint={print.printInvoice}
                 onSaveClosingText={() => { void save.requestSaveClosingText() }}
@@ -197,12 +206,32 @@ function InvoicePage() {
                 onConvertToCreditNote={() => requestConversion(creditNoteConversion.convertToCreditNote)}
                 onConvertToGoodsReceipt={() => requestConversion(() => setGoodsReceiptDialogOpen(true))}
                 onConvertToPriceQuote={() => requestConversion(priceQuoteConversion.convertToPriceQuote)}
-                onDuplicate={() => { void duplicate.duplicate() }} />
+                onDuplicate={() => { void duplicate.duplicate() }}
+                onDelete={deletion.requestDelete} />
             <Button type="button" variant="outline" size="icon" aria-label="Previous invoice"
                 disabled={!navigation.canNavigatePrevious} onClick={navigation.navigatePrevious}><ChevronLeft /></Button>
             <Button type="button" variant="outline" size="icon" aria-label="Next invoice"
                 disabled={!navigation.canNavigateNext} onClick={navigation.navigateNext}><ChevronRight /></Button>
         </div>
+        <AlertDialog open={deletion.dialogOpen} onOpenChange={deletion.onDialogOpenChange}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Delete invoice {routeInvoiceNumber}?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This permanently deletes the saved invoice and its line items.
+                        {draftState.hasUnsavedChanges && ' Your unsaved changes will also be lost.'}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                {deletion.error && <ErrorAlert title="Invoice could not be deleted" description="" error={deletion.error} />}
+                <AlertDialogFooter>
+                    <AlertDialogCancel disabled={deletion.isDeleting}>Cancel</AlertDialogCancel>
+                    <Button type="button" variant="destructive" disabled={!deletion.canDelete}
+                        onClick={() => { void deletion.confirmDelete() }}>
+                        {deletion.isDeleting ? 'Deleting…' : 'Delete invoice'}
+                    </Button>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
         {goodsReceiptDialogOpen && (
             <GoodsReceiptConversionDialog
                 source="Invoice"
