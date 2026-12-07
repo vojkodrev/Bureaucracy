@@ -75,6 +75,9 @@ func (handler *InvoiceTaxConfirmationHandler) Handle(c *gin.Context) {
 }
 
 func validateTaxConfirmationInvoice(invoice *Invoice) error {
+	if err := validateInvoiceCustomerVATNumber(invoice); err != nil {
+		return err
+	}
 	lineCount := 0
 	for _, item := range invoice.Items {
 		if item != nil {

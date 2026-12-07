@@ -16,6 +16,16 @@ func validateCustomerVATNumber(value string) error {
 	return nil
 }
 
+func validateInvoiceCustomerVATNumber(invoice *Invoice) error {
+	if invoice.CustomerTaxID == nil {
+		return nil
+	}
+	if err := validateCustomerVATNumber(*invoice.CustomerTaxID); err != nil {
+		return fmt.Errorf("invoice %s: %w", invoice.InvoiceNumber, err)
+	}
+	return nil
+}
+
 func validateDocumentCustomerVATNumber(ctx context.Context, tx *sql.Tx, databaseName string, customerCode *string) error {
 	if customerCode == nil || *customerCode == "" {
 		return nil
