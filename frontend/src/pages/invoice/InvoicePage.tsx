@@ -151,6 +151,7 @@ function InvoicePage() {
         ['xml', 'Invoice XML could not be exported', 'The invoice XML could not be prepared.', xmlExport.exportError],
         ['halcom', 'Halcom package could not be exported', 'The invoice package could not be prepared.', halcomExport.exportError],
         ['save', 'Invoice could not be saved', 'Your changes were not saved.', save.saveError],
+        ['delete', 'Invoice could not be deleted', `The request to delete invoice ${routeInvoiceNumber} failed.`, deletion.error],
         ['latest', 'Latest invoice number could not be loaded', 'Invoice navigation may be unavailable.', navigation.latestInvoiceNumberError],
         ['next', 'Next invoice number could not be loaded', 'The next number could not be assigned to the invoice.', loader.requestErrors.nextInvoiceNumber],
         ['template', 'Invoice text template could not be loaded', 'The new invoice was opened without its default text.', loader.requestErrors.invoiceTextTemplate],
@@ -222,7 +223,6 @@ function InvoicePage() {
                         {draftState.hasUnsavedChanges && ' Your unsaved changes will also be lost.'}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
-                {deletion.error && <ErrorAlert title="Invoice could not be deleted" description="" error={deletion.error} />}
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={deletion.isDeleting}>Cancel</AlertDialogCancel>
                     <Button type="button" variant="destructive" disabled={!deletion.canDelete}

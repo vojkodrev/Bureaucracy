@@ -45,13 +45,17 @@ export function useInvoiceDelete({
         setError(null)
         try {
             await postDeleteInvoice(invoiceBusinessYear, invoiceId)
-            toast.add({ title: 'Invoice deleted', type: 'success' })
-            setDialogOpen(false)
+            toast.add({
+                title: 'Invoice deleted',
+                description: `Invoice ${routeInvoiceNumber} was deleted successfully.`,
+                type: 'success',
+            })
             allowNavigation()
             void navigate('/invoices/search', { replace: true })
         } catch (error) {
             setError(error instanceof Error ? error.message : 'Deleting invoice failed')
         } finally {
+            setDialogOpen(false)
             setIsDeleting(false)
         }
     }
