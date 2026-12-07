@@ -317,7 +317,7 @@ func (r *queryResolver) SearchPriceQuotes(ctx context.Context, businessYear stri
 }
 
 // SearchDeliveryNotes is the resolver for the searchDeliveryNotes field.
-func (r *queryResolver) SearchDeliveryNotes(ctx context.Context, businessYear string, deliveryNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*DeliveryNotePage, error) {
+func (r *queryResolver) SearchDeliveryNotes(ctx context.Context, businessYear string, deliveryNoteNumber *string, deliveryNoteNumberFrom *string, deliveryNoteNumberTo *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*DeliveryNotePage, error) {
 	resultPage := 1
 	if page != nil {
 		resultPage = *page
@@ -330,6 +330,8 @@ func (r *queryResolver) SearchDeliveryNotes(ctx context.Context, businessYear st
 		ctx,
 		businessYear,
 		deliveryNoteNumber,
+		deliveryNoteNumberFrom,
+		deliveryNoteNumberTo,
 		customerID,
 		customerName,
 		productCode,

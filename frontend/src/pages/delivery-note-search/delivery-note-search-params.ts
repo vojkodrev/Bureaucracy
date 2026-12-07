@@ -18,6 +18,8 @@ export function deliveryNoteSearchFromParams(
         : ''
     return {
         deliveryNoteNumber: params.get('deliveryNoteNumber') ?? '',
+        deliveryNoteNumberFrom: params.get('deliveryNoteNumberFrom') ?? '',
+        deliveryNoteNumberTo: params.get('deliveryNoteNumberTo') ?? '',
         customerId: params.get('customerId') ?? '',
         customerName: params.get('customerName') ?? '',
         productCode: params.get('productCode') ?? '',
@@ -37,6 +39,8 @@ export function deliveryNoteSearchToParams(
     const params = new URLSearchParams()
     const keys = [
         'deliveryNoteNumber',
+        'deliveryNoteNumberFrom',
+        'deliveryNoteNumberTo',
         'customerId',
         'customerName',
         'productCode',

@@ -771,6 +771,8 @@ type Query {
   searchDeliveryNotes(
     businessYear: String!
     deliveryNoteNumber: String
+    deliveryNoteNumberFrom: String
+    deliveryNoteNumberTo: String
     customerId: String
     customerName: String
     productCode: String

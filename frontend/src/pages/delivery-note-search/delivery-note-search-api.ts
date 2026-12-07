@@ -19,6 +19,8 @@ const searchQuery = `
     query SearchDeliveryNotes(
         $businessYear: String!
         $deliveryNoteNumber: String
+        $deliveryNoteNumberFrom: String
+        $deliveryNoteNumberTo: String
         $customerId: String
         $customerName: String
         $productCode: String
@@ -33,6 +35,8 @@ const searchQuery = `
         searchDeliveryNotes(
             businessYear: $businessYear
             deliveryNoteNumber: $deliveryNoteNumber
+            deliveryNoteNumberFrom: $deliveryNoteNumberFrom
+            deliveryNoteNumberTo: $deliveryNoteNumberTo
             customerId: $customerId
             customerName: $customerName
             productCode: $productCode
@@ -113,6 +117,8 @@ export async function fetchDeliveryNotes(
     }>(searchQuery, {
         businessYear: getSelectedBusinessYear(),
         deliveryNoteNumber: optional(search.deliveryNoteNumber),
+        deliveryNoteNumberFrom: optional(search.deliveryNoteNumberFrom),
+        deliveryNoteNumberTo: optional(search.deliveryNoteNumberTo),
         customerId: optional(search.customerId),
         customerName: optional(search.customerName),
         productCode: optional(search.productCode),

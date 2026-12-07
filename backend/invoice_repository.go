@@ -18,21 +18,6 @@ type InvoiceRepository struct {
 }
 
 var businessYearPattern = regexp.MustCompile(`^[0-9]+$`)
-var invoiceNumberRangePattern = regexp.MustCompile(`^[0-9]{1,5}$`)
-
-func normalizeInvoiceNumberBound(value *string, field string) (string, error) {
-	if value == nil {
-		return "", nil
-	}
-	number := strings.TrimSpace(*value)
-	if number == "" {
-		return "", nil
-	}
-	if !invoiceNumberRangePattern.MatchString(number) {
-		return "", fmt.Errorf("%s must contain 1 to 5 digits", field)
-	}
-	return strings.Repeat("0", 5-len(number)) + number, nil
-}
 
 func NewInvoiceRepository(database *sql.DB) *InvoiceRepository {
 	return &InvoiceRepository{database: database}
@@ -823,11 +808,11 @@ func (repository *InvoiceRepository) search(
 	}
 
 	invoiceNumberPattern := lib.OptionalLikePattern(invoiceNumber)
-	invoiceNumberFromValue, err := normalizeInvoiceNumberBound(invoiceNumberFrom, "invoiceNumberFrom")
+	invoiceNumberFromValue, err := normalizeDocumentNumberBound(invoiceNumberFrom, "invoiceNumberFrom")
 	if err != nil {
 		return nil, err
 	}
-	invoiceNumberToValue, err := normalizeInvoiceNumberBound(invoiceNumberTo, "invoiceNumberTo")
+	invoiceNumberToValue, err := normalizeDocumentNumberBound(invoiceNumberTo, "invoiceNumberTo")
 	if err != nil {
 		return nil, err
 	}
