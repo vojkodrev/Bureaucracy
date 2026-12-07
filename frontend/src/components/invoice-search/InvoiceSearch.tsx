@@ -12,6 +12,7 @@ import InvoiceSearchMenu from './InvoiceSearchMenu'
 import InvoiceSearchResults from './InvoiceSearchResults'
 import InvoiceSearchResultsByCustomer from './InvoiceSearchResultsByCustomer'
 import InvoiceSearchSummary from './InvoiceSearchSummary'
+import MissingInvoiceNumbersAlert from './MissingInvoiceNumbersAlert'
 import UnavailableRemindersAlert from './UnavailableRemindersAlert'
 import type { PaymentStatus } from './types'
 
@@ -73,6 +74,9 @@ function InvoiceSearch({
     return (
         <div className="p-4">
             <InvoiceSearchErrors printError={print.printError} searchError={error} />
+            {mode === ComponentMode.Page && !isLoading && !error && (
+                <MissingInvoiceNumbersAlert invoices={invoices} />
+            )}
             {mode === ComponentMode.Page && (
                 <InvoiceSearchMenu
                     reportDisabled={!print.canPrint}
