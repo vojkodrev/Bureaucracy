@@ -1,6 +1,8 @@
+import { ExternalLink } from 'lucide-react'
 import Pager from '@/components/Pager'
 import SearchResultCell from '@/components/SearchResultCell'
 import SortableTableHead from '@/components/SortableTableHead'
+import { Button } from '@/components/ui/button'
 import {
     Table,
     TableBody,
@@ -33,8 +35,13 @@ type Props = {
     onSort: (column: DeliveryNoteSortColumn) => void
 }
 
+function deliveryNotePath(deliveryNoteNumber: string) {
+    return `/delivery-note/${encodeURIComponent(deliveryNoteNumber)}`
+}
+
 export default function DeliveryNoteSearchResults(props: Props) {
     const { result, loading, search } = props
+    const deliveryNoteCount = result?.deliveryNotes.length ?? 0
     const first = result && result.totalCount
         ? (result.page - 1) * result.pageSize + 1
         : 0
@@ -42,19 +49,42 @@ export default function DeliveryNoteSearchResults(props: Props) {
         ? Math.min(result.page * result.pageSize, result.totalCount)
         : 0
 
+    function openDeliveryNotes() {
+        result?.deliveryNotes.forEach((note) => {
+            window.open(
+                deliveryNotePath(note.deliveryNoteNumber),
+                '_blank',
+                'noopener,noreferrer',
+            )
+        })
+    }
+
     return (
         <div className="mt-8">
             {result && (
-                <Pager
-                    firstItem={first}
-                    lastItem={last}
-                    page={result.page}
-                    pageSize={result.pageSize}
-                    totalItems={result.totalCount}
-                    totalPages={result.totalPages}
-                    onPageChange={props.onPageChange}
-                    onPageSizeChange={props.onPageSizeChange}
-                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mb-2"
+                        disabled={loading || deliveryNoteCount === 0}
+                        onClick={openDeliveryNotes}
+                    >
+                        <ExternalLink />
+                        Open {deliveryNoteCount} {deliveryNoteCount === 1 ? 'delivery note' : 'delivery notes'}
+                    </Button>
+                    <Pager
+                        firstItem={first}
+                        lastItem={last}
+                        page={result.page}
+                        pageSize={result.pageSize}
+                        totalItems={result.totalCount}
+                        totalPages={result.totalPages}
+                        onPageChange={props.onPageChange}
+                        onPageSizeChange={props.onPageSizeChange}
+                    />
+                </div>
             )}
             <Table aria-busy={loading}>
                 <TableHeader>
@@ -94,9 +124,7 @@ export default function DeliveryNoteSearchResults(props: Props) {
                         </TableRow>
                     )}
                     {result?.deliveryNotes.map((note) => {
-                        const path = `/delivery-note/${encodeURIComponent(
-                            note.deliveryNoteNumber,
-                        )}`
+                        const path = deliveryNotePath(note.deliveryNoteNumber)
                         const label = `Open delivery note ${note.deliveryNoteNumber}`
                         return (
                             <TableRow key={note.id} className="cursor-pointer">
