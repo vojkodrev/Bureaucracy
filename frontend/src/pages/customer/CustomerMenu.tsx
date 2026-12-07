@@ -20,7 +20,7 @@ function CustomerMenu({
         <Menubar className="mb-6 w-fit">
             <MenubarMenu>
                 <MenubarTrigger>File</MenubarTrigger>
-                <MenubarContent>
+                <MenubarContent className="min-w-56 whitespace-nowrap">
                     <MenubarItem disabled={!canSave || isSaving} onClick={onSave}>
                         <Save />{isSaving ? 'Saving…' : 'Save'}
                         <MenubarShortcut>Ctrl+S</MenubarShortcut>
@@ -29,7 +29,7 @@ function CustomerMenu({
             </MenubarMenu>
             <MenubarMenu>
                 <MenubarTrigger>Edit</MenubarTrigger>
-                <MenubarContent>
+                <MenubarContent className="min-w-44 whitespace-nowrap">
                     <MenubarItem disabled={!canRevert || isSaving} onClick={onRevert}>
                         <Undo2 />Revert
                     </MenubarItem>

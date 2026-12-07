@@ -24,7 +24,7 @@ export default function GoodsReceiptMenu(props: Props) {
         <Menubar className="mb-6 w-fit">
             <MenubarMenu>
                 <MenubarTrigger>File</MenubarTrigger>
-                <MenubarContent>
+                <MenubarContent className="min-w-56 whitespace-nowrap">
                     <MenubarItem
                         disabled={!props.canSave || props.isSaving}
                         onClick={props.onSave}
@@ -37,7 +37,7 @@ export default function GoodsReceiptMenu(props: Props) {
             </MenubarMenu>
             <MenubarMenu>
                 <MenubarTrigger>Edit</MenubarTrigger>
-                <MenubarContent>
+                <MenubarContent className="min-w-44 whitespace-nowrap">
                     <MenubarItem
                         disabled={!props.canRevert}
                         onClick={props.onRevert}

@@ -1,13 +1,11 @@
-import { Copy, FileOutput, PackageCheck, Printer, Receipt, Save, Undo2 } from 'lucide-react'
+import { Copy, PackageCheck, Printer, Receipt, Save, Undo2 } from 'lucide-react'
 import {
     Menubar,
     MenubarContent,
     MenubarItem,
     MenubarMenu,
+    MenubarSeparator,
     MenubarShortcut,
-    MenubarSub,
-    MenubarSubContent,
-    MenubarSubTrigger,
     MenubarTrigger,
 } from '@/components/ui/menubar'
 
@@ -31,7 +29,7 @@ export default function DeliveryNoteMenu(props: Props) {
         <Menubar className="w-fit">
             <MenubarMenu>
                 <MenubarTrigger>File</MenubarTrigger>
-                <MenubarContent className="min-w-52 whitespace-nowrap">
+                <MenubarContent className="min-w-56 whitespace-nowrap">
                     <MenubarItem
                         disabled={!props.canSave || props.isSaving}
                         onClick={props.onSave}
@@ -40,6 +38,7 @@ export default function DeliveryNoteMenu(props: Props) {
                         {props.isSaving ? 'Saving…' : 'Save'}
                         <MenubarShortcut>Ctrl+S</MenubarShortcut>
                     </MenubarItem>
+                    <MenubarSeparator />
                     <MenubarItem
                         disabled={!props.canPrint}
                         onClick={props.onPrint}
@@ -48,27 +47,11 @@ export default function DeliveryNoteMenu(props: Props) {
                         Print
                         <MenubarShortcut>Ctrl+P</MenubarShortcut>
                     </MenubarItem>
-                    <MenubarSub>
-                        <MenubarSubTrigger>
-                            <FileOutput />
-                            Convert
-                        </MenubarSubTrigger>
-                        <MenubarSubContent className="min-w-56 whitespace-nowrap">
-                            <MenubarItem onClick={props.onConvertToInvoice}>
-                                <Receipt />
-                                Convert to invoice
-                            </MenubarItem>
-                            <MenubarItem onClick={props.onConvertToGoodsReceipt}>
-                                <PackageCheck />
-                                Convert to goods receipt
-                            </MenubarItem>
-                        </MenubarSubContent>
-                    </MenubarSub>
                 </MenubarContent>
             </MenubarMenu>
             <MenubarMenu>
                 <MenubarTrigger>Edit</MenubarTrigger>
-                <MenubarContent className="min-w-52 whitespace-nowrap">
+                <MenubarContent className="min-w-44 whitespace-nowrap">
                     <MenubarItem
                         disabled={!props.canRevert}
                         onClick={props.onRevert}
@@ -84,6 +67,17 @@ export default function DeliveryNoteMenu(props: Props) {
                     >
                         <Copy />
                         {props.isDuplicating ? 'Duplicating…' : 'Duplicate'}
+                    </MenubarItem>
+                </MenubarContent>
+            </MenubarMenu>
+            <MenubarMenu>
+                <MenubarTrigger>Convert</MenubarTrigger>
+                <MenubarContent className="min-w-44 whitespace-nowrap">
+                    <MenubarItem onClick={props.onConvertToInvoice}>
+                        <Receipt />Invoice
+                    </MenubarItem>
+                    <MenubarItem onClick={props.onConvertToGoodsReceipt}>
+                        <PackageCheck />Goods receipt
                     </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>
