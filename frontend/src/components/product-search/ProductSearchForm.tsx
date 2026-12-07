@@ -7,13 +7,15 @@ import type { ProductSearchForm as SearchForm } from './types'
 
 type ProductSearchFormProps = {
     search: SearchForm
+    isLoading: boolean
     onSubmit: (search: SearchForm) => void
     onReset: () => void
 }
 
-function ProductSearchForm({ search, onSubmit, onReset }: ProductSearchFormProps) {
+function ProductSearchForm({ search, isLoading, onSubmit, onReset }: ProductSearchFormProps) {
     function submitSearch(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         event.stopPropagation()
         const formData = new FormData(event.currentTarget)
 
@@ -57,7 +59,7 @@ function ProductSearchForm({ search, onSubmit, onReset }: ProductSearchFormProps
                     </FieldGroup>
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" disabled={isLoading}>Search</Button>
                     <Button type="reset" variant="outline">Clear</Button>
                 </CardFooter>
             </Card>

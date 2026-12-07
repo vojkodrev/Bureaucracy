@@ -72,6 +72,7 @@ export default function DeliveryNoteSearchPage() {
             <DeliveryNoteSearchForm
                 key={searchKey}
                 search={search}
+                isLoading={loading}
                 onSubmit={update}
                 onReset={() => setParams({})}
             />

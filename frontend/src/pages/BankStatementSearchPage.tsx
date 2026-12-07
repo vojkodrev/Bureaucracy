@@ -68,6 +68,7 @@ function BankStatementSearchPage() {
             <BankStatementSearchForm
                 key={searchKey}
                 search={search}
+                isLoading={isLoading}
                 onSubmit={searchState.updateSearch}
                 onReset={searchState.clearSearch}
             />

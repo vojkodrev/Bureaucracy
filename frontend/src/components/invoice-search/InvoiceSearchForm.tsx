@@ -15,6 +15,7 @@ import { invoiceResultsViews, paymentStatuses } from './types'
 type InvoiceSearchFormProps = {
     search: InvoiceSearchCriteria
     showResultsView: boolean
+    isLoading: boolean
     onSubmit: (search: InvoiceSearchCriteria) => void
     onReset: () => void
 }
@@ -22,6 +23,7 @@ type InvoiceSearchFormProps = {
 function InvoiceSearchForm({
     search,
     showResultsView,
+    isLoading,
     onSubmit,
     onReset,
 }: InvoiceSearchFormProps) {
@@ -52,6 +54,7 @@ function InvoiceSearchForm({
 
     function submitSearch(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         const formData = new FormData(event.currentTarget)
         const paymentStatus = formData.get('paymentStatus') as PaymentStatus
         const resultsView = formData.get('resultsView') as InvoiceResultsView
@@ -246,7 +249,7 @@ function InvoiceSearchForm({
                     </FieldGroup>
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" disabled={isLoading}>Search</Button>
                     <Button type="reset" variant="outline">Clear</Button>
                 </CardFooter>
             </Card>

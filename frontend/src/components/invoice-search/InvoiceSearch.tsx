@@ -106,6 +106,7 @@ function InvoiceSearch({
                     key={searchKey}
                     search={search}
                     showResultsView={mode === ComponentMode.Page}
+                    isLoading={isLoading}
                     onSubmit={searchState.updateSearch}
                     onReset={clearSearchAndSelection}
                 />

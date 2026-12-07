@@ -11,11 +11,12 @@ import type { GoodsReceiptSearchCriteria } from './types'
 
 type Props = {
     search: GoodsReceiptSearchCriteria
+    isLoading: boolean
     onSubmit: (search: GoodsReceiptSearchCriteria) => void
     onReset: () => void
 }
 
-export default function GoodsReceiptSearchForm({ search, onSubmit, onReset }: Props) {
+export default function GoodsReceiptSearchForm({ search, isLoading, onSubmit, onReset }: Props) {
     const [dateFrom, setDateFrom] = useState(() => dateFromSearchValue(search.from))
     const [dateTo, setDateTo] = useState(() => dateFromSearchValue(search.to))
     const [inventoryItemCode, setInventoryItemCode] = useState(search.inventoryItemCode)
@@ -23,6 +24,7 @@ export default function GoodsReceiptSearchForm({ search, onSubmit, onReset }: Pr
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         const form = new FormData(event.currentTarget)
         onSubmit({
             ...search,
@@ -96,7 +98,7 @@ export default function GoodsReceiptSearchForm({ search, onSubmit, onReset }: Pr
                     </FieldGroup>
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" disabled={isLoading}>Search</Button>
                     <Button type="reset" variant="outline">Clear</Button>
                 </CardFooter>
             </Card>

@@ -12,11 +12,12 @@ import type { PriceQuoteSearchCriteria } from './types'
 
 type Props = {
     search: PriceQuoteSearchCriteria
+    isLoading: boolean
     onSubmit: (search: PriceQuoteSearchCriteria) => void
     onReset: () => void
 }
 
-export default function PriceQuoteSearchForm({ search, onSubmit, onReset }: Props) {
+export default function PriceQuoteSearchForm({ search, isLoading, onSubmit, onReset }: Props) {
     const [customerId, setCustomerId] = useState(search.customerId)
     const [customerName, setCustomerName] = useState(search.customerName)
     const [productCode, setProductCode] = useState(search.productCode)
@@ -25,6 +26,7 @@ export default function PriceQuoteSearchForm({ search, onSubmit, onReset }: Prop
     const [to, setTo] = useState(() => dateFromSearchValue(search.to))
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         const data = new FormData(event.currentTarget)
         onSubmit({
             ...search,
@@ -131,7 +133,7 @@ export default function PriceQuoteSearchForm({ search, onSubmit, onReset }: Prop
                     </FieldGroup>
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" disabled={isLoading}>Search</Button>
                     <Button type="reset" variant="outline">Clear</Button>
                 </CardFooter>
             </Card>

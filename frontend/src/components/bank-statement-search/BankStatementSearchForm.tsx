@@ -14,12 +14,14 @@ import type { BankStatementSearchCriteria } from './types'
 
 type BankStatementSearchFormProps = {
     search: BankStatementSearchCriteria
+    isLoading: boolean
     onSubmit: (search: BankStatementSearchCriteria) => void
     onReset: () => void
 }
 
 function BankStatementSearchForm({
     search,
+    isLoading,
     onSubmit,
     onReset,
 }: BankStatementSearchFormProps) {
@@ -31,6 +33,7 @@ function BankStatementSearchForm({
 
     function submitSearch(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         const formData = new FormData(event.currentTarget)
         onSubmit({
             from: String(formData.get('from') ?? ''),
@@ -145,7 +148,7 @@ function BankStatementSearchForm({
                     </FieldGroup>
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" disabled={isLoading}>Search</Button>
                     <Button type="reset" variant="outline">Clear</Button>
                 </CardFooter>
             </Card>

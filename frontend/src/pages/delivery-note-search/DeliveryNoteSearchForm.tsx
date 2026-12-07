@@ -12,12 +12,14 @@ import type { DeliveryNoteSearchCriteria } from './types'
 
 type Props = {
     search: DeliveryNoteSearchCriteria
+    isLoading: boolean
     onSubmit: (search: DeliveryNoteSearchCriteria) => void
     onReset: () => void
 }
 
 export default function DeliveryNoteSearchForm({
     search,
+    isLoading,
     onSubmit,
     onReset,
 }: Props) {
@@ -30,6 +32,7 @@ export default function DeliveryNoteSearchForm({
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         const data = new FormData(event.currentTarget)
         onSubmit({
             ...search,
@@ -138,7 +141,7 @@ export default function DeliveryNoteSearchForm({
                     </FieldGroup>
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" disabled={isLoading}>Search</Button>
                     <Button type="reset" variant="outline">Clear</Button>
                 </CardFooter>
             </Card>
