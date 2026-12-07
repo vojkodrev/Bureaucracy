@@ -1,10 +1,8 @@
 import {
     BadgeCheck,
     Copy,
-    Download,
     FileCode2,
     FileMinus2,
-    FileOutput,
     Landmark,
     Mail,
     PackageCheck,
@@ -21,9 +19,6 @@ import {
     MenubarMenu,
     MenubarSeparator,
     MenubarShortcut,
-    MenubarSub,
-    MenubarSubContent,
-    MenubarSubTrigger,
     MenubarTrigger,
 } from '@/components/ui/menubar'
 
@@ -71,15 +66,15 @@ function InvoiceMenu(props: InvoiceMenuProps) {
         <Menubar className="w-fit">
             <MenubarMenu>
                 <MenubarTrigger>File</MenubarTrigger>
-                <MenubarContent className="min-w-56">
+                <MenubarContent className="min-w-56 whitespace-nowrap">
                     <MenubarItem disabled={!canSave || isSaving} onClick={onSave}>
                         <Save />{isSaving ? 'Saving…' : 'Save'}
                         <MenubarShortcut>Ctrl+S</MenubarShortcut>
                     </MenubarItem>
-                    <MenubarItem className="whitespace-nowrap"
-                        disabled={!canSaveClosingText || isSaving} onClick={onSaveClosingText}>
+                    <MenubarItem disabled={!canSaveClosingText || isSaving} onClick={onSaveClosingText}>
                         <Save />Save closing text only
                     </MenubarItem>
+                    <MenubarSeparator />
                     <MenubarItem disabled={!canPrint} onClick={onPrint}>
                         <Printer />Print
                         <MenubarShortcut>Ctrl+P</MenubarShortcut>
@@ -87,38 +82,17 @@ function InvoiceMenu(props: InvoiceMenuProps) {
                     <MenubarItem disabled={!canEmail} onClick={onEmail}>
                         <Mail />Send email
                     </MenubarItem>
-                    <MenubarSub>
-                        <MenubarSubTrigger disabled={!canExportXml}>
-                            <Download />Export
-                        </MenubarSubTrigger>
-                        <MenubarSubContent>
-                            <MenubarItem disabled={!canExportXml || isExportingXml} onClick={onExportXml}>
-                                <FileCode2 />{isExportingXml ? 'Exporting XML…' : 'XML'}
-                            </MenubarItem>
-                            <MenubarItem disabled={!canExportXml || isExportingHalcom} onClick={onExportHalcom}>
-                                <Landmark />{isExportingHalcom ? 'Exporting Halcom package…' : 'Export for Halcom e-banking'}
-                            </MenubarItem>
-                        </MenubarSubContent>
-                    </MenubarSub>
-                    <MenubarSub>
-                        <MenubarSubTrigger>
-                            <FileOutput />Convert
-                        </MenubarSubTrigger>
-                        <MenubarSubContent className="min-w-56 whitespace-nowrap">
-                            <MenubarItem onClick={onConvertToPriceQuote}>
-                                <ReceiptText />Convert to price quote
-                            </MenubarItem>
-                            <MenubarItem onClick={onConvertToDeliveryNote}>
-                                <PackageCheck />Convert to delivery note
-                            </MenubarItem>
-                            <MenubarItem onClick={onConvertToCreditNote}>
-                                <FileMinus2 />Convert to credit note
-                            </MenubarItem>
-                            <MenubarItem onClick={onConvertToGoodsReceipt}>
-                                <PackageCheck />Convert to goods receipt
-                            </MenubarItem>
-                        </MenubarSubContent>
-                    </MenubarSub>
+                </MenubarContent>
+            </MenubarMenu>
+            <MenubarMenu>
+                <MenubarTrigger>Edit</MenubarTrigger>
+                <MenubarContent className="min-w-44 whitespace-nowrap">
+                    <MenubarItem disabled={!canRevert} onClick={onRevert}>
+                        <Undo2 />Revert
+                    </MenubarItem>
+                    <MenubarItem disabled={!canDuplicate || isDuplicating} onClick={onDuplicate}>
+                        <Copy />{isDuplicating ? 'Duplicating…' : 'Duplicate'}
+                    </MenubarItem>
                     <MenubarItem disabled={!canTaxConfirm || isTaxConfirming} onClick={onTaxConfirm}>
                         <BadgeCheck />{isTaxConfirming ? 'Tax confirming…' : 'Tax confirmation'}
                     </MenubarItem>
@@ -129,13 +103,30 @@ function InvoiceMenu(props: InvoiceMenuProps) {
                 </MenubarContent>
             </MenubarMenu>
             <MenubarMenu>
-                <MenubarTrigger>Edit</MenubarTrigger>
-                <MenubarContent className="min-w-44">
-                    <MenubarItem disabled={!canRevert} onClick={onRevert}>
-                        <Undo2 />Revert
+                <MenubarTrigger>Export</MenubarTrigger>
+                <MenubarContent className="min-w-56 whitespace-nowrap">
+                    <MenubarItem disabled={!canExportXml || isExportingXml} onClick={onExportXml}>
+                        <FileCode2 />{isExportingXml ? 'Exporting XML…' : 'XML'}
                     </MenubarItem>
-                    <MenubarItem disabled={!canDuplicate || isDuplicating} onClick={onDuplicate}>
-                        <Copy />{isDuplicating ? 'Duplicating…' : 'Duplicate'}
+                    <MenubarItem disabled={!canExportXml || isExportingHalcom} onClick={onExportHalcom}>
+                        <Landmark />{isExportingHalcom ? 'Exporting Halcom package…' : 'Halcom e-banking'}
+                    </MenubarItem>
+                </MenubarContent>
+            </MenubarMenu>
+            <MenubarMenu>
+                <MenubarTrigger>Convert</MenubarTrigger>
+                <MenubarContent className="min-w-44 whitespace-nowrap">
+                    <MenubarItem onClick={onConvertToPriceQuote}>
+                        <ReceiptText />Price quote
+                    </MenubarItem>
+                    <MenubarItem onClick={onConvertToDeliveryNote}>
+                        <PackageCheck />Delivery note
+                    </MenubarItem>
+                    <MenubarItem onClick={onConvertToCreditNote}>
+                        <FileMinus2 />Credit note
+                    </MenubarItem>
+                    <MenubarItem onClick={onConvertToGoodsReceipt}>
+                        <PackageCheck />Goods receipt
                     </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>
