@@ -1,5 +1,6 @@
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
 import { ComponentMode } from '@/lib/component-mode'
+import { optionalFilter } from '@/lib/filters'
 import type { Invoice, InvoiceCustomerSummary } from '@/lib/invoice-types'
 import { useInvoiceSearchPrint } from './hooks/useInvoiceSearchPrint'
 import { useInvoiceRemindersEmail } from './hooks/useInvoiceRemindersEmail'
@@ -39,6 +40,13 @@ function InvoiceSearch({
         search,
         searchKey,
     )
+    const showMissingInvoiceNumbers = mode === ComponentMode.Page
+        && search.paymentStatus === 'all'
+        && search.resultsView === 'invoiceList'
+        && ![search.customerId, search.customerName, search.productCode, search.productName]
+            .some(optionalFilter)
+        && !isLoading
+        && !error
     const { selectedInvoiceNumber, selectInvoice, clearSelection } =
         useInvoiceSearchSelection(onInvoiceSelect)
     const print = useInvoiceSearchPrint({
@@ -74,7 +82,7 @@ function InvoiceSearch({
     return (
         <div className="p-4">
             <InvoiceSearchErrors printError={print.printError} searchError={error} />
-            {mode === ComponentMode.Page && !isLoading && !error && (
+            {showMissingInvoiceNumbers && (
                 <MissingInvoiceNumbersAlert invoices={invoices} />
             )}
             {mode === ComponentMode.Page && (
