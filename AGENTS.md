@@ -15,6 +15,7 @@ These instructions apply throughout the repository.
 ## Git
 
 - You may run Git commands subject to the commit and push instructions below.
+- Run the requested `gh` command directly, such as `gh pr create` or `gh issue create`. Skip `gh auth status` because it often reports that you are logged out even when other `gh` commands work.
 - Create commits only when I explicitly ask you to commit.
 - An explicit commit request authorizes staging the requested changes and creating the commit. Proceed without asking me separately for confirmation.
 - Use the repository root as the working directory for the commit workflow.
