@@ -36,7 +36,7 @@ import { useInvoiceDuplicate } from './hooks/useInvoiceDuplicate'
 import { useInvoiceDueDate } from './hooks/useInvoiceDueDate'
 import { useInvoiceEmail } from './hooks/useInvoiceEmail'
 import { useInvoiceHalcomExport } from './hooks/useInvoiceHalcomExport'
-import { useInvoiceKeyboardShortcuts } from './hooks/useInvoiceKeyboardShortcuts'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useInvoiceLoader } from './hooks/useInvoiceLoader'
 import { useInvoiceNumberNavigation } from './hooks/useInvoiceNumberNavigation'
 import { useInvoicePriceQuoteConversion } from './hooks/useInvoicePriceQuoteConversion'
@@ -139,7 +139,7 @@ function InvoicePage() {
         clearSaveError: () => save.setSaveError(null),
         clearPrintError: () => print.setPrintError(null), reload: loader.reload,
     })
-    useInvoiceKeyboardShortcuts(save.requestSave, print.printInvoice)
+    useKeyboardShortcuts({ onSave: save.requestSave, onPrint: print.printInvoice })
     const numberRefresh = useInvoiceNumberRefresh({
         invoiceNumber: draft.invoiceNumber,
         disabled: loader.hasCreditNotes || loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,

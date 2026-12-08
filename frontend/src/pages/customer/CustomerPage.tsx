@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { postGraphql } from '@/lib/graphql'
 import { useBlocker, useNavigate, useParams } from 'react-router-dom'
 import CountryComboboxField from '@/components/CountryComboboxField'
@@ -287,16 +288,7 @@ function CustomerPage() {
         void performDuplicate()
     }
 
-    const onSaveShortcut = useEffectEvent(() => { void saveCustomer() })
-    useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return
-            event.preventDefault()
-            onSaveShortcut()
-        }
-        window.addEventListener('keydown', handleKeyDown)
-        return () => window.removeEventListener('keydown', handleKeyDown)
-    }, [])
+    useKeyboardShortcuts({ onSave: saveCustomer })
 
     useEffect(() => {
         if (!hasUnsavedChanges) return

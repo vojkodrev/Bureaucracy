@@ -16,7 +16,7 @@ import ProductUsageAlert from './ProductUsageAlert'
 import UnsavedProductAlerts from './UnsavedProductAlerts'
 import { useProductDraft } from './hooks/useProductDraft'
 import { useProductDuplicate } from './hooks/useProductDuplicate'
-import { useProductKeyboardShortcuts } from './hooks/useProductKeyboardShortcuts'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useProductLoader } from './hooks/useProductLoader'
 import { useProductRevert } from './hooks/useProductRevert'
 import { useProductSave } from './hooks/useProductSave'
@@ -60,8 +60,10 @@ function ProductPage() {
         disabled: storageOnly || loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
         allowNavigation: guard.allowNavigation, navigate,
     })
-    useProductKeyboardShortcuts(() => {
-        if (!storageOnly && !deletion.dialogOpen && !deletion.isDeleting) void save.requestSave()
+    useKeyboardShortcuts({
+        onSave: storageOnly ? undefined : () => {
+            if (!deletion.isDeleting) void save.requestSave()
+        },
     })
 
     return (

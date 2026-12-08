@@ -19,7 +19,7 @@ import InventoryItemUsageAlert from "./InventoryItemUsageAlert";
 import UnsavedInventoryItemAlerts from "./UnsavedInventoryItemAlerts";
 import { useInventoryItemDraft } from "./hooks/useInventoryItemDraft";
 import { useInventoryItemDuplicate } from "./hooks/useInventoryItemDuplicate";
-import { useInventoryItemKeyboardShortcuts } from "./hooks/useInventoryItemKeyboardShortcuts";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useInventoryItemLoader } from "./hooks/useInventoryItemLoader";
 import { useInventoryItemRevert } from "./hooks/useInventoryItemRevert";
 import { useInventoryItemSave } from "./hooks/useInventoryItemSave";
@@ -89,10 +89,12 @@ export default function InventoryItemPage() {
         allowNavigation: guard.allowNavigation,
         navigate,
     });
-    useInventoryItemKeyboardShortcuts(() => {
-        if (!deletion.dialogOpen && !deletion.isDeleting) {
-            void save.saveInventoryItem();
-        }
+    useKeyboardShortcuts({
+        onSave: () => {
+            if (!deletion.isDeleting) {
+                void save.saveInventoryItem();
+            }
+        },
     });
 
     return (

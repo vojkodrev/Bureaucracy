@@ -15,7 +15,7 @@ import CreditNoteGeneralInformation from './CreditNoteGeneralInformation'
 import CreditNoteMenu from './CreditNoteMenu'
 import UnsavedCreditNoteAlerts from './UnsavedCreditNoteAlerts'
 import { useCreditNoteDraft } from './hooks/useCreditNoteDraft'
-import { useCreditNoteKeyboardShortcuts } from './hooks/useCreditNoteKeyboardShortcuts'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useCreditNoteLoader } from './hooks/useCreditNoteLoader'
 import { useCreditNotePrint } from './hooks/useCreditNotePrint'
 import { useCreditNoteRevert } from './hooks/useCreditNoteRevert'
@@ -66,10 +66,7 @@ export default function CreditNotePage() {
         clearPrintError: () => print.setPrintError(null),
         reload: loader.reload,
     })
-    useCreditNoteKeyboardShortcuts(
-        () => { void save.save() },
-        () => { void print.printCreditNote() },
-    )
+    useKeyboardShortcuts({ onSave: save.save, onPrint: print.printCreditNote })
     const errors = [
         [
             'credit-note',

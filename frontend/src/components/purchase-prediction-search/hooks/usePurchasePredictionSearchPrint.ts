@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useState } from 'react'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { openAuthenticatedUrl } from '@/lib/auth'
 import { purchasePredictionReportPdfUrl } from '../purchase-prediction-search-api'
 import type { PurchasePredictionSearchCriteria } from '../types'
@@ -30,17 +31,7 @@ export function usePurchasePredictionSearchPrint({
                 : 'Could not open the purchase prediction report PDF.')
         }
     }
-    const onPrintShortcut = useEffectEvent(printReport)
-
-    useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'p') return
-            event.preventDefault()
-            onPrintShortcut()
-        }
-        window.addEventListener('keydown', handleKeyDown)
-        return () => window.removeEventListener('keydown', handleKeyDown)
-    }, [])
+    useKeyboardShortcuts({ onPrint: printReport })
 
     return { canPrint, printReport, printError }
 }

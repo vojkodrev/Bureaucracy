@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useState } from 'react'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { invoiceRemindersPdfUrl, invoiceReportPdfUrl } from '../invoice-search-api'
 import type { InvoiceSearchCriteria } from '../types'
 import { openAuthenticatedUrl } from '@/lib/auth'
@@ -62,18 +63,7 @@ export function useInvoiceSearchPrint({
             setPrintError(error instanceof Error ? error.message : 'Could not open the reminders PDF.')
         }
     }
-    const onPrintShortcut = useEffectEvent(printReport)
-
-    useEffect(() => {
-        if (!keyboardShortcutEnabled) return
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'p') return
-            event.preventDefault()
-            onPrintShortcut()
-        }
-        window.addEventListener('keydown', handleKeyDown)
-        return () => window.removeEventListener('keydown', handleKeyDown)
-    }, [keyboardShortcutEnabled])
+    useKeyboardShortcuts({ onPrint: keyboardShortcutEnabled ? printReport : undefined })
 
     return {
         canPrint,

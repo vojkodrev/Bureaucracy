@@ -25,7 +25,7 @@ import DeliveryNoteSummary from './DeliveryNoteSummary'
 import { useDeliveryNoteDraft } from './hooks/useDeliveryNoteDraft'
 import { useDeliveryNoteDuplicate } from './hooks/useDeliveryNoteDuplicate'
 import { useDeliveryNoteInvoiceConversion } from './hooks/useDeliveryNoteInvoiceConversion'
-import { useDeliveryNoteKeyboardShortcuts } from './hooks/useDeliveryNoteKeyboardShortcuts'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useDeliveryNoteLoader } from './hooks/useDeliveryNoteLoader'
 import { useDeliveryNoteNumberNavigation } from './hooks/useDeliveryNoteNumberNavigation'
 import { useDeliveryNoteNumberRefresh } from './hooks/useDeliveryNoteNumberRefresh'
@@ -121,10 +121,7 @@ export default function DeliveryNotePage() {
         },
         reload: loader.reload,
     })
-    useDeliveryNoteKeyboardShortcuts(
-        () => { if (!deletion.dialogOpen) void save.requestSave() },
-        () => { if (!deletion.dialogOpen) print.printDeliveryNote() },
-    )
+    useKeyboardShortcuts({ onSave: save.requestSave, onPrint: print.printDeliveryNote })
 
     const numberRefresh = useDeliveryNoteNumberRefresh({
         deliveryNoteNumber: draft.deliveryNoteNumber,

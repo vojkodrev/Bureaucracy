@@ -11,8 +11,7 @@ import UnsavedGoodsReceiptAlerts from "./UnsavedGoodsReceiptAlerts";
 import { useGoodsReceiptDraft } from "./hooks/useGoodsReceiptDraft";
 import { useGoodsReceiptDuplicate } from "./hooks/useGoodsReceiptDuplicate";
 import { useGoodsReceiptLoader } from "./hooks/useGoodsReceiptLoader";
-import { useGoodsReceiptKeyboardShortcuts } from
-    "./hooks/useGoodsReceiptKeyboardShortcuts";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useGoodsReceiptRevert } from "./hooks/useGoodsReceiptRevert";
 import { useGoodsReceiptSave } from "./hooks/useGoodsReceiptSave";
 import { useUnsavedGoodsReceiptGuard } from
@@ -69,9 +68,7 @@ export default function GoodsReceiptPage() {
         clearSaveError: () => save.setSaveError(null),
         reload: loader.reload,
     });
-    useGoodsReceiptKeyboardShortcuts(() => {
-        void save.requestSave();
-    });
+    useKeyboardShortcuts({ onSave: save.requestSave });
     return (
         <div className="max-w-5xl p-4">
             <GoodsReceiptErrors
