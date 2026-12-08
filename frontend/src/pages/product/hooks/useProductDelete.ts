@@ -6,22 +6,19 @@ import { postDeleteProduct } from '../product-api'
 type Options = {
     routeProductCode?: string
     productId: number | null
-    productBusinessYear?: string
     disabled: boolean
     allowNavigation: () => void
     navigate: NavigateFunction
 }
 
 export function useProductDelete({
-    routeProductCode, productId, productBusinessYear, disabled, allowNavigation, navigate,
+    routeProductCode, productId, disabled, allowNavigation, navigate,
 }: Options) {
     const [confirmationKey, setConfirmationKey] = useState<string | null>(null)
     const [isDeleting, setIsDeleting] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    const productKey = routeProductCode && productId != null && productBusinessYear
-        ? JSON.stringify([productBusinessYear, productId, routeProductCode])
-        : null
+    const productKey = routeProductCode && productId != null ? `${productId}:${routeProductCode}` : null
     const dialogOpen = productKey !== null && confirmationKey === productKey
     const canDelete = productKey !== null && !disabled && !isDeleting
 
@@ -36,12 +33,12 @@ export function useProductDelete({
     }
 
     async function confirmDelete() {
-        if (!dialogOpen || !canDelete || !productBusinessYear || productId == null) return
+        if (!dialogOpen || !canDelete || productId == null) return
 
         setIsDeleting(true)
         setError(null)
         try {
-            await postDeleteProduct(productBusinessYear, productId)
+            await postDeleteProduct(productId)
             toast.add({
                 title: 'Product deleted',
                 description: `Product ${routeProductCode} was deleted successfully.`,

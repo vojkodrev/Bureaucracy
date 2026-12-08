@@ -6,7 +6,6 @@ import { postDeleteInvoice } from '../invoice-api'
 type Options = {
     routeInvoiceNumber?: string
     invoiceId: number | null
-    invoiceBusinessYear: string | null
     isLoading: boolean
     loadError: string | null
     isTaxConfirmed: boolean
@@ -18,14 +17,14 @@ type Options = {
 }
 
 export function useInvoiceDelete({
-    routeInvoiceNumber, invoiceId, invoiceBusinessYear, isLoading, loadError, isTaxConfirmed,
+    routeInvoiceNumber, invoiceId, isLoading, loadError, isTaxConfirmed,
     isSaving, isDuplicating, isTaxConfirming, allowNavigation, navigate,
 }: Options) {
     const [dialogOpen, setDialogOpen] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    const canDelete = routeInvoiceNumber != null && invoiceId != null && invoiceBusinessYear != null &&
+    const canDelete = routeInvoiceNumber != null && invoiceId != null &&
         !isLoading && !loadError && !isTaxConfirmed && !isSaving && !isDuplicating && !isTaxConfirming && !isDeleting
 
     function requestDelete() {
@@ -39,12 +38,12 @@ export function useInvoiceDelete({
     }
 
     async function confirmDelete() {
-        if (!canDelete || !invoiceBusinessYear || invoiceId == null) return
+        if (!canDelete || invoiceId == null) return
 
         setIsDeleting(true)
         setError(null)
         try {
-            await postDeleteInvoice(invoiceBusinessYear, invoiceId)
+            await postDeleteInvoice(invoiceId)
             toast.add({
                 title: 'Invoice deleted',
                 description: `Invoice ${routeInvoiceNumber} was deleted successfully.`,

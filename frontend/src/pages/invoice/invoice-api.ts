@@ -175,20 +175,20 @@ export async function postSaveInvoice(variables: Record<string, unknown>) {
     }>(saveInvoiceMutation, variables)
 }
 
-export async function postSaveInvoiceClosingText(businessYear: string, invoiceId: number, closingText: string | null) {
+export async function postSaveInvoiceClosingText(invoiceId: number, closingText: string | null) {
     const result = await postGraphql<{ data?: { saveInvoiceClosingText: boolean } }>(`
         mutation SaveInvoiceClosingText($businessYear: String!, $invoiceId: Int!, $closingText: String) {
             saveInvoiceClosingText(businessYear: $businessYear, invoiceId: $invoiceId, closingText: $closingText)
         }
-    `, { businessYear, invoiceId, closingText })
+    `, { businessYear: getSelectedBusinessYear(), invoiceId, closingText })
     if (!result.data?.saveInvoiceClosingText) throw new Error('Saving invoice closing text failed')
 }
 
-export async function postDeleteInvoice(businessYear: string, invoiceId: number) {
+export async function postDeleteInvoice(invoiceId: number) {
     const result = await postGraphql<{ data?: { deleteInvoice: boolean } }>(`
         mutation DeleteInvoice($businessYear: String!, $invoiceId: Int!) {
             deleteInvoice(businessYear: $businessYear, invoiceId: $invoiceId)
         }
-    `, { businessYear, invoiceId })
+    `, { businessYear: getSelectedBusinessYear(), invoiceId })
     if (!result.data?.deleteInvoice) throw new Error('Deleting invoice failed')
 }

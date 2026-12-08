@@ -6,7 +6,6 @@ import { deleteDeliveryNote } from '@/pages/delivery-note-search/delivery-note-s
 type Options = {
     routeNumber?: string
     deliveryNoteId: number | null
-    businessYearCode: string | null
     isLoading: boolean
     loadError: string | null
     isSaving: boolean
@@ -16,15 +15,15 @@ type Options = {
 }
 
 export function useDeliveryNoteDelete({
-    routeNumber, deliveryNoteId, businessYearCode, isLoading, loadError,
+    routeNumber, deliveryNoteId, isLoading, loadError,
     isSaving, isDuplicating, allowNavigation, navigate,
 }: Options) {
     const [confirmationKey, setConfirmationKey] = useState<string | null>(null)
     const [isDeleting, setIsDeleting] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    const noteKey = routeNumber && deliveryNoteId != null && businessYearCode
-        ? `${businessYearCode}:${deliveryNoteId}:${routeNumber}`
+    const noteKey = routeNumber && deliveryNoteId != null
+        ? `${deliveryNoteId}:${routeNumber}`
         : null
     const dialogOpen = noteKey !== null && confirmationKey === noteKey
     const canDelete = noteKey !== null && !isLoading && !loadError && !isSaving && !isDuplicating && !isDeleting
@@ -40,12 +39,12 @@ export function useDeliveryNoteDelete({
     }
 
     async function confirmDelete() {
-        if (!canDelete || !dialogOpen || deliveryNoteId == null || !businessYearCode) return
+        if (!canDelete || !dialogOpen || deliveryNoteId == null) return
 
         setIsDeleting(true)
         setError(null)
         try {
-            await deleteDeliveryNote(businessYearCode, deliveryNoteId)
+            await deleteDeliveryNote(deliveryNoteId)
             toast.add({
                 title: 'Delivery note deleted',
                 description: `Delivery note ${routeNumber} was deleted successfully.`,

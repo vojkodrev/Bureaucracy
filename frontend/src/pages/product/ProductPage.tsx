@@ -54,7 +54,7 @@ function ProductPage() {
         replaceDraft: setDraft, markClean: draftState.markClean, reload: loader.reload,
     })
     const deletion = useProductDelete({
-        routeProductCode, productId: loader.productId, productBusinessYear: loader.productBusinessYear,
+        routeProductCode, productId: loader.productId,
         disabled: storageOnly || loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
         allowNavigation: guard.allowNavigation, navigate,
     })

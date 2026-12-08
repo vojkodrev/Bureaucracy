@@ -211,12 +211,12 @@ export async function saveDeliveryNote(
     })
 }
 
-export async function deleteDeliveryNote(businessYear: string, deliveryNoteId: number) {
+export async function deleteDeliveryNote(deliveryNoteId: number) {
     const result = await postGraphql<{ data?: { deleteDeliveryNote: boolean } }>(`
         mutation DeleteDeliveryNote($businessYear: String!, $deliveryNoteId: Int!) {
             deleteDeliveryNote(businessYear: $businessYear, deliveryNoteId: $deliveryNoteId)
         }
-    `, { businessYear, deliveryNoteId })
+    `, { businessYear: getSelectedBusinessYear(), deliveryNoteId })
     if (!result.data?.deleteDeliveryNote) throw new Error('Deleting delivery note failed')
 }
 

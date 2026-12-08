@@ -91,7 +91,6 @@ export default function DeliveryNotePage() {
     const deletion = useDeliveryNoteDelete({
         routeNumber,
         deliveryNoteId: loader.deliveryNoteId,
-        businessYearCode: loader.loadedBusinessYearCode,
         isLoading: loader.isLoading,
         loadError: loader.error,
         isSaving: save.isSaving,

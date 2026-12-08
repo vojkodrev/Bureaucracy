@@ -80,7 +80,7 @@ function InvoicePage() {
         onConfirmed: loader.setTaxConfirmation,
     })
     const save = useInvoiceSave({
-        invoiceId: loader.invoiceId, invoiceBusinessYear: loader.invoiceBusinessYear, draft, routeInvoiceNumber,
+        invoiceId: loader.invoiceId, draft, routeInvoiceNumber,
         isLoading: loader.isLoading, isTaxConfirming: taxConfirmation.isConfirming, loadError: loader.error, navigate,
         markClean: draftState.markClean, allowNavigation: guard.allowNavigation,
         markClosingTextClean: draftState.markClosingTextClean,
@@ -103,7 +103,7 @@ function InvoicePage() {
         isDuplicating: duplicate.isDuplicating,
     })
     const deletion = useInvoiceDelete({
-        routeInvoiceNumber, invoiceId: loader.invoiceId, invoiceBusinessYear: loader.invoiceBusinessYear,
+        routeInvoiceNumber, invoiceId: loader.invoiceId,
         isLoading: loader.isLoading, loadError: loader.error, isTaxConfirmed: Boolean(loader.taxConfirmation),
         isSaving: save.isSaving, isDuplicating: duplicate.isDuplicating,
         isTaxConfirming: taxConfirmation.isConfirming, allowNavigation: guard.allowNavigation, navigate,
@@ -140,7 +140,6 @@ function InvoicePage() {
     useInvoiceKeyboardShortcuts(save.requestSave, print.printInvoice)
     const numberRefresh = useInvoiceNumberRefresh({
         invoiceNumber: draft.invoiceNumber,
-        businessYear: loader.invoiceBusinessYear ?? undefined,
         disabled: loader.hasCreditNotes || loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
         setDraft,
         setRequestErrors: loader.setRequestErrors,
