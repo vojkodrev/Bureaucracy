@@ -16,6 +16,7 @@ These instructions apply throughout the repository.
 
 - You may run Git commands subject to the commit and push instructions below.
 - Run the requested `gh` command directly, such as `gh pr create` or `gh issue create`. Skip `gh auth status` because it often reports that you are logged out even when other `gh` commands work.
+- Check existing branch names before naming a new issue branch. Use `feature/issue-<number>-<short-description>`, for example `feature/issue-38-invoice-product-search`.
 - Create commits only when I explicitly ask you to commit.
 - An explicit commit request authorizes staging the requested changes and creating the commit. Proceed without asking me separately for confirmation.
 - Use the repository root as the working directory for the commit workflow.
