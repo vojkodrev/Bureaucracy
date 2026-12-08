@@ -1,6 +1,6 @@
 # Daily project code review
 
-Choose one starting file uniformly at random before reading source code. Use a read-only shell command to enumerate eligible files from the repository root and sample one from the full list with PowerShell `Get-Random` or an equivalent random sampler. Apply these rules when enumerating candidates:
+Before reading source code, choose one starting file uniformly at random from all eligible files in the repository. Use these rules to determine which files are eligible.
 
 - Skip hidden entries, names beginning with `.`, and reparse points, including symlinks and junctions.
 - Skip directories named `node_modules`, `vendor`, `dist`, `build`, `bin`, `obj`, `runtime`, `review`, `test`, `tests`, `__tests__`, `__pycache__`, or `BlagajneSample` and their entire contents.
