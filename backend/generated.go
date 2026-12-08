@@ -331,6 +331,7 @@ type ComplexityRoot struct {
 
 	Mutation struct {
 		DeleteDeliveryNote     func(childComplexity int, businessYear string, deliveryNoteID int) int
+		DeleteInventoryItem    func(childComplexity int, businessYear string, inventoryItemID int) int
 		DeleteInvoice          func(childComplexity int, businessYear string, invoiceID int) int
 		DeleteProduct          func(childComplexity int, businessYear string, productID int) int
 		SaveBankStatement      func(childComplexity int, businessYear string, statement model.BankStatementInput) int
@@ -504,6 +505,7 @@ type MutationResolver interface {
 	SaveProduct(ctx context.Context, businessYear string, product model.ProductInput) (*Product, error)
 	DeleteProduct(ctx context.Context, businessYear string, productID int) (bool, error)
 	SaveInventoryItem(ctx context.Context, businessYear string, inventoryItem model.InventoryItemInput) (*InventoryItem, error)
+	DeleteInventoryItem(ctx context.Context, businessYear string, inventoryItemID int) (bool, error)
 }
 type PurchasePredictionResolver interface {
 	ID(ctx context.Context, obj *PurchasePrediction) (string, error)
@@ -1842,6 +1844,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.DeleteDeliveryNote(childComplexity, args["businessYear"].(string), args["deliveryNoteId"].(int)), true
+	case "Mutation.deleteInventoryItem":
+		if e.ComplexityRoot.Mutation.DeleteInventoryItem == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_deleteInventoryItem_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.DeleteInventoryItem(childComplexity, args["businessYear"].(string), args["inventoryItemId"].(int)), true
 	case "Mutation.deleteInvoice":
 		if e.ComplexityRoot.Mutation.DeleteInvoice == nil {
 			break
@@ -3817,6 +3830,28 @@ func (ec *executionContext) field_Mutation_deleteDeliveryNote_args(ctx context.C
 		return nil, err
 	}
 	args["deliveryNoteId"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_deleteInventoryItem_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "businessYear",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["businessYear"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "inventoryItemId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["inventoryItemId"] = arg1
 	return args, nil
 }
 
@@ -11328,6 +11363,50 @@ func (ec *executionContext) fieldContext_Mutation_saveInventoryItem(ctx context.
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_saveInventoryItem_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_deleteInventoryItem(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_deleteInventoryItem(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().DeleteInventoryItem(ctx, fc.Args["businessYear"].(string), fc.Args["inventoryItemId"].(int))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_deleteInventoryItem(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_deleteInventoryItem_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -19019,6 +19098,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "saveInventoryItem":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_saveInventoryItem(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "deleteInventoryItem":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_deleteInventoryItem(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++

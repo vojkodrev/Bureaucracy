@@ -29,7 +29,7 @@ import UnsavedInvoiceAlerts from './UnsavedInvoiceAlerts'
 import TaxConfirmationAlert from './TaxConfirmationAlert'
 import { useInvoiceCreditNoteConversion } from './hooks/useInvoiceCreditNoteConversion'
 import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
-import { useInvoiceDelete } from './hooks/useInvoiceDelete'
+import { useRecordDelete } from '@/hooks/useRecordDelete'
 import { useInvoiceDeliveryNoteConversion } from './hooks/useInvoiceDeliveryNoteConversion'
 import { useInvoiceDraft } from './hooks/useInvoiceDraft'
 import { useInvoiceDuplicate } from './hooks/useInvoiceDuplicate'
@@ -47,6 +47,7 @@ import { useInvoiceXmlExport } from './hooks/useInvoiceXmlExport'
 import { useInvoiceTaxConfirmation } from './hooks/useInvoiceTaxConfirmation'
 import { useSavedInvoiceActions } from './hooks/useSavedInvoiceActions'
 import { useUnsavedInvoiceGuard } from './hooks/useUnsavedInvoiceGuard'
+import { postDeleteInvoice } from './invoice-api'
 
 function InvoicePage() {
     const [goodsReceiptDialogOpen, setGoodsReceiptDialogOpen] = useState(false)
@@ -102,11 +103,12 @@ function InvoicePage() {
         isSaving: save.isSaving,
         isDuplicating: duplicate.isDuplicating,
     })
-    const deletion = useInvoiceDelete({
-        routeInvoiceNumber, invoiceId: loader.invoiceId,
-        isLoading: loader.isLoading, loadError: loader.error, isTaxConfirmed: Boolean(loader.taxConfirmation),
-        isSaving: save.isSaving, isDuplicating: duplicate.isDuplicating,
-        isTaxConfirming: taxConfirmation.isConfirming, allowNavigation: guard.allowNavigation, navigate,
+    const deletion = useRecordDelete({
+        recordCode: routeInvoiceNumber, recordId: loader.invoiceId,
+        recordName: 'Invoice', searchPath: '/invoices/search', deleteRecord: postDeleteInvoice,
+        disabled: loader.isLoading || Boolean(loader.error) || Boolean(loader.taxConfirmation) ||
+            save.isSaving || duplicate.isDuplicating || taxConfirmation.isConfirming,
+        allowNavigation: guard.allowNavigation, navigate,
     })
 
     const { requestConversion, confirmingUnsavedConversion, setConfirmingUnsavedConversion } =

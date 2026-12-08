@@ -1,31 +1,33 @@
 import { useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
 import { toast } from '@/lib/toast'
-import { postDeleteProduct } from '../product-api'
 
 type Options = {
-    routeProductCode?: string
-    productId: number | null
+    recordCode?: string
+    recordId: number | null
+    recordName: string
+    searchPath: string
+    deleteRecord: (id: number) => Promise<void>
     disabled: boolean
     allowNavigation: () => void
     navigate: NavigateFunction
 }
 
-export function useProductDelete({
-    routeProductCode, productId, disabled, allowNavigation, navigate,
+export function useRecordDelete({
+    recordCode, recordId, recordName, searchPath, deleteRecord, disabled, allowNavigation, navigate,
 }: Options) {
     const [confirmationKey, setConfirmationKey] = useState<string | null>(null)
     const [isDeleting, setIsDeleting] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    const productKey = routeProductCode && productId != null ? `${productId}:${routeProductCode}` : null
-    const dialogOpen = productKey !== null && confirmationKey === productKey
-    const canDelete = productKey !== null && !disabled && !isDeleting
+    const recordKey = recordCode && recordId != null ? `${recordId}:${recordCode}` : null
+    const dialogOpen = recordKey !== null && confirmationKey === recordKey
+    const canDelete = recordKey !== null && !disabled && !isDeleting
 
     function requestDelete() {
         if (!canDelete) return
         setError(null)
-        setConfirmationKey(productKey)
+        setConfirmationKey(recordKey)
     }
 
     function onDialogOpenChange(open: boolean) {
@@ -33,21 +35,21 @@ export function useProductDelete({
     }
 
     async function confirmDelete() {
-        if (!dialogOpen || !canDelete || productId == null) return
+        if (!dialogOpen || !canDelete || recordId == null) return
 
         setIsDeleting(true)
         setError(null)
         try {
-            await postDeleteProduct(productId)
+            await deleteRecord(recordId)
             toast.add({
-                title: 'Product deleted',
-                description: `Product ${routeProductCode} was deleted successfully.`,
+                title: `${recordName} deleted`,
+                description: `${recordName} ${recordCode} was deleted successfully.`,
                 type: 'success',
             })
             allowNavigation()
-            void navigate('/products/search', { replace: true })
+            void navigate(searchPath, { replace: true })
         } catch (requestError: unknown) {
-            setError(requestError instanceof Error ? requestError.message : 'Deleting product failed')
+            setError(requestError instanceof Error ? requestError.message : `Deleting ${recordName.toLowerCase()} failed`)
         } finally {
             setConfirmationKey(null)
             setIsDeleting(false)

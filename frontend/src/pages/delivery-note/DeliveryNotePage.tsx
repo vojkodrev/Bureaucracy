@@ -4,6 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
 import WarningAlert from '@/components/WarningAlert'
 import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
+import { useRecordDelete } from '@/hooks/useRecordDelete'
+import { deleteDeliveryNote } from '@/pages/delivery-note-search/delivery-note-search-api'
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -20,7 +22,6 @@ import DeliveryNoteGeneralInformation from './DeliveryNoteGeneralInformation'
 import DeliveryNoteMenu from './DeliveryNoteMenu'
 import DeliveryNoteNumberAlert from './DeliveryNoteNumberAlert'
 import DeliveryNoteSummary from './DeliveryNoteSummary'
-import { useDeliveryNoteDelete } from './hooks/useDeliveryNoteDelete'
 import { useDeliveryNoteDraft } from './hooks/useDeliveryNoteDraft'
 import { useDeliveryNoteDuplicate } from './hooks/useDeliveryNoteDuplicate'
 import { useDeliveryNoteInvoiceConversion } from './hooks/useDeliveryNoteInvoiceConversion'
@@ -88,13 +89,13 @@ export default function DeliveryNotePage() {
         !loader.isLoading && !loader.error && !save.isSaving && !duplicate.isDuplicating,
         loader.deliveryNoteId != null && !draftState.hasUnsavedChanges,
     )
-    const deletion = useDeliveryNoteDelete({
-        routeNumber,
-        deliveryNoteId: loader.deliveryNoteId,
-        isLoading: loader.isLoading,
-        loadError: loader.error,
-        isSaving: save.isSaving,
-        isDuplicating: duplicate.isDuplicating,
+    const deletion = useRecordDelete({
+        recordCode: routeNumber,
+        recordId: loader.deliveryNoteId,
+        recordName: 'Delivery note',
+        searchPath: '/delivery-notes/search',
+        deleteRecord: deleteDeliveryNote,
+        disabled: loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
         allowNavigation: guard.allowNavigation,
         navigate,
     })

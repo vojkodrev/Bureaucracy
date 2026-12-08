@@ -5,6 +5,7 @@ import {
     AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { useRecordDelete } from '@/hooks/useRecordDelete'
 import { isStorageOnlyUser } from '@/lib/auth'
 import ProductDetails from './ProductDetails'
 import ProductErrors from './ProductErrors'
@@ -13,7 +14,6 @@ import ProductPricing from './ProductPricing'
 import ProductRelatedData from './ProductRelatedData'
 import ProductUsageAlert from './ProductUsageAlert'
 import UnsavedProductAlerts from './UnsavedProductAlerts'
-import { useProductDelete } from './hooks/useProductDelete'
 import { useProductDraft } from './hooks/useProductDraft'
 import { useProductDuplicate } from './hooks/useProductDuplicate'
 import { useProductKeyboardShortcuts } from './hooks/useProductKeyboardShortcuts'
@@ -21,6 +21,7 @@ import { useProductLoader } from './hooks/useProductLoader'
 import { useProductRevert } from './hooks/useProductRevert'
 import { useProductSave } from './hooks/useProductSave'
 import { useUnsavedProductGuard } from './hooks/useUnsavedProductGuard'
+import { postDeleteProduct } from './product-api'
 
 function ProductPage() {
     const { productCode: routeProductCode } = useParams()
@@ -53,8 +54,9 @@ function ProductPage() {
         clearDuplicateError: () => duplicate.setDuplicateError(null),
         replaceDraft: setDraft, markClean: draftState.markClean, reload: loader.reload,
     })
-    const deletion = useProductDelete({
-        routeProductCode, productId: loader.productId,
+    const deletion = useRecordDelete({
+        recordCode: routeProductCode, recordId: loader.productId,
+        recordName: 'Product', searchPath: '/products/search', deleteRecord: postDeleteProduct,
         disabled: storageOnly || loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
         allowNavigation: guard.allowNavigation, navigate,
     })

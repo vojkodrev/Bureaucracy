@@ -86,6 +86,12 @@ func (r *mutationResolver) SaveInventoryItem(ctx context.Context, businessYear s
 	return r.InventoryItems.Save(ctx, businessYear, inventoryItem)
 }
 
+// DeleteInventoryItem is the resolver for the deleteInventoryItem field.
+func (r *mutationResolver) DeleteInventoryItem(ctx context.Context, businessYear string, inventoryItemID int) (bool, error) {
+	err := r.InventoryItems.Delete(ctx, businessYear, inventoryItemID)
+	return err == nil, err
+}
+
 // ID is the resolver for the id field.
 func (r *purchasePredictionResolver) ID(ctx context.Context, obj *PurchasePrediction) (string, error) {
 	return strconv.FormatInt(obj.ID, 10), nil
