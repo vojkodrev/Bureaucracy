@@ -51,14 +51,6 @@ function ProductMenu({
                                 <Save />{isSaving ? 'Saving…' : 'Save'}
                                 <MenubarShortcut>Ctrl+S</MenubarShortcut>
                             </MenubarItem>
-                            {onDelete && (
-                                <>
-                                    <MenubarSeparator />
-                                    <MenubarItem variant="destructive" disabled={!canDelete} onClick={onDelete}>
-                                        <Trash2 />Delete
-                                    </MenubarItem>
-                                </>
-                            )}
                         </MenubarContent>
                     </MenubarMenu>
                     <MenubarMenu>
@@ -70,6 +62,14 @@ function ProductMenu({
                             <MenubarItem disabled={!canDuplicate || isDuplicating} onClick={onDuplicate}>
                                 <Copy />{isDuplicating ? 'Duplicating…' : 'Duplicate'}
                             </MenubarItem>
+                            {onDelete && (
+                                <>
+                                    <MenubarSeparator />
+                                    <MenubarItem variant="destructive" disabled={!canDelete} onClick={onDelete}>
+                                        <Trash2 />Delete
+                                    </MenubarItem>
+                                </>
+                            )}
                         </MenubarContent>
                     </MenubarMenu>
                 </>
