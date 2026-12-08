@@ -25,6 +25,7 @@ type Invoice struct {
 	Currency                   *string        `json:"currency"`
 	Amount                     *float64       `json:"amount"`
 	CreditedAmount             float64        `json:"creditedAmount"`
+	CreditNoteCount            int            `json:"creditNoteCount"`
 	NetTotal                   *float64       `json:"netTotal"`
 	PaidAmount                 *float64       `json:"paidAmount"`
 	PurchaseOrderNumber        *string        `json:"purchaseOrderNumber"`

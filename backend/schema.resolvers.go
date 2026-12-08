@@ -37,6 +37,12 @@ func (r *mutationResolver) SaveInvoice(ctx context.Context, businessYear string,
 	return r.Invoices.Save(ctx, businessYear, invoice)
 }
 
+// SaveInvoiceClosingText is the resolver for the saveInvoiceClosingText field.
+func (r *mutationResolver) SaveInvoiceClosingText(ctx context.Context, businessYear string, invoiceID int, closingText *string) (bool, error) {
+	err := r.Invoices.SaveClosingText(ctx, businessYear, invoiceID, closingText)
+	return err == nil, err
+}
+
 // SaveCreditNote is the resolver for the saveCreditNote field.
 func (r *mutationResolver) SaveCreditNote(ctx context.Context, businessYear string, creditNote model.CreditNoteInput) (*CreditNote, error) {
 	return r.CreditNotes.Save(ctx, businessYear, creditNote)
@@ -100,7 +106,7 @@ func (r *queryResolver) LatestInventoryItemPhotos(ctx context.Context, businessY
 }
 
 // SearchGoodsReceipts is the resolver for the searchGoodsReceipts field.
-func (r *queryResolver) SearchGoodsReceipts(ctx context.Context, businessYear string, inventoryItemCode *string, inventoryItemName *string, receivedFrom *time.Time, receivedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*GoodsReceiptPage, error) {
+func (r *queryResolver) SearchGoodsReceipts(ctx context.Context, businessYear string, receiptNumber *string, inventoryItemCode *string, inventoryItemName *string, receivedFrom *time.Time, receivedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*GoodsReceiptPage, error) {
 	resultPage := 1
 	if page != nil {
 		resultPage = *page
@@ -109,7 +115,7 @@ func (r *queryResolver) SearchGoodsReceipts(ctx context.Context, businessYear st
 	if pageSize != nil {
 		resultPageSize = *pageSize
 	}
-	return r.GoodsReceipts.Search(ctx, businessYear, inventoryItemCode, inventoryItemName,
+	return r.GoodsReceipts.Search(ctx, businessYear, receiptNumber, inventoryItemCode, inventoryItemName,
 		receivedFrom, receivedTo, sortBy, sortDirection, resultPage, resultPageSize)
 }
 
@@ -200,7 +206,7 @@ func (r *queryResolver) CreditNote(ctx context.Context, businessYear string, cre
 }
 
 // SearchCreditNotes is the resolver for the searchCreditNotes field.
-func (r *queryResolver) SearchCreditNotes(ctx context.Context, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, originalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*CreditNotePage, error) {
+func (r *queryResolver) SearchCreditNotes(ctx context.Context, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, similarOriginalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*CreditNotePage, error) {
 	resultPage := 1
 	if page != nil {
 		resultPage = *page
@@ -217,7 +223,7 @@ func (r *queryResolver) SearchCreditNotes(ctx context.Context, businessYear stri
 		customerName,
 		productCode,
 		productName,
-		originalInvoiceNumber,
+		similarOriginalInvoiceNumber,
 		issuedFrom,
 		issuedTo,
 		sortBy,
@@ -266,7 +272,7 @@ func (r *queryResolver) SearchCustomers(ctx context.Context, businessYear string
 }
 
 // SearchInvoices is the resolver for the searchInvoices field.
-func (r *queryResolver) SearchInvoices(ctx context.Context, businessYear string, invoiceNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InvoicePage, error) {
+func (r *queryResolver) SearchInvoices(ctx context.Context, businessYear string, invoiceNumber *string, invoiceNumberFrom *string, invoiceNumberTo *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, serviceFrom *time.Time, serviceTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InvoicePage, error) {
 	resultPage := 1
 	if page != nil {
 		resultPage = *page
@@ -275,11 +281,11 @@ func (r *queryResolver) SearchInvoices(ctx context.Context, businessYear string,
 	if pageSize != nil {
 		resultPageSize = *pageSize
 	}
-	return r.Invoices.Search(ctx, businessYear, invoiceNumber, customerID, customerName, productCode, productName, issuedFrom, issuedTo, paymentStatus, sortBy, sortDirection, resultPage, resultPageSize)
+	return r.Invoices.Search(ctx, businessYear, invoiceNumber, invoiceNumberFrom, invoiceNumberTo, customerID, customerName, productCode, productName, issuedFrom, issuedTo, serviceFrom, serviceTo, paymentStatus, sortBy, sortDirection, resultPage, resultPageSize)
 }
 
 // SearchInvoicesByCustomer is the resolver for the searchInvoicesByCustomer field.
-func (r *queryResolver) SearchInvoicesByCustomer(ctx context.Context, businessYear string, invoiceNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InvoiceCustomerSummaryPage, error) {
+func (r *queryResolver) SearchInvoicesByCustomer(ctx context.Context, businessYear string, invoiceNumber *string, invoiceNumberFrom *string, invoiceNumberTo *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, serviceFrom *time.Time, serviceTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InvoiceCustomerSummaryPage, error) {
 	resultPage := 1
 	if page != nil {
 		resultPage = *page
@@ -288,7 +294,7 @@ func (r *queryResolver) SearchInvoicesByCustomer(ctx context.Context, businessYe
 	if pageSize != nil {
 		resultPageSize = *pageSize
 	}
-	invoicePage, err := r.Invoices.Search(ctx, businessYear, invoiceNumber, customerID, customerName, productCode, productName, issuedFrom, issuedTo, paymentStatus, sortBy, sortDirection, resultPage, resultPageSize)
+	invoicePage, err := r.Invoices.SearchByCustomer(ctx, businessYear, invoiceNumber, invoiceNumberFrom, invoiceNumberTo, customerID, customerName, productCode, productName, issuedFrom, issuedTo, serviceFrom, serviceTo, paymentStatus, sortBy, sortDirection, resultPage, resultPageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -311,7 +317,7 @@ func (r *queryResolver) SearchPriceQuotes(ctx context.Context, businessYear stri
 }
 
 // SearchDeliveryNotes is the resolver for the searchDeliveryNotes field.
-func (r *queryResolver) SearchDeliveryNotes(ctx context.Context, businessYear string, deliveryNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*DeliveryNotePage, error) {
+func (r *queryResolver) SearchDeliveryNotes(ctx context.Context, businessYear string, deliveryNoteNumber *string, deliveryNoteNumberFrom *string, deliveryNoteNumberTo *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*DeliveryNotePage, error) {
 	resultPage := 1
 	if page != nil {
 		resultPage = *page
@@ -324,6 +330,8 @@ func (r *queryResolver) SearchDeliveryNotes(ctx context.Context, businessYear st
 		ctx,
 		businessYear,
 		deliveryNoteNumber,
+		deliveryNoteNumberFrom,
+		deliveryNoteNumberTo,
 		customerID,
 		customerName,
 		productCode,

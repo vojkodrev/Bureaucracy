@@ -13,6 +13,8 @@ export type SortDirection = 'asc' | 'desc'
 
 export type InvoiceSearchCriteria = {
     invoiceNumber: string
+    invoiceNumberFrom: string
+    invoiceNumberTo: string
     reminderCustomerCode?: string
     reminderCustomerName?: string
     customerId: string
@@ -21,6 +23,8 @@ export type InvoiceSearchCriteria = {
     productName: string
     from: string
     to: string
+    serviceFrom: string
+    serviceTo: string
     paymentStatus: PaymentStatus
     resultsView: InvoiceResultsView
     page: string

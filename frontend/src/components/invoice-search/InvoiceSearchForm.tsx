@@ -15,6 +15,7 @@ import { invoiceResultsViews, paymentStatuses } from './types'
 type InvoiceSearchFormProps = {
     search: InvoiceSearchCriteria
     showResultsView: boolean
+    isLoading: boolean
     onSubmit: (search: InvoiceSearchCriteria) => void
     onReset: () => void
 }
@@ -22,6 +23,7 @@ type InvoiceSearchFormProps = {
 function InvoiceSearchForm({
     search,
     showResultsView,
+    isLoading,
     onSubmit,
     onReset,
 }: InvoiceSearchFormProps) {
@@ -35,21 +37,40 @@ function InvoiceSearchForm({
     const [invoiceDateTo, setInvoiceDateTo] = useState(() =>
         dateFromSearchValue(search.to),
     )
+    const [serviceDateFrom, setServiceDateFrom] = useState(() =>
+        dateFromSearchValue(search.serviceFrom),
+    )
+    const [serviceDateTo, setServiceDateTo] = useState(() =>
+        dateFromSearchValue(search.serviceTo),
+    )
+
+    function resetSearch() {
+        setInvoiceDateFrom(undefined)
+        setInvoiceDateTo(undefined)
+        setServiceDateFrom(undefined)
+        setServiceDateTo(undefined)
+        onReset()
+    }
 
     function submitSearch(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         const formData = new FormData(event.currentTarget)
         const paymentStatus = formData.get('paymentStatus') as PaymentStatus
         const resultsView = formData.get('resultsView') as InvoiceResultsView
 
         onSubmit({
             invoiceNumber: String(formData.get('invoiceNumber') ?? '').trim(),
+            invoiceNumberFrom: String(formData.get('invoiceNumberFrom') ?? '').trim(),
+            invoiceNumberTo: String(formData.get('invoiceNumberTo') ?? '').trim(),
             customerId: String(formData.get('customerId') ?? '').trim(),
             customerName: String(formData.get('customerName') ?? '').trim(),
             productCode: String(formData.get('productCode') ?? '').trim(),
             productName: String(formData.get('productName') ?? '').trim(),
             from: String(formData.get('from') ?? ''),
             to: String(formData.get('to') ?? ''),
+            serviceFrom: String(formData.get('serviceFrom') ?? ''),
+            serviceTo: String(formData.get('serviceTo') ?? ''),
             paymentStatus: paymentStatuses.includes(paymentStatus) ? paymentStatus : 'all',
             resultsView: invoiceResultsViews.includes(resultsView) ? resultsView : 'invoiceList',
             page: '1',
@@ -60,13 +81,13 @@ function InvoiceSearchForm({
     }
 
     return (
-        <form className="max-w-6xl" onSubmit={submitSearch} onReset={onReset}>
+        <form className="max-w-6xl" onSubmit={submitSearch} onReset={resetSearch}>
             <Card>
                 <CardContent>
                     <FieldGroup>
                         <div className="grid gap-6 sm:grid-cols-2">
-                            <FieldGroup>
-                                <Field>
+                            <FieldGroup className="sm:contents">
+                                <Field className="sm:col-start-1 sm:row-start-1">
                                     <FieldLabel htmlFor="invoice-number">Invoice number</FieldLabel>
                                     <Input
                                         id="invoice-number"
@@ -76,7 +97,35 @@ function InvoiceSearchForm({
                                         autoComplete="off"
                                     />
                                 </Field>
-                                <div className="grid gap-6 sm:grid-cols-2">
+                                <div className="grid gap-6 sm:col-start-2 sm:row-start-1 sm:grid-cols-2">
+                                    <Field>
+                                        <FieldLabel htmlFor="invoice-number-from">Invoice number from</FieldLabel>
+                                        <Input
+                                            id="invoice-number-from"
+                                            name="invoiceNumberFrom"
+                                            defaultValue={search.invoiceNumberFrom}
+                                            inputMode="numeric"
+                                            pattern="[0-9]{1,5}"
+                                            maxLength={5}
+                                            placeholder="00850"
+                                            autoComplete="off"
+                                        />
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel htmlFor="invoice-number-to">Invoice number to</FieldLabel>
+                                        <Input
+                                            id="invoice-number-to"
+                                            name="invoiceNumberTo"
+                                            defaultValue={search.invoiceNumberTo}
+                                            inputMode="numeric"
+                                            pattern="[0-9]{1,5}"
+                                            maxLength={5}
+                                            placeholder="00850"
+                                            autoComplete="off"
+                                        />
+                                    </Field>
+                                </div>
+                                <div className="grid gap-6 sm:col-start-1 sm:row-start-2 sm:grid-cols-2">
                                     <DatePickerField
                                         id="invoice-date-from"
                                         label="Invoice date from"
@@ -92,10 +141,26 @@ function InvoiceSearchForm({
                                         onSelect={setInvoiceDateTo}
                                     />
                                 </div>
+                                <div className="grid gap-6 sm:col-start-1 sm:row-start-3 sm:grid-cols-2">
+                                    <DatePickerField
+                                        id="service-date-from"
+                                        label="Service date from"
+                                        name="serviceFrom"
+                                        date={serviceDateFrom}
+                                        onSelect={setServiceDateFrom}
+                                    />
+                                    <DatePickerField
+                                        id="service-date-to"
+                                        label="Service date to"
+                                        name="serviceTo"
+                                        date={serviceDateTo}
+                                        onSelect={setServiceDateTo}
+                                    />
+                                </div>
                             </FieldGroup>
 
-                            <FieldGroup>
-                                <div className="grid gap-6 sm:grid-cols-2">
+                            <FieldGroup className="sm:contents">
+                                <div className="grid gap-6 sm:col-start-2 sm:row-start-2 sm:grid-cols-2">
                                     <CustomerPickerField
                                         id="customer-id"
                                         label="Customer ID"
@@ -116,7 +181,7 @@ function InvoiceSearchForm({
                                         />
                                     </Field>
                                 </div>
-                                <div className="grid gap-6 sm:grid-cols-2">
+                                <div className="grid gap-6 sm:col-start-2 sm:row-start-3 sm:grid-cols-2">
                                     <ProductPickerField
                                         id="product-code"
                                         label="Product code"
@@ -184,7 +249,7 @@ function InvoiceSearchForm({
                     </FieldGroup>
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" disabled={isLoading}>Search</Button>
                     <Button type="reset" variant="outline">Clear</Button>
                 </CardFooter>
             </Card>

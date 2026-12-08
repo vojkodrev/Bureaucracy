@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"html/template"
 	"strings"
+
+	"bureaucracy/backend/lib"
 )
 
 //go:embed print/delivery-note/template.html
@@ -37,12 +39,24 @@ func (generator *DeliveryNotePrintGenerator) Generate(
 	if note == nil {
 		return nil, fmt.Errorf("delivery note is required")
 	}
-	displayNumber := fmt.Sprintf("%s/%d", note.DeliveryNoteNumber, businessYear)
-	items, _, _ := buildPrintItems(note.Items)
-	netTotal := sumInvoiceNet(note.Items)
 	grossTotal := float64OrZero(note.Amount)
 	if note.Amount == nil {
 		grossTotal = sumInvoiceGross(note.Items)
+	}
+	if !note.WithoutAmounts {
+		if err := validateDocumentGrossTotal("delivery note", note.DeliveryNoteNumber, note.Items, grossTotal); err != nil {
+			return nil, err
+		}
+	}
+	displayNumber := fmt.Sprintf("%s/%d", note.DeliveryNoteNumber, businessYear)
+	items, _, calculatedTotals := buildPrintItems(note.Items)
+	netTotal := sumInvoiceNet(note.Items)
+	taxTotal := grossTotal - netTotal
+	if !note.WithoutAmounts {
+		if err := validateCalculatedDocumentTotals("delivery note", note.DeliveryNoteNumber,
+			lib.CurrencyCents(netTotal), lib.CurrencyCents(taxTotal), lib.CurrencyCents(grossTotal), calculatedTotals); err != nil {
+			return nil, err
+		}
 	}
 	document := invoicePrintDocument{
 		InvoiceNumber: displayNumber,
@@ -56,8 +70,11 @@ func (generator *DeliveryNotePrintGenerator) Generate(
 			TaxID:    trimmedString(note.CustomerTaxID),
 		},
 		IntroText: trimmedString(note.IntroductoryText), Items: items,
-		NetTotal: formatMoneyAmount(netTotal), TaxTotal: formatMoneyAmount(grossTotal - netTotal),
+		NetTotal: formatMoneyAmount(netTotal), TaxTotal: formatMoneyAmount(taxTotal),
 		GrossTotal: formatMoneyAmount(grossTotal), ClosingText: trimmedString(note.ClosingText),
+	}
+	if !note.WithoutAmounts {
+		setPrintDiscountTotals(&document, calculatedTotals)
 	}
 	var rendered bytes.Buffer
 	err := generator.template.Execute(&rendered, struct {

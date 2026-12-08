@@ -38,6 +38,8 @@ export type SortDirection = 'asc' | 'desc'
 
 export type DeliveryNoteSearchCriteria = {
     deliveryNoteNumber: string
+    deliveryNoteNumberFrom: string
+    deliveryNoteNumberTo: string
     customerId: string
     customerName: string
     productCode: string

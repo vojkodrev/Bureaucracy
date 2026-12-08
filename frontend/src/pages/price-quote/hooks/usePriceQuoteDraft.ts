@@ -13,14 +13,18 @@ export type PriceQuoteDraft = {
     customerCountry: string
     issueDate?: Date
     dueDate?: Date
+    purchaseOrderNumber: string
     introductoryText: string
     closingText: string
     items: InvoiceItem[]
 }
 
+export type PriceQuoteConversionDraft = Omit<PriceQuoteDraft, 'quoteNumber' | 'issueDate' | 'dueDate'>
+
 export const emptyPriceQuoteDraft = (): PriceQuoteDraft => ({
     quoteNumber: '', customerId: '', customerName: '', customerAddress: '',
     customerPostalCode: '', customerCity: '', customerCountry: '',
+    purchaseOrderNumber: '',
     issueDate: undefined, dueDate: undefined, introductoryText: '', closingText: '', items: [],
 })
 

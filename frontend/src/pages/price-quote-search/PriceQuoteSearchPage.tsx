@@ -76,6 +76,7 @@ export default function PriceQuoteSearchPage() {
             <PriceQuoteSearchForm
                 key={searchKey}
                 search={search}
+                isLoading={loading}
                 onSubmit={update}
                 onReset={() => setParams({})}
             />

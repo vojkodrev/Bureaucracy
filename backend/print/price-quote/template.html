@@ -19,6 +19,10 @@
                 <span>{{.Document.DueDate}}</span>
                 <strong>Kraj izdaje :</strong>
                 <span>{{.Document.IssuePlace}}</span>
+                {{if .Document.PurchaseOrderNumber}}
+                <strong>Naro&#269;ilnica :</strong>
+                <span>{{.Document.PurchaseOrderNumber}}</span>
+                {{end}}
             </div>
         </section>
 
@@ -60,7 +64,11 @@
                 </tbody>
             </table>
             <div class="totals">
-                <strong>Znesek brez DDV skupaj</strong>
+                {{if .Document.DiscountTotal}}
+                <span>Znesek skupaj brez popusta</span><span>{{.Document.NetBeforeDiscount}}</span>
+                <span>Obračunani popust</span><span>{{.Document.DiscountTotal}}</span>
+                {{end}}
+                <strong{{if .Document.DiscountTotal}} class="total-rule"{{end}}>Znesek brez DDV skupaj</strong>
                 <strong>{{.Document.NetTotal}}</strong>
                 <strong>DDV skupaj</strong>
                 <strong>{{.Document.TaxTotal}}</strong>

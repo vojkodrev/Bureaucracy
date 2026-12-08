@@ -9,6 +9,7 @@ import {
     Mail,
     PackageCheck,
     Printer,
+    ReceiptText,
     Save,
     Undo2,
 } from 'lucide-react'
@@ -26,6 +27,7 @@ import {
 
 type InvoiceMenuProps = {
     canSave: boolean
+    canSaveClosingText: boolean
     canPrint: boolean
     canEmail: boolean
     canExportXml: boolean
@@ -38,6 +40,7 @@ type InvoiceMenuProps = {
     canTaxConfirm: boolean
     isTaxConfirming: boolean
     onSave: () => void
+    onSaveClosingText: () => void
     onPrint: () => void
     onEmail: () => void
     onExportXml: () => void
@@ -46,25 +49,32 @@ type InvoiceMenuProps = {
     onDuplicate: () => void
     onConvertToCreditNote: () => void
     onConvertToDeliveryNote: () => void
+    onConvertToGoodsReceipt: () => void
+    onConvertToPriceQuote: () => void
     onTaxConfirm: () => void
 }
 
 function InvoiceMenu(props: InvoiceMenuProps) {
     const {
-        canSave, canPrint, canEmail, canExportXml, canRevert, canDuplicate,
+        canSave, canSaveClosingText, canPrint, canEmail, canExportXml, canRevert, canDuplicate,
         isSaving, isDuplicating, isExportingXml, isExportingHalcom,
-        canTaxConfirm, isTaxConfirming, onSave, onPrint, onEmail,
+        canTaxConfirm, isTaxConfirming, onSave, onSaveClosingText, onPrint, onEmail,
         onExportXml, onExportHalcom, onRevert, onDuplicate,
-        onConvertToCreditNote, onConvertToDeliveryNote, onTaxConfirm,
+        onConvertToCreditNote, onConvertToDeliveryNote, onConvertToGoodsReceipt, onTaxConfirm,
+        onConvertToPriceQuote,
     } = props
     return (
         <Menubar className="w-fit">
             <MenubarMenu>
                 <MenubarTrigger>File</MenubarTrigger>
-                <MenubarContent className="min-w-44">
+                <MenubarContent className="min-w-56">
                     <MenubarItem disabled={!canSave || isSaving} onClick={onSave}>
                         <Save />{isSaving ? 'Saving…' : 'Save'}
                         <MenubarShortcut>Ctrl+S</MenubarShortcut>
+                    </MenubarItem>
+                    <MenubarItem className="whitespace-nowrap"
+                        disabled={!canSaveClosingText || isSaving} onClick={onSaveClosingText}>
+                        <Save />Save closing text only
                     </MenubarItem>
                     <MenubarItem disabled={!canPrint} onClick={onPrint}>
                         <Printer />Print
@@ -91,11 +101,17 @@ function InvoiceMenu(props: InvoiceMenuProps) {
                             <FileOutput />Convert
                         </MenubarSubTrigger>
                         <MenubarSubContent className="min-w-56 whitespace-nowrap">
+                            <MenubarItem onClick={onConvertToPriceQuote}>
+                                <ReceiptText />Convert to price quote
+                            </MenubarItem>
                             <MenubarItem onClick={onConvertToDeliveryNote}>
                                 <PackageCheck />Convert to delivery note
                             </MenubarItem>
                             <MenubarItem onClick={onConvertToCreditNote}>
                                 <FileMinus2 />Convert to credit note
+                            </MenubarItem>
+                            <MenubarItem onClick={onConvertToGoodsReceipt}>
+                                <PackageCheck />Convert to goods receipt
                             </MenubarItem>
                         </MenubarSubContent>
                     </MenubarSub>

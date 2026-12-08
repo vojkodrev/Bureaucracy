@@ -28,12 +28,16 @@ const searchInvoicesQuery = `
     query SearchInvoices(
         $businessYear: String!
         $invoiceNumber: String
+        $invoiceNumberFrom: String
+        $invoiceNumberTo: String
         $customerId: String
         $customerName: String
         $productCode: String
         $productName: String
         $issuedFrom: Time
         $issuedTo: Time
+        $serviceFrom: Time
+        $serviceTo: Time
         $paymentStatus: String
         $sortBy: String
         $sortDirection: String
@@ -43,12 +47,16 @@ const searchInvoicesQuery = `
         searchInvoices(
             businessYear: $businessYear
             invoiceNumber: $invoiceNumber
+            invoiceNumberFrom: $invoiceNumberFrom
+            invoiceNumberTo: $invoiceNumberTo
             customerId: $customerId
             customerName: $customerName
             productCode: $productCode
             productName: $productName
             issuedFrom: $issuedFrom
             issuedTo: $issuedTo
+            serviceFrom: $serviceFrom
+            serviceTo: $serviceTo
             paymentStatus: $paymentStatus
             sortBy: $sortBy
             sortDirection: $sortDirection
@@ -78,12 +86,16 @@ const searchInvoicesByCustomerQuery = `
     query SearchInvoicesByCustomer(
         $businessYear: String!
         $invoiceNumber: String
+        $invoiceNumberFrom: String
+        $invoiceNumberTo: String
         $customerId: String
         $customerName: String
         $productCode: String
         $productName: String
         $issuedFrom: Time
         $issuedTo: Time
+        $serviceFrom: Time
+        $serviceTo: Time
         $paymentStatus: String
         $sortBy: String
         $sortDirection: String
@@ -93,12 +105,16 @@ const searchInvoicesByCustomerQuery = `
         searchInvoicesByCustomer(
             businessYear: $businessYear
             invoiceNumber: $invoiceNumber
+            invoiceNumberFrom: $invoiceNumberFrom
+            invoiceNumberTo: $invoiceNumberTo
             customerId: $customerId
             customerName: $customerName
             productCode: $productCode
             productName: $productName
             issuedFrom: $issuedFrom
             issuedTo: $issuedTo
+            serviceFrom: $serviceFrom
+            serviceTo: $serviceTo
             paymentStatus: $paymentStatus
             sortBy: $sortBy
             sortDirection: $sortDirection
@@ -142,12 +158,16 @@ export async function fetchInvoiceSearch(
     const result = await postGraphql<SearchInvoicesResponse>(searchInvoicesQuery, {
         businessYear: getSelectedBusinessYear(),
         invoiceNumber: optionalFilter(search.invoiceNumber),
+        invoiceNumberFrom: optionalFilter(search.invoiceNumberFrom),
+        invoiceNumberTo: optionalFilter(search.invoiceNumberTo),
         customerId: optionalFilter(search.customerId),
         customerName: optionalFilter(search.customerName),
         productCode: optionalFilter(search.productCode),
         productName: optionalFilter(search.productName),
         issuedFrom: optionalDate(search.from),
         issuedTo: optionalDate(search.to),
+        serviceFrom: optionalDate(search.serviceFrom),
+        serviceTo: optionalDate(search.serviceTo),
         paymentStatus: search.paymentStatus,
         sortBy: groupByCustomer ? 'customer' : search.sortBy || null,
         sortDirection: groupByCustomer ? 'asc' : search.sortDirection || null,
@@ -167,12 +187,16 @@ export async function fetchInvoiceSearchByCustomer(
     const result = await postGraphql<SearchInvoicesByCustomerResponse>(searchInvoicesByCustomerQuery, {
         businessYear: getSelectedBusinessYear(),
         invoiceNumber: optionalFilter(search.invoiceNumber),
+        invoiceNumberFrom: optionalFilter(search.invoiceNumberFrom),
+        invoiceNumberTo: optionalFilter(search.invoiceNumberTo),
         customerId: optionalFilter(search.customerId),
         customerName: optionalFilter(search.customerName),
         productCode: optionalFilter(search.productCode),
         productName: optionalFilter(search.productName),
         issuedFrom: optionalDate(search.from),
         issuedTo: optionalDate(search.to),
+        serviceFrom: optionalDate(search.serviceFrom),
+        serviceTo: optionalDate(search.serviceTo),
         paymentStatus: search.paymentStatus,
         sortBy: 'customer',
         sortDirection: 'asc',

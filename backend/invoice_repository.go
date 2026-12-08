@@ -326,6 +326,9 @@ func (repository *InvoiceRepository) Save(ctx context.Context, businessYear stri
 	if _, err = tx.ExecContext(ctx, "SET XACT_ABORT ON"); err != nil {
 		return nil, fmt.Errorf("enable invoice transaction abort: %w", err)
 	}
+	if err := validateDocumentCustomerVATNumber(ctx, tx, databaseName, input.CustomerCode); err != nil {
+		return nil, err
+	}
 
 	oldInvoiceNumber := input.InvoiceNumber
 	invoiceID := 0
@@ -349,12 +352,27 @@ func (repository *InvoiceRepository) Save(ctx context.Context, businessYear stri
 		if taxConfirmed {
 			return nil, fmt.Errorf("invoice %s is already tax confirmed and cannot be saved", oldInvoiceNumber)
 		}
+		if input.InvoiceNumber != strings.TrimSpace(oldInvoiceNumber) {
+			var hasCreditNotes bool
+			query := fmt.Sprintf(`SELECT CASE WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[DobropisSpecifikacija] ds WITH (HOLDLOCK)
+				INNER JOIN [%[1]s].[dbo].[Dobropis] d WITH (HOLDLOCK) ON d.Stevilka = ds.Stevilka
+				WHERE ISNULL(ds.Deleted, 0) = 0 AND ISNULL(d.Storno, 0) = 0
+				  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(@invoiceNumber)))
+			) THEN 1 ELSE 0 END`, databaseName)
+			if err = tx.QueryRowContext(ctx, query, sql.Named("invoiceNumber", oldInvoiceNumber)).Scan(&hasCreditNotes); err != nil {
+				return nil, fmt.Errorf("check invoice credit notes: %w", err)
+			}
+			if hasCreditNotes {
+				return nil, fmt.Errorf("invoice %s cannot be renumbered because it has linked credit notes", oldInvoiceNumber)
+			}
+		}
 		result, updateErr := tx.ExecContext(ctx, fmt.Sprintf(`
 			UPDATE [%s].[dbo].[Racuni]
 			SET Stevilka=@invoiceNumber, DatumIzstavitve=@issueDate, DatumDUR=@serviceDate,
-				DatumZapadlosti=@dueDate, DatumPlacila=@paymentDate,
+				DatumZapadlosti=@dueDate,
 				SifraPartnerja=@customerCode, ImePartnerja=@customerName,
-				NaslovPartnerja=@customerAddress, KrajPartnerja=@customerCity, PlacanoSIT=@paidAmount,
+				NaslovPartnerja=@customerAddress, KrajPartnerja=@customerCity,
 				Narocilnica=@purchaseOrderNumber, StevilkaDobavnice=@deliveryNoteNumber,
 				SpremniText=@introductoryText, Klavzula=@closingText, Znesek=@amount, ZnesekBlaga=NULL
 			WHERE RecNo=@id`, databaseName), invoiceArguments(input, invoiceID)...)
@@ -372,8 +390,8 @@ func (repository *InvoiceRepository) Save(ctx context.Context, businessYear stri
 				ImePartnerja, NaslovPartnerja, KrajPartnerja, PlacanoSIT, Narocilnica, StevilkaDobavnice,
 				SpremniText, Klavzula, Znesek, Storno
 			) OUTPUT INSERTED.RecNo VALUES (
-				@invoiceNumber, @issueDate, @serviceDate, @dueDate, @paymentDate, @customerCode,
-				@customerName, @customerAddress, @customerCity, @paidAmount, @purchaseOrderNumber, @deliveryNoteNumber,
+				@invoiceNumber, @issueDate, @serviceDate, @dueDate, NULL, @customerCode,
+				@customerName, @customerAddress, @customerCity, NULL, @purchaseOrderNumber, @deliveryNoteNumber,
 				@introductoryText, @closingText, @amount, 0
 			)`, databaseName), invoiceArguments(input, 0)...).Scan(&invoiceID)
 		if err != nil {
@@ -436,6 +454,33 @@ func (repository *InvoiceRepository) Save(ctx context.Context, businessYear stri
 	return repository.GetByNumber(ctx, businessYear, input.InvoiceNumber)
 }
 
+func (repository *InvoiceRepository) SaveClosingText(ctx context.Context, businessYear string, invoiceID int, closingText *string) error {
+	if !businessYearPattern.MatchString(businessYear) {
+		return fmt.Errorf("businessYear must contain only digits")
+	}
+	if invoiceID <= 0 {
+		return fmt.Errorf("invoiceId must be positive")
+	}
+
+	databaseName := fmt.Sprintf("BIRO%s5", businessYear)
+	result, err := repository.database.ExecContext(ctx, fmt.Sprintf(`
+		UPDATE [%s].[dbo].[Racuni]
+		SET Klavzula = @closingText
+		WHERE RecNo = @invoiceID`, databaseName),
+		sql.Named("closingText", closingText), sql.Named("invoiceID", invoiceID))
+	if err != nil {
+		return fmt.Errorf("update invoice closing text: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check updated invoice closing text: %w", err)
+	}
+	if affected != 1 {
+		return fmt.Errorf("update invoice closing text for RecNo %d affected %d rows", invoiceID, affected)
+	}
+	return nil
+}
+
 func invoiceArguments(input model.InvoiceInput, id int) []any {
 	amount := 0.0
 	for _, item := range input.Items {
@@ -446,10 +491,10 @@ func invoiceArguments(input model.InvoiceInput, id int) []any {
 	return []any{
 		sql.Named("id", id), sql.Named("invoiceNumber", input.InvoiceNumber),
 		sql.Named("issueDate", nullableInputTime(input.IssueDate)), sql.Named("serviceDate", nullableInputTime(input.ServiceDate)),
-		sql.Named("dueDate", nullableInputTime(input.DueDate)), sql.Named("paymentDate", nullableInputTime(input.PaymentDate)),
+		sql.Named("dueDate", nullableInputTime(input.DueDate)),
 		sql.Named("customerCode", input.CustomerCode),
 		sql.Named("customerName", input.CustomerName), sql.Named("customerAddress", input.CustomerAddress),
-		sql.Named("customerCity", input.CustomerCity), sql.Named("paidAmount", input.PaidAmount),
+		sql.Named("customerCity", input.CustomerCity),
 		sql.Named("purchaseOrderNumber", input.PurchaseOrderNumber),
 		sql.Named("deliveryNoteNumber", input.DeliveryNoteNumber),
 		sql.Named("introductoryText", input.IntroductoryText), sql.Named("closingText", input.ClosingText),
@@ -516,14 +561,8 @@ func (repository *InvoiceRepository) GetByNumber(
 			r.KontaktPartnerja,
 			r.Valuta,
 			r.Znesek,
-			COALESCE((
-				SELECT SUM(ds.Znesek)
-				FROM [%s].[dbo].[DobropisSpecifikacija] ds
-				INNER JOIN [%s].[dbo].[Dobropis] d ON d.Stevilka = ds.Stevilka
-				WHERE ISNULL(ds.Deleted, 0) = 0
-				  AND ISNULL(d.Storno, 0) = 0
-				  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(r.Stevilka)))
-			), 0),
+			credits.CreditedAmount,
+			credits.CreditNoteCount,
 			r.PlacanoSIT,
 			r.Narocilnica,
 			r.StevilkaDobavnice,
@@ -537,9 +576,18 @@ func (repository *InvoiceRepository) GetByNumber(
 		FROM [%s].[dbo].[Racuni] r
 		LEFT JOIN [%s].[dbo].[Partner] p ON p.Sifra = r.SifraPartnerja
 		LEFT JOIN [%s].[dbo].[Drzave] d ON d.OznakaDrzave = p.Drzava AND ISNULL(d.Deleted, 0) = 0
+		OUTER APPLY (
+			SELECT COALESCE(SUM(ds.Znesek), 0) AS CreditedAmount,
+				COUNT(DISTINCT d.RecNo) AS CreditNoteCount
+			FROM [%s].[dbo].[DobropisSpecifikacija] ds
+			INNER JOIN [%s].[dbo].[Dobropis] d ON d.Stevilka = ds.Stevilka
+			WHERE ISNULL(ds.Deleted, 0) = 0
+			  AND ISNULL(d.Storno, 0) = 0
+			  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(r.Stevilka)))
+		) credits
 		LEFT JOIN [Bureaucracy].[dbo].[invoice_details] details
 			ON details.business_year_id = @businessYearID AND details.invoice_id = r.RecNo
-		WHERE r.Stevilka = @invoiceNumber`, invoiceDatabaseName, invoiceDatabaseName, invoiceDatabaseName, customerDatabaseName, customerDatabaseName),
+		WHERE r.Stevilka = @invoiceNumber`, invoiceDatabaseName, customerDatabaseName, customerDatabaseName, invoiceDatabaseName, invoiceDatabaseName),
 		sql.Named("invoiceNumber", invoiceNumber), sql.Named("businessYearID", businessYearID),
 	)
 
@@ -568,6 +616,7 @@ func (repository *InvoiceRepository) GetByNumber(
 		&invoice.Currency,
 		&invoice.Amount,
 		&invoice.CreditedAmount,
+		&invoice.CreditNoteCount,
 		&invoice.PaidAmount,
 		&invoice.PurchaseOrderNumber,
 		&invoice.DeliveryNoteNumber,
@@ -667,17 +716,72 @@ func (repository *InvoiceRepository) Search(
 	ctx context.Context,
 	businessYear string,
 	invoiceNumber *string,
+	invoiceNumberFrom *string,
+	invoiceNumberTo *string,
 	customerID *string,
 	customerName *string,
 	productCode *string,
 	productName *string,
 	issuedFrom *time.Time,
 	issuedTo *time.Time,
+	serviceFrom *time.Time,
+	serviceTo *time.Time,
 	paymentStatus *string,
 	sortBy *string,
 	sortDirection *string,
 	page int,
 	pageSize int,
+) (*InvoicePage, error) {
+	return repository.search(ctx, businessYear, invoiceNumber, invoiceNumberFrom, invoiceNumberTo,
+		customerID, customerName, productCode, productName, issuedFrom, issuedTo, serviceFrom, serviceTo, paymentStatus,
+		sortBy, sortDirection, page, pageSize, false)
+}
+
+func (repository *InvoiceRepository) SearchByCustomer(
+	ctx context.Context,
+	businessYear string,
+	invoiceNumber *string,
+	invoiceNumberFrom *string,
+	invoiceNumberTo *string,
+	customerID *string,
+	customerName *string,
+	productCode *string,
+	productName *string,
+	issuedFrom *time.Time,
+	issuedTo *time.Time,
+	serviceFrom *time.Time,
+	serviceTo *time.Time,
+	paymentStatus *string,
+	sortBy *string,
+	sortDirection *string,
+	page int,
+	pageSize int,
+) (*InvoicePage, error) {
+	return repository.search(ctx, businessYear, invoiceNumber, invoiceNumberFrom, invoiceNumberTo,
+		customerID, customerName, productCode, productName, issuedFrom, issuedTo, serviceFrom, serviceTo, paymentStatus,
+		sortBy, sortDirection, page, pageSize, true)
+}
+
+func (repository *InvoiceRepository) search(
+	ctx context.Context,
+	businessYear string,
+	invoiceNumber *string,
+	invoiceNumberFrom *string,
+	invoiceNumberTo *string,
+	customerID *string,
+	customerName *string,
+	productCode *string,
+	productName *string,
+	issuedFrom *time.Time,
+	issuedTo *time.Time,
+	serviceFrom *time.Time,
+	serviceTo *time.Time,
+	paymentStatus *string,
+	sortBy *string,
+	sortDirection *string,
+	page int,
+	pageSize int,
+	groupByCustomer bool,
 ) (*InvoicePage, error) {
 	if !businessYearPattern.MatchString(businessYear) {
 		return nil, fmt.Errorf("businessYear must contain only digits")
@@ -691,6 +795,9 @@ func (repository *InvoiceRepository) Search(
 	if issuedFrom != nil && issuedTo != nil && issuedFrom.After(*issuedTo) {
 		return nil, fmt.Errorf("issuedFrom must not be after issuedTo")
 	}
+	if serviceFrom != nil && serviceTo != nil && serviceFrom.After(*serviceTo) {
+		return nil, fmt.Errorf("serviceFrom must not be after serviceTo")
+	}
 	status, err := invoicePaymentStatus(paymentStatus)
 	if err != nil {
 		return nil, err
@@ -701,28 +808,49 @@ func (repository *InvoiceRepository) Search(
 	}
 
 	invoiceNumberPattern := lib.OptionalLikePattern(invoiceNumber)
+	invoiceNumberFromValue, err := normalizeDocumentNumberBound(invoiceNumberFrom, "invoiceNumberFrom")
+	if err != nil {
+		return nil, err
+	}
+	invoiceNumberToValue, err := normalizeDocumentNumberBound(invoiceNumberTo, "invoiceNumberTo")
+	if err != nil {
+		return nil, err
+	}
+	if invoiceNumberFromValue != "" && invoiceNumberToValue != "" && invoiceNumberFromValue > invoiceNumberToValue {
+		return nil, fmt.Errorf("invoiceNumberFrom must not be after invoiceNumberTo")
+	}
 	customerIDPattern := lib.OptionalLikePattern(customerID)
 	customerNamePattern := lib.WordsLikePattern(customerName)
 	productCodePattern := lib.OptionalLikePattern(productCode)
 	productNamePattern := lib.WordsLikePattern(productName)
 	queryArguments := []any{
 		sql.Named("invoiceNumber", invoiceNumberPattern),
+		sql.Named("invoiceNumberFrom", invoiceNumberFromValue),
+		sql.Named("invoiceNumberTo", invoiceNumberToValue),
 		sql.Named("customerID", customerIDPattern),
 		sql.Named("customerName", customerNamePattern),
 		sql.Named("productCode", productCodePattern),
 		sql.Named("productName", productNamePattern),
 		sql.Named("issuedFrom", nullableTime(issuedFrom)),
 		sql.Named("issuedTo", nullableTime(issuedTo)),
+		sql.Named("serviceFrom", nullableTime(serviceFrom)),
+		sql.Named("serviceTo", nullableTime(serviceTo)),
 		sql.Named("paymentStatus", status),
 	}
 	databaseName := fmt.Sprintf("BIRO%s5", businessYear)
 	productDatabaseName := fmt.Sprintf("BIRO%s3", businessYear)
 
+	countExpression := "COUNT(*)"
+	if groupByCustomer {
+		countExpression = `COUNT(DISTINCT CONCAT(COALESCE(SifraPartnerja, ''), CHAR(31), COALESCE(ImePartnerja, '')))`
+	}
 	var totalCount int
 	err = repository.database.QueryRowContext(ctx, fmt.Sprintf(`
-		SELECT COUNT(*)
+		SELECT %s
 		FROM [%s].[dbo].[Racuni]
 		WHERE (@invoiceNumber = '' OR Stevilka LIKE @invoiceNumber ESCAPE '\')
+		  AND (@invoiceNumberFrom = '' OR Stevilka >= @invoiceNumberFrom)
+		  AND (@invoiceNumberTo = '' OR Stevilka <= @invoiceNumberTo)
 		  AND (@customerID = '' OR SifraPartnerja LIKE @customerID ESCAPE '\')
 		  AND (@customerName = '' OR ImePartnerja LIKE @customerName ESCAPE '\')
 		  AND ((@productCode = '' AND @productName = '') OR EXISTS (
@@ -736,10 +864,12 @@ func (repository *InvoiceRepository) Search(
 		  ))
 		  AND (@issuedFrom IS NULL OR DatumIzstavitve >= @issuedFrom)
 		  AND (@issuedTo IS NULL OR DatumIzstavitve < DATEADD(day, 1, @issuedTo))
+		  AND (@serviceFrom IS NULL OR DatumDUR >= @serviceFrom)
+		  AND (@serviceTo IS NULL OR DatumDUR < DATEADD(day, 1, @serviceTo))
 		  AND (@paymentStatus = 'all'
 		    OR (@paymentStatus = 'overdue' AND DatumPlacila IS NULL AND COALESCE(DatumZapadlosti, DatumIzstavitve) < CAST(GETDATE() AS date))
 		    OR (@paymentStatus = 'paid' AND DatumPlacila IS NOT NULL)
-		    OR (@paymentStatus = 'unpaid' AND DatumPlacila IS NULL))`, databaseName, databaseName, productDatabaseName),
+		    OR (@paymentStatus = 'unpaid' AND DatumPlacila IS NULL))`, countExpression, databaseName, databaseName, productDatabaseName),
 		queryArguments...,
 	).Scan(&totalCount)
 	if err != nil {
@@ -750,6 +880,40 @@ func (repository *InvoiceRepository) Search(
 		sql.Named("offset", (page-1)*pageSize),
 		sql.Named("pageSize", pageSize),
 	)
+	pageJoin := ""
+	pagination := fmt.Sprintf("ORDER BY %s\n\t\tOFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY", orderBy)
+	if groupByCustomer {
+		pageJoin = fmt.Sprintf(`JOIN (
+			SELECT SifraPartnerja AS CustomerCode, ImePartnerja AS CustomerName
+			FROM [%s].[dbo].[Racuni] customerRows
+			WHERE (@invoiceNumber = '' OR Stevilka LIKE @invoiceNumber ESCAPE '\')
+			  AND (@invoiceNumberFrom = '' OR Stevilka >= @invoiceNumberFrom)
+			  AND (@invoiceNumberTo = '' OR Stevilka <= @invoiceNumberTo)
+			  AND (@customerID = '' OR SifraPartnerja LIKE @customerID ESCAPE '\')
+			  AND (@customerName = '' OR ImePartnerja LIKE @customerName ESCAPE '\')
+			  AND ((@productCode = '' AND @productName = '') OR EXISTS (
+			      SELECT 1 FROM [%s].[dbo].[RacuniSpecifikacija] rs
+			      LEFT JOIN [%s].[dbo].[Artikel] a ON a.Artikel = rs.Artikel
+			      WHERE rs.Stevilka = customerRows.Stevilka AND ISNULL(rs.Deleted, 0) = 0
+			        AND (@productCode = '' OR rs.Artikel LIKE @productCode ESCAPE '\')
+			        AND (@productName = '' OR a.Opis LIKE @productName ESCAPE '\')
+			  ))
+			  AND (@issuedFrom IS NULL OR DatumIzstavitve >= @issuedFrom)
+			  AND (@issuedTo IS NULL OR DatumIzstavitve < DATEADD(day, 1, @issuedTo))
+			  AND (@serviceFrom IS NULL OR DatumDUR >= @serviceFrom)
+			  AND (@serviceTo IS NULL OR DatumDUR < DATEADD(day, 1, @serviceTo))
+			  AND (@paymentStatus = 'all'
+			    OR (@paymentStatus = 'overdue' AND DatumPlacila IS NULL AND COALESCE(DatumZapadlosti, DatumIzstavitve) < CAST(GETDATE() AS date))
+			    OR (@paymentStatus = 'paid' AND DatumPlacila IS NOT NULL)
+			    OR (@paymentStatus = 'unpaid' AND DatumPlacila IS NULL))
+			GROUP BY SifraPartnerja, ImePartnerja
+			ORDER BY ImePartnerja ASC, SifraPartnerja ASC
+			OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
+		) pagedCustomers
+		  ON COALESCE(pagedCustomers.CustomerCode, '') = COALESCE(Racuni.SifraPartnerja, '')
+		 AND COALESCE(pagedCustomers.CustomerName, '') = COALESCE(Racuni.ImePartnerja, '')`, databaseName, databaseName, productDatabaseName)
+		pagination = "ORDER BY ImePartnerja ASC, SifraPartnerja ASC, RecNo ASC"
+	}
 	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
 		SELECT
 			RecNo,
@@ -765,19 +929,25 @@ func (repository *InvoiceRepository) Search(
 			KontaktPartnerja,
 			Valuta,
 			Znesek,
-			COALESCE((
-				SELECT SUM(ds.Znesek)
-				FROM [%s].[dbo].[DobropisSpecifikacija] ds
-				INNER JOIN [%s].[dbo].[Dobropis] d ON d.Stevilka = ds.Stevilka
-				WHERE ISNULL(ds.Deleted, 0) = 0
-				  AND ISNULL(d.Storno, 0) = 0
-				  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(Racuni.Stevilka)))
-			), 0),
+			credits.CreditedAmount,
+			credits.CreditNoteCount,
 			PlacanoSIT,
 			Sklic,
 			Storno
 		FROM [%s].[dbo].[Racuni]
+		%s
+		OUTER APPLY (
+			SELECT COALESCE(SUM(ds.Znesek), 0) AS CreditedAmount,
+				COUNT(DISTINCT d.RecNo) AS CreditNoteCount
+			FROM [%s].[dbo].[DobropisSpecifikacija] ds
+			INNER JOIN [%s].[dbo].[Dobropis] d ON d.Stevilka = ds.Stevilka
+			WHERE ISNULL(ds.Deleted, 0) = 0
+			  AND ISNULL(d.Storno, 0) = 0
+			  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(Racuni.Stevilka)))
+		) credits
 		WHERE (@invoiceNumber = '' OR Stevilka LIKE @invoiceNumber ESCAPE '\')
+		  AND (@invoiceNumberFrom = '' OR Stevilka >= @invoiceNumberFrom)
+		  AND (@invoiceNumberTo = '' OR Stevilka <= @invoiceNumberTo)
 		  AND (@customerID = '' OR SifraPartnerja LIKE @customerID ESCAPE '\')
 		  AND (@customerName = '' OR ImePartnerja LIKE @customerName ESCAPE '\')
 		  AND ((@productCode = '' AND @productName = '') OR EXISTS (
@@ -791,12 +961,13 @@ func (repository *InvoiceRepository) Search(
 		  ))
 		  AND (@issuedFrom IS NULL OR DatumIzstavitve >= @issuedFrom)
 		  AND (@issuedTo IS NULL OR DatumIzstavitve < DATEADD(day, 1, @issuedTo))
+		  AND (@serviceFrom IS NULL OR DatumDUR >= @serviceFrom)
+		  AND (@serviceTo IS NULL OR DatumDUR < DATEADD(day, 1, @serviceTo))
 		  AND (@paymentStatus = 'all'
 		    OR (@paymentStatus = 'overdue' AND DatumPlacila IS NULL AND COALESCE(DatumZapadlosti, DatumIzstavitve) < CAST(GETDATE() AS date))
 		    OR (@paymentStatus = 'paid' AND DatumPlacila IS NOT NULL)
 		    OR (@paymentStatus = 'unpaid' AND DatumPlacila IS NULL))
-		ORDER BY %s
-		OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`, databaseName, databaseName, databaseName, databaseName, productDatabaseName, orderBy),
+		%s`, databaseName, pageJoin, databaseName, databaseName, databaseName, productDatabaseName, pagination),
 		queryArguments...,
 	)
 	if err != nil {
@@ -823,6 +994,7 @@ func (repository *InvoiceRepository) Search(
 			&invoice.Currency,
 			&invoice.Amount,
 			&invoice.CreditedAmount,
+			&invoice.CreditNoteCount,
 			&invoice.PaidAmount,
 			&invoice.PaymentReference,
 			&cancelled,

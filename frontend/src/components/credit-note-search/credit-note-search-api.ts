@@ -12,7 +12,7 @@ import type { CreditNoteSearchCriteria } from './types'
 const query = `query SearchCreditNotes(
     $businessYear: String!, $creditNoteNumber: String, $customerId: String,
     $customerName: String, $productCode: String, $productName: String,
-    $originalInvoiceNumber: String, $issuedFrom: Time, $issuedTo: Time,
+    $similarOriginalInvoiceNumber: String, $issuedFrom: Time, $issuedTo: Time,
     $sortBy: String, $sortDirection: String, $page: Int, $pageSize: Int
 ) {
     searchCreditNotes(
@@ -22,7 +22,7 @@ const query = `query SearchCreditNotes(
         customerName: $customerName,
         productCode: $productCode,
         productName: $productName,
-        originalInvoiceNumber: $originalInvoiceNumber,
+        similarOriginalInvoiceNumber: $similarOriginalInvoiceNumber,
         issuedFrom: $issuedFrom,
         issuedTo: $issuedTo,
         sortBy: $sortBy,
@@ -53,7 +53,7 @@ export async function fetchCreditNoteSearch(
         customerName: optional(search.customerName),
         productCode: optional(search.productCode),
         productName: optional(search.productName),
-        originalInvoiceNumber: optional(search.originalInvoiceNumber),
+        similarOriginalInvoiceNumber: optional(search.originalInvoiceNumber),
         issuedFrom: optional(search.from),
         issuedTo: optional(search.to),
         sortBy: optional(search.sortBy),

@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { fetchBusinessYear } from '@/lib/business-year-api'
 import { dateFromSearchValue } from '@/lib/dates'
 import { currencyCents, sumCurrencyCents } from '@/lib/numbers'
@@ -12,7 +13,7 @@ import {
     fetchNextPriceQuoteNumber, fetchPriceQuote,
 } from '@/pages/price-quote-search/price-quote-search-api'
 import type { PriceQuote } from '@/pages/price-quote-search/types'
-import type { PriceQuoteDraft } from './usePriceQuoteDraft'
+import { emptyPriceQuoteDraft, type PriceQuoteConversionDraft, type PriceQuoteDraft } from './usePriceQuoteDraft'
 
 export type PriceQuoteRequestErrors = Partial<Record<
     | 'nextPriceQuoteNumber' | 'priceQuoteTextTemplate' | 'businessYear'
@@ -37,20 +38,23 @@ function draftFromPriceQuote(priceQuote: PriceQuote): PriceQuoteDraft {
         customerCountry: priceQuote.customerCountry ?? '',
         issueDate: dateFromValue(priceQuote.issueDate), dueDate: dateFromValue(priceQuote.dueDate),
         introductoryText: priceQuote.introductoryText ?? '',
+        purchaseOrderNumber: priceQuote.purchaseOrderNumber ?? '',
         closingText: priceQuote.closingText ?? '', items: priceQuote.items ?? [],
     }
 }
 
 type Options = {
     routeQuoteNumber?: string
-    replaceDraft: (draft: PriceQuoteDraft) => void
+    invoiceConversion?: PriceQuoteConversionDraft
+    replaceDraft: Dispatch<SetStateAction<PriceQuoteDraft>>
     markClean: (draft: PriceQuoteDraft) => void
+    markUnsaved: () => void
     clearCleanDraft: () => void
     disallowNavigation: () => void
 }
 
 export function usePriceQuoteLoader({
-    routeQuoteNumber, replaceDraft, markClean, clearCleanDraft, disallowNavigation,
+    routeQuoteNumber, invoiceConversion, replaceDraft, markClean, markUnsaved, clearCleanDraft, disallowNavigation,
 }: Options) {
     const preserveDuplicateRef = useRef(false)
     const pendingRevertRef = useRef(false)
@@ -60,6 +64,7 @@ export function usePriceQuoteLoader({
     const [requestErrors, setRequestErrors] = useState<PriceQuoteRequestErrors>({})
     const replaceLoadedDraft = useEffectEvent(replaceDraft)
     const markLoadedDraftClean = useEffectEvent(markClean)
+    const markLoadedDraftUnsaved = useEffectEvent(markUnsaved)
     const clearLoadedDraft = useEffectEvent(clearCleanDraft)
     const finishNavigation = useEffectEvent(disallowNavigation)
     const requestKey = `${routeQuoteNumber ?? ''}:${reloadVersion}`
@@ -130,18 +135,17 @@ export function usePriceQuoteLoader({
         }
         finishNavigation()
         const initialDraft: PriceQuoteDraft = {
-            quoteNumber: '', customerId: '', customerName: '', customerAddress: '',
-            customerPostalCode: '', customerCity: '', customerCountry: '', issueDate: new Date(),
-            dueDate: undefined, introductoryText: '', closingText: '', items: [],
+            ...emptyPriceQuoteDraft(), ...invoiceConversion, issueDate: new Date(),
         }
         setPriceQuoteId(null)
         replaceLoadedDraft(initialDraft)
-        clearLoadedDraft()
+        if (invoiceConversion) markLoadedDraftUnsaved()
+        else clearLoadedDraft()
         setRequestErrors((current) => ({
             ...current, nextPriceQuoteNumber: undefined, priceQuoteTextTemplate: undefined,
         }))
         const controller = new AbortController()
-        const templatePromise = fetchTextTemplate(
+        const templatePromise = invoiceConversion ? Promise.resolve(null) : fetchTextTemplate(
             TextTemplateDocumentType.PriceQuote,
             controller.signal,
         )
@@ -154,12 +158,17 @@ export function usePriceQuoteLoader({
             })
         void Promise.all([fetchNextPriceQuoteNumber(controller.signal), templatePromise])
             .then(([quoteNumber, template]) => {
+                if (controller.signal.aborted) return
+                setRequestErrors((current) => ({ ...current, nextPriceQuoteNumber: undefined }))
+                if (invoiceConversion) {
+                    replaceLoadedDraft((current) => current.quoteNumber ? current : { ...current, quoteNumber })
+                    return
+                }
                 const nextDraft = {
                     ...initialDraft, quoteNumber,
-                    introductoryText: template.introductoryText ?? '',
-                    closingText: template.closingText ?? '',
+                    introductoryText: template?.introductoryText ?? '',
+                    closingText: template?.closingText ?? '',
                 }
-                setRequestErrors((current) => ({ ...current, nextPriceQuoteNumber: undefined }))
                 replaceLoadedDraft(nextDraft)
                 markLoadedDraftClean(nextDraft)
             }).catch((requestError: unknown) => {
@@ -169,7 +178,7 @@ export function usePriceQuoteLoader({
                 }))
             })
         return () => controller.abort()
-    }, [routeQuoteNumber])
+    }, [routeQuoteNumber, invoiceConversion])
 
     useEffect(() => {
         const controller = new AbortController()

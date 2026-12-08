@@ -128,6 +128,9 @@ func (repository *DeliveryNoteRepository) Save(
 	if _, err = tx.ExecContext(ctx, "SET XACT_ABORT ON"); err != nil {
 		return nil, fmt.Errorf("enable delivery note transaction abort: %w", err)
 	}
+	if err := validateDocumentCustomerVATNumber(ctx, tx, databaseName, input.CustomerCode); err != nil {
+		return nil, err
+	}
 	oldNumber := input.DeliveryNoteNumber
 	noteID := 0
 	args := deliveryNoteArguments(input, noteID)
@@ -256,6 +259,8 @@ func (repository *DeliveryNoteRepository) Search(
 	ctx context.Context,
 	businessYear string,
 	number *string,
+	numberFrom *string,
+	numberTo *string,
 	customerID *string,
 	customerName *string,
 	productCode *string,
@@ -276,12 +281,25 @@ func (repository *DeliveryNoteRepository) Search(
 	if issuedFrom != nil && issuedTo != nil && issuedFrom.After(*issuedTo) {
 		return nil, fmt.Errorf("issuedFrom must not be after issuedTo")
 	}
+	numberFromValue, err := normalizeDocumentNumberBound(numberFrom, "deliveryNoteNumberFrom")
+	if err != nil {
+		return nil, err
+	}
+	numberToValue, err := normalizeDocumentNumberBound(numberTo, "deliveryNoteNumberTo")
+	if err != nil {
+		return nil, err
+	}
+	if numberFromValue != "" && numberToValue != "" && numberFromValue > numberToValue {
+		return nil, fmt.Errorf("deliveryNoteNumberFrom must not be after deliveryNoteNumberTo")
+	}
 	orderBy, err := deliveryNoteOrderBy(sortBy, sortDirection)
 	if err != nil {
 		return nil, err
 	}
 	args := []any{
 		sql.Named("number", lib.OptionalLikePattern(number)),
+		sql.Named("numberFrom", numberFromValue),
+		sql.Named("numberTo", numberToValue),
 		sql.Named("customerID", lib.OptionalLikePattern(customerID)),
 		sql.Named("customerName", lib.OptionalLikePattern(customerName)),
 		sql.Named("productCode", lib.OptionalLikePattern(productCode)),
@@ -292,6 +310,8 @@ func (repository *DeliveryNoteRepository) Search(
 	documentDatabase := fmt.Sprintf("BIRO%s5", businessYear)
 	masterDatabase := fmt.Sprintf("BIRO%s3", businessYear)
 	where := fmt.Sprintf(`WHERE (@number='' OR d.Stevilka LIKE @number ESCAPE '\')
+		AND (@numberFrom='' OR TRY_CONVERT(int, NULLIF(d.Stevilka,''))>=CONVERT(int, NULLIF(@numberFrom,'')))
+		AND (@numberTo='' OR TRY_CONVERT(int, NULLIF(d.Stevilka,''))<=CONVERT(int, NULLIF(@numberTo,'')))
 		AND (@customerID='' OR d.SifraPartnerja LIKE @customerID ESCAPE '\')
 		AND (@customerName='' OR d.ImePartnerja LIKE @customerName ESCAPE '\')
 		AND ((@productCode='' AND @productName='') OR EXISTS (

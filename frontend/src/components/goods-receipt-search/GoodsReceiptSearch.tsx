@@ -38,6 +38,7 @@ export default function GoodsReceiptSearch({
                 <GoodsReceiptSearchForm
                     key={state.searchKey}
                     search={state.search}
+                    isLoading={result.isLoading}
                     onSubmit={state.updateSearch}
                     onReset={state.clearSearch}
                 />

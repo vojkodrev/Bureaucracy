@@ -1,12 +1,20 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
 import WarningAlert from '@/components/WarningAlert'
+import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
+import {
+    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+    AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
+import GoodsReceiptConversionDialog from '../goods-receipt/GoodsReceiptConversionDialog'
 import CustomerInputFields from '../invoice/CustomerInputFields'
 import Products from '../invoice/Products'
+import SaveBeforeConversionAlert from '../invoice/SaveBeforeConversionAlert'
 import DeliveryNoteAlert from './DeliveryNoteAlert'
 import DeliveryNoteGeneralInformation from './DeliveryNoteGeneralInformation'
 import DeliveryNoteMenu from './DeliveryNoteMenu'
@@ -18,6 +26,7 @@ import { useDeliveryNoteInvoiceConversion } from './hooks/useDeliveryNoteInvoice
 import { useDeliveryNoteKeyboardShortcuts } from './hooks/useDeliveryNoteKeyboardShortcuts'
 import { useDeliveryNoteLoader } from './hooks/useDeliveryNoteLoader'
 import { useDeliveryNoteNumberNavigation } from './hooks/useDeliveryNoteNumberNavigation'
+import { useDeliveryNoteNumberRefresh } from './hooks/useDeliveryNoteNumberRefresh'
 import { useDeliveryNotePrint } from './hooks/useDeliveryNotePrint'
 import { useDeliveryNoteRevert } from './hooks/useDeliveryNoteRevert'
 import { useDeliveryNoteSave } from './hooks/useDeliveryNoteSave'
@@ -26,6 +35,7 @@ import { useUnsavedDeliveryNoteGuard } from './hooks/useUnsavedDeliveryNoteGuard
 export default function DeliveryNotePage() {
     const { deliveryNoteNumber: routeNumber } = useParams()
     const navigate = useNavigate()
+    const [goodsReceiptDialogOpen, setGoodsReceiptDialogOpen] = useState(false)
     const draftState = useDeliveryNoteDraft()
     const { draft, setDraft, setField } = draftState
     const guard = useUnsavedDeliveryNoteGuard(
@@ -73,6 +83,10 @@ export default function DeliveryNotePage() {
         preserveDuplicateDraft: loader.preserveDuplicateDraft,
         allowNavigation: guard.allowNavigation,
     })
+    const { requestConversion, confirmingUnsavedConversion, setConfirmingUnsavedConversion } = useDocumentConversionGuard(
+        !loader.isLoading && !loader.error && !save.isSaving && !duplicate.isDuplicating,
+        loader.deliveryNoteId != null && !draftState.hasUnsavedChanges,
+    )
     const print = useDeliveryNotePrint({
         deliveryNoteId: loader.deliveryNoteId,
         deliveryNoteNumber: draft.deliveryNoteNumber,
@@ -99,6 +113,13 @@ export default function DeliveryNotePage() {
         () => { void save.requestSave() },
         print.printDeliveryNote,
     )
+
+    const numberRefresh = useDeliveryNoteNumberRefresh({
+        deliveryNoteNumber: draft.deliveryNoteNumber,
+        disabled: loader.isLoading || save.isSaving || duplicate.isDuplicating,
+        setDraft,
+        setRequestErrors: loader.setRequestErrors,
+    })
 
     const errors = [
         [
@@ -199,8 +220,18 @@ export default function DeliveryNotePage() {
                     onPrint={print.printDeliveryNote}
                     onRevert={revert.requestRevert}
                     onDuplicate={() => { void duplicate.duplicate() }}
-                    onConvertToInvoice={invoiceConversion.convertToInvoice}
+                    onConvertToInvoice={() => requestConversion(invoiceConversion.convertToInvoice)}
+                    onConvertToGoodsReceipt={() => requestConversion(() => setGoodsReceiptDialogOpen(true))}
                 />
+                {goodsReceiptDialogOpen && (
+                    <GoodsReceiptConversionDialog
+                        source="Delivery note"
+                        conversionDate={draft.deliveryDate ?? draft.issueDate}
+                        items={draft.items}
+                        onClose={() => setGoodsReceiptDialogOpen(false)}
+                        allowNavigation={guard.allowNavigation}
+                    />
+                )}
                 <Button
                     type="button"
                     variant="outline"
@@ -271,6 +302,9 @@ export default function DeliveryNotePage() {
                 title="Save before printing?"
                 description="Save first so the PDF matches the current values."
             />
+            <SaveBeforeConversionAlert documentName="delivery note" open={confirmingUnsavedConversion}
+                onOpenChange={setConfirmingUnsavedConversion}
+                onSave={() => { void save.requestSave() }} canSave={save.canSave && !save.isSaving} />
 
             <div className="grid items-start gap-6 lg:grid-cols-2">
                 <CustomerInputFields
@@ -309,6 +343,9 @@ export default function DeliveryNotePage() {
                     onNumberChange={(value) => {
                         setField('deliveryNoteNumber', value)
                     }}
+                    onRefreshNumber={() => { void numberRefresh.refresh() }}
+                    canRefreshNumber={numberRefresh.canRefresh}
+                    isRefreshingNumber={numberRefresh.isRefreshing}
                     onIssueDateChange={(value) => {
                         setField('issueDate', value)
                     }}
@@ -320,6 +357,24 @@ export default function DeliveryNotePage() {
                     }}
                 />
             </div>
+            <AlertDialog open={invoiceConversion.existingNumber !== null}
+                onOpenChange={(open) => { if (!open) invoiceConversion.dismissConfirmation() }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Invoice already exists</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Invoice {invoiceConversion.existingNumber} already exists.
+                            Do you want to convert the delivery note anyway?
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={invoiceConversion.convertAnyway}>
+                            Convert anyway
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             <div className="mt-8 space-y-6">
                 <Field>
                     <FieldLabel htmlFor="delivery-note-introductory-text">
@@ -356,7 +411,6 @@ export default function DeliveryNotePage() {
                     storedTotal={loader.warnings.includes('delivery-note-total')
                         ? loader.storedTotal
                         : null}
-                    withoutAmounts={draft.withoutAmounts}
                 />
             </div>
         </div>

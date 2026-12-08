@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast } from '@/lib/toast'
+import { getSelectedBusinessYear } from '@/lib/business-year'
 import { dateFromSearchValue } from '@/lib/dates'
 import type { Invoice } from '@/lib/invoice-types'
 import { fetchBusinessYear } from '@/lib/business-year-api'
@@ -12,7 +13,7 @@ import {
 import { takeDeliveryNoteForInvoice } from '@/pages/delivery-note/delivery-note-invoice-conversion'
 import { takePriceQuoteForInvoice } from '@/pages/price-quote/price-quote-invoice-conversion'
 import {
-    fetchInvoice, fetchNextInvoiceNumber,
+    calculateInvoiceDueDate, fetchInvoice, fetchNextInvoiceNumber,
 } from '../invoice-api'
 import type { InvoiceTaxConfirmation } from '../invoice-api'
 import type { InvoiceDraft } from './useInvoiceDraft'
@@ -70,6 +71,7 @@ export function useInvoiceLoader({
     const pendingRevertRef = useRef(false)
     const [invoiceId, setInvoiceId] = useState<number | null>(null)
     const [creditedAmount, setCreditedAmount] = useState(0)
+    const [hasCreditNotes, setHasCreditNotes] = useState(false)
     const [taxConfirmation, setTaxConfirmation] = useState<InvoiceTaxConfirmation | null>(null)
     const [businessYear, setBusinessYear] = useState<number | null>(null)
     const [reloadVersion, setReloadVersion] = useState(0)
@@ -82,6 +84,7 @@ export function useInvoiceLoader({
     const [loadResult, setLoadResult] = useState({
         requestKey: '__initial__',
         error: null as string | null,
+        businessYear: null as string | null,
     })
     const [warningResult, setWarningResult] = useState({
         requestKey: '__initial__',
@@ -96,7 +99,8 @@ export function useInvoiceLoader({
     useEffect(() => {
         if (!routeInvoiceNumber) return
         const controller = new AbortController()
-        void fetchInvoice(routeInvoiceNumber, controller.signal).then((invoice) => {
+        const invoiceBusinessYear = getSelectedBusinessYear()
+        void fetchInvoice(routeInvoiceNumber, controller.signal, invoiceBusinessYear).then((invoice) => {
             const nextDraft = draftFromInvoice(invoice)
             const headerTotal = currencyCents(invoice.amount ?? 0)
             const lineTotal = sumCurrencyCents((invoice.items ?? []).map((item) => item.grossAmount))
@@ -107,11 +111,12 @@ export function useInvoiceLoader({
             })
             setInvoiceId(invoice.id ?? null)
             setCreditedAmount(invoice.creditedAmount ?? 0)
+            setHasCreditNotes((invoice.creditNoteCount ?? 0) > 0)
             setTaxConfirmation(invoice.zoi && invoice.eor ? { zoi: invoice.zoi, eor: invoice.eor } : null)
             replaceLoadedDraft(nextDraft)
             markLoadedDraftClean(nextDraft)
             finishNavigation()
-            setLoadResult({ requestKey, error: null })
+            setLoadResult({ requestKey, error: null, businessYear: invoiceBusinessYear })
             setWarningResult({
                 requestKey,
                 warnings: [
@@ -131,7 +136,9 @@ export function useInvoiceLoader({
         }).catch((requestError: unknown) => {
             if (wasAborted(requestError)) return
             pendingRevertRef.current = false
-            setLoadResult({ requestKey, error: requestErrorMessage(requestError, 'Loading invoice failed') })
+            setLoadResult({
+                requestKey, error: requestErrorMessage(requestError, 'Loading invoice failed'), businessYear: null,
+            })
             setWarningResult({ requestKey, warnings: [], storedTotal: null })
         })
         return () => controller.abort()
@@ -155,11 +162,12 @@ export function useInvoiceLoader({
         }
         setInvoiceId(null)
         setCreditedAmount(0)
+        setHasCreditNotes(false)
         setTaxConfirmation(null)
         replaceLoadedDraft(initialDraft)
         clearLoadedDraft()
         setRequestErrors((current) => ({
-            ...current, nextInvoiceNumber: undefined, invoiceTextTemplate: undefined,
+            ...current, nextInvoiceNumber: undefined, invoiceTextTemplate: undefined, customerPaymentTerm: undefined,
         }))
         const controller = new AbortController()
         const templatePromise = fetchTextTemplate(
@@ -173,7 +181,8 @@ export function useInvoiceLoader({
             return { introductoryText: null, closingText: null }
         })
         void Promise.all([fetchNextInvoiceNumber(controller.signal), templatePromise])
-            .then(([invoiceNumber, template]) => {
+            .then(async ([invoiceNumber, template]) => {
+                if (controller.signal.aborted) return
                 const nextDraft = {
                     ...initialDraft, invoiceNumber,
                     introductoryText: template.introductoryText ?? '',
@@ -181,19 +190,34 @@ export function useInvoiceLoader({
                 }
                 const deliveryNote = takeDeliveryNoteForInvoice()
                 const priceQuote = deliveryNote ? null : takePriceQuoteForInvoice()
+                const dueDate = deliveryNote
+                    ? await calculateInvoiceDueDate(deliveryNote.customerId, today, controller.signal)
+                        .catch((requestError: unknown) => {
+                            if (!controller.signal.aborted) setRequestErrors((current) => ({
+                                ...current,
+                                customerPaymentTerm: requestErrorMessage(requestError, 'Loading customer payment term failed'),
+                            }))
+                            return undefined
+                        })
+                    : undefined
+                if (controller.signal.aborted) return
                 const source = deliveryNote ?? priceQuote
                 const convertedDraft: InvoiceDraft = source ? {
                     ...nextDraft,
+                    invoiceNumber: deliveryNote?.invoiceNumber || nextDraft.invoiceNumber,
                     customerId: source.customerId,
                     customerName: source.customerName,
                     customerAddress: source.customerAddress,
                     customerPostalCode: source.customerPostalCode,
                     customerCity: source.customerCity,
                     customerCountry: source.customerCountry,
+                    serviceDate: dateFromInvoiceValue(deliveryNote?.deliveryDate),
+                    dueDate,
                     deliveryNoteNumber: deliveryNote?.deliveryNoteNumber ?? '',
                     introductoryText: [
                         nextDraft.introductoryText, source.introductoryText,
                     ].filter(Boolean).join('\n'),
+                    purchaseOrderNumber: priceQuote?.purchaseOrderNumber ?? '',
                     closingText: nextDraft.closingText || source.closingText,
                     invoiceItems: source.items.map((item, index) => ({
                         ...item, id: -index - 1,
@@ -238,8 +262,10 @@ export function useInvoiceLoader({
     }
 
     return {
-        invoiceId, setInvoiceId, creditedAmount, taxConfirmation, setTaxConfirmation,
+        invoiceId, setInvoiceId, creditedAmount, hasCreditNotes: invoiceId != null && hasCreditNotes,
+        taxConfirmation, setTaxConfirmation,
         businessYear, setBusinessYear, isLoading, error, warnings,
+        invoiceBusinessYear: loadResult.requestKey === requestKey ? loadResult.businessYear : null,
         storedTotal,
         requestErrors, setRequestErrors, reload,
         reloadAfterSave: () => setReloadVersion((version) => version + 1),

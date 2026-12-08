@@ -48,6 +48,7 @@ function ProductSearch({
                 <ProductSearchForm
                     key={searchKey}
                     search={search}
+                    isLoading={isLoading}
                     onSubmit={updateSearchAndClearSelection}
                     onReset={clearSearchAndSelection}
                 />

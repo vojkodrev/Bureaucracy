@@ -170,6 +170,7 @@ type Invoice {
   currency: String
   amount: Float
   creditedAmount: Float!
+  creditNoteCount: Int!
   netTotal: Float
   paidAmount: Float
   purchaseOrderNumber: String
@@ -291,6 +292,7 @@ type PriceQuote {
   amount: Float
   introductoryText: String
   closingText: String
+  purchaseOrderNumber: String
   items: [InvoiceItem!]!
 }
 
@@ -377,6 +379,7 @@ input PriceQuoteInput {
   customerCity: String
   introductoryText: String
   closingText: String
+  purchaseOrderNumber: String
   items: [PriceQuoteItemInput!]!
 }
 
@@ -422,12 +425,10 @@ input InvoiceInput {
   issueDate: Time
   serviceDate: Time
   dueDate: Time
-  paymentDate: Time
   customerCode: String
   customerName: String
   customerAddress: String
   customerCity: String
-  paidAmount: Float
   purchaseOrderNumber: String
   deliveryNoteNumber: String
   introductoryText: String
@@ -606,6 +607,7 @@ type Query {
 
   searchGoodsReceipts(
     businessYear: String!
+    receiptNumber: String
     inventoryItemCode: String
     inventoryItemName: String
     receivedFrom: Time
@@ -673,7 +675,7 @@ type Query {
     customerName: String
     productCode: String
     productName: String
-    originalInvoiceNumber: String
+    similarOriginalInvoiceNumber: String
     issuedFrom: Time
     issuedTo: Time
     sortBy: String
@@ -714,12 +716,16 @@ type Query {
   searchInvoices(
     businessYear: String!
     invoiceNumber: String
+    invoiceNumberFrom: String
+    invoiceNumberTo: String
     customerId: String
     customerName: String
     productCode: String
     productName: String
     issuedFrom: Time
     issuedTo: Time
+    serviceFrom: Time
+    serviceTo: Time
     paymentStatus: String
     sortBy: String
     sortDirection: String
@@ -730,12 +736,16 @@ type Query {
   searchInvoicesByCustomer(
     businessYear: String!
     invoiceNumber: String
+    invoiceNumberFrom: String
+    invoiceNumberTo: String
     customerId: String
     customerName: String
     productCode: String
     productName: String
     issuedFrom: Time
     issuedTo: Time
+    serviceFrom: Time
+    serviceTo: Time
     paymentStatus: String
     sortBy: String
     sortDirection: String
@@ -761,6 +771,8 @@ type Query {
   searchDeliveryNotes(
     businessYear: String!
     deliveryNoteNumber: String
+    deliveryNoteNumberFrom: String
+    deliveryNoteNumberTo: String
     customerId: String
     customerName: String
     productCode: String
@@ -826,6 +838,7 @@ type Mutation {
   saveCustomer(businessYear: String!, customer: CustomerInput!): Customer!
   updateCustomerEmail(businessYear: String!, customerId: String!, email: String!): Customer!
   saveInvoice(businessYear: String!, invoice: InvoiceInput!): Invoice!
+  saveInvoiceClosingText(businessYear: String!, invoiceId: Int!, closingText: String): Boolean!
   saveCreditNote(businessYear: String!, creditNote: CreditNoteInput!): CreditNote!
   savePriceQuote(businessYear: String!, priceQuote: PriceQuoteInput!): PriceQuote!
   saveDeliveryNote(businessYear: String!, deliveryNote: DeliveryNoteInput!): DeliveryNote!

@@ -1,5 +1,6 @@
 import { getSelectedBusinessYear } from '@/lib/business-year'
 import { apiFetch } from '@/lib/auth'
+import { dateAfterDays } from '@/lib/dates'
 import { postGraphql } from '@/lib/graphql'
 import type { InvoiceResponse, LatestInvoiceResponse } from '@/lib/invoice-types'
 import { nextPaddedNumber } from '@/lib/numbers'
@@ -9,7 +10,7 @@ const graphqlUrl = import.meta.env.VITE_GRAPHQL_URL
 const invoiceQuery = `
     query Invoice($businessYear: String!, $invoiceNumber: String!) {
         invoice(businessYear: $businessYear, invoiceNumber: $invoiceNumber) {
-            id invoiceNumber amount creditedAmount issueDate serviceDate dueDate paymentDate customerCode
+            id invoiceNumber amount creditedAmount creditNoteCount issueDate serviceDate dueDate paymentDate customerCode
             customerName customerAddress customerPostalCode customerCity customerCountry
             paidAmount purchaseOrderNumber deliveryNoteNumber introductoryText closingText zoi eor
             items {
@@ -50,19 +51,22 @@ export const saveInvoiceMutation = `
     }
 `
 
-export async function fetchInvoice(invoiceNumber: string, signal?: AbortSignal) {
+export async function fetchInvoice(invoiceNumber: string, signal?: AbortSignal, businessYear = getSelectedBusinessYear()) {
     const result = await postGraphql<InvoiceResponse>(invoiceQuery, {
-        businessYear: getSelectedBusinessYear(), invoiceNumber,
+        businessYear, invoiceNumber,
     }, signal)
     if (!result.data?.invoice) throw new Error(`Invoice ${invoiceNumber} was not found`)
     return result.data.invoice
 }
 
-export async function fetchInvoiceExists(invoiceNumber: string): Promise<boolean> {
+export async function fetchInvoiceExists(
+    invoiceNumber: string,
+    businessYear = getSelectedBusinessYear(),
+): Promise<boolean> {
     const result = await postGraphql<{
         data?: { invoice: { id: number } | null }
     }>(invoiceExistsQuery, {
-        businessYear: getSelectedBusinessYear(), invoiceNumber,
+        businessYear, invoiceNumber,
     })
     return result.data?.invoice != null
 }
@@ -79,13 +83,22 @@ export async function fetchNextInvoiceNumber(signal?: AbortSignal, businessYear 
     return nextPaddedNumber(await fetchLatestInvoiceNumber(signal, businessYear), 5)
 }
 
-export async function fetchCustomerPaymentTerm(customerId: string, businessYear: string) {
+export async function fetchCustomerPaymentTerm(customerId: string, businessYear: string, signal?: AbortSignal) {
     if (!customerId) return null
     const result = await postGraphql<{
         data?: { customer: { paymentTerm: number | null } | null }
         errors?: { message: string }[]
-    }>(customerPaymentTermQuery, { businessYear, customerId })
+    }>(customerPaymentTermQuery, { businessYear, customerId }, signal)
     return result.data?.customer?.paymentTerm ?? null
+}
+
+export async function calculateInvoiceDueDate(
+    customerId: string,
+    invoiceDate?: Date,
+    signal?: AbortSignal,
+) {
+    const paymentTerm = await fetchCustomerPaymentTerm(customerId, getSelectedBusinessYear(), signal)
+    return dateAfterDays(invoiceDate, paymentTerm)
 }
 
 export function invoicePdfUrl(invoiceNumber: string, businessYear: string): string {
@@ -160,4 +173,13 @@ export async function postSaveInvoice(variables: Record<string, unknown>) {
         data?: { saveInvoice: { id: number; invoiceNumber: string } }
         errors?: { message: string }[]
     }>(saveInvoiceMutation, variables)
+}
+
+export async function postSaveInvoiceClosingText(businessYear: string, invoiceId: number, closingText: string | null) {
+    const result = await postGraphql<{ data?: { saveInvoiceClosingText: boolean } }>(`
+        mutation SaveInvoiceClosingText($businessYear: String!, $invoiceId: Int!, $closingText: String) {
+            saveInvoiceClosingText(businessYear: $businessYear, invoiceId: $invoiceId, closingText: $closingText)
+        }
+    `, { businessYear, invoiceId, closingText })
+    if (!result.data?.saveInvoiceClosingText) throw new Error('Saving invoice closing text failed')
 }

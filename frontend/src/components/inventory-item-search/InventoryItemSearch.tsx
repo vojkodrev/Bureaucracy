@@ -49,6 +49,7 @@ export default function InventoryItemSearch({
                     key={searchKey}
                     search={search}
                     showResultsView={mode === ComponentMode.Page}
+                    isLoading={isLoading}
                     onSubmit={searchState.updateSearch}
                     onReset={searchState.clearSearch}
                 />

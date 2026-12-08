@@ -235,6 +235,7 @@ function CustomerSearch({ mode, onCustomerSelect }: CustomerSearchProps) {
 
     function submitSearch(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         event.stopPropagation()
         const formData = new FormData(event.currentTarget)
         const nextSearch: SearchForm = {
@@ -360,7 +361,7 @@ function CustomerSearch({ mode, onCustomerSelect }: CustomerSearchProps) {
                         </FieldGroup>
                     </CardContent>
                     <CardFooter className="gap-2">
-                        <Button type="submit">Search</Button>
+                        <Button type="submit" disabled={isLoading}>Search</Button>
                         <Button type="reset" variant="outline">Clear</Button>
                     </CardFooter>
                 </Card>

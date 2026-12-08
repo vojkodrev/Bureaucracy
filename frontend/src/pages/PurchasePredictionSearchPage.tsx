@@ -66,6 +66,7 @@ export default function PurchasePredictionSearchPage() {
                 search={search}
                 snapshots={snapshots}
                 selectedSnapshotId={search.snapshotId || page?.snapshotId || ''}
+                isLoading={isLoading}
                 onSubmit={searchState.updateSearch}
                 onReset={searchState.clearSearch}
             />

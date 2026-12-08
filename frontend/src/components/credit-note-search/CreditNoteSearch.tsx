@@ -24,6 +24,7 @@ export default function CreditNoteSearch({ mode, onCreditNoteSelect }: Props) {
             <CreditNoteSearchForm
                 key={searchKey}
                 search={search}
+                isLoading={isLoading}
                 onSubmit={searchState.updateSearch}
                 onReset={searchState.clearSearch}
             />

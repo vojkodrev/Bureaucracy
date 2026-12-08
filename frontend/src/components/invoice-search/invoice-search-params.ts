@@ -21,12 +21,16 @@ export function invoiceSearchFromParams(searchParams: URLSearchParams): InvoiceS
 
     return {
         invoiceNumber: searchParams.get('invoiceNumber') ?? '',
+        invoiceNumberFrom: searchParams.get('invoiceNumberFrom') ?? '',
+        invoiceNumberTo: searchParams.get('invoiceNumberTo') ?? '',
         customerId: searchParams.get('customerId') ?? '',
         customerName: searchParams.get('customerName') ?? '',
         productCode: searchParams.get('productCode') ?? '',
         productName: searchParams.get('productName') ?? '',
         from: searchParams.get('from') ?? '',
         to: searchParams.get('to') ?? '',
+        serviceFrom: searchParams.get('serviceFrom') ?? '',
+        serviceTo: searchParams.get('serviceTo') ?? '',
         paymentStatus: paymentStatuses.includes(paymentStatusValue as PaymentStatus)
             ? paymentStatusValue as PaymentStatus
             : 'all',
@@ -44,7 +48,8 @@ export function invoiceSearchToParams(search: InvoiceSearchCriteria): URLSearchP
     const searchParams = new URLSearchParams()
 
     for (const key of [
-        'invoiceNumber', 'customerId', 'customerName', 'productCode', 'productName', 'from', 'to',
+        'invoiceNumber', 'invoiceNumberFrom', 'invoiceNumberTo', 'customerId', 'customerName',
+        'productCode', 'productName', 'from', 'to', 'serviceFrom', 'serviceTo',
     ] as const) {
         if (search[key]) searchParams.set(key, search[key])
     }

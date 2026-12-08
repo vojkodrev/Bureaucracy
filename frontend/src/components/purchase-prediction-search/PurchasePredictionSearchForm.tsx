@@ -25,6 +25,7 @@ function snapshotLabel(name: string) {
 
 type Props = {
     search: PurchasePredictionSearchCriteria
+    isLoading: boolean
     onSubmit: (search: PurchasePredictionSearchCriteria) => void
     onReset: () => void
     snapshots: PurchasePredictionSnapshot[]
@@ -33,6 +34,7 @@ type Props = {
 
 export default function PurchasePredictionSearchForm({
     search,
+    isLoading,
     onSubmit,
     onReset,
     snapshots,
@@ -53,6 +55,7 @@ export default function PurchasePredictionSearchForm({
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         const data = new FormData(event.currentTarget)
         onSubmit({
             snapshotId,
@@ -170,7 +173,7 @@ export default function PurchasePredictionSearchForm({
                 </CardContent>
                 <CardFooter className="justify-end gap-2">
                     <Button type="reset" variant="outline">Clear</Button>
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" disabled={isLoading}>Search</Button>
                 </CardFooter>
             </Card>
         </form>

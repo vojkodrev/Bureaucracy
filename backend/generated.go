@@ -254,6 +254,7 @@ type ComplexityRoot struct {
 		Amount              func(childComplexity int) int
 		Cancelled           func(childComplexity int) int
 		ClosingText         func(childComplexity int) int
+		CreditNoteCount     func(childComplexity int) int
 		CreditedAmount      func(childComplexity int) int
 		Currency            func(childComplexity int) int
 		CustomerAddress     func(childComplexity int) int
@@ -329,34 +330,36 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
-		SaveBankStatement   func(childComplexity int, businessYear string, statement model.BankStatementInput) int
-		SaveCreditNote      func(childComplexity int, businessYear string, creditNote model.CreditNoteInput) int
-		SaveCustomer        func(childComplexity int, businessYear string, customer model.CustomerInput) int
-		SaveDeliveryNote    func(childComplexity int, businessYear string, deliveryNote model.DeliveryNoteInput) int
-		SaveGoodsReceipt    func(childComplexity int, businessYear string, goodsReceipt model.GoodsReceiptInput) int
-		SaveInventoryItem   func(childComplexity int, businessYear string, inventoryItem model.InventoryItemInput) int
-		SaveInvoice         func(childComplexity int, businessYear string, invoice model.InvoiceInput) int
-		SavePriceQuote      func(childComplexity int, businessYear string, priceQuote model.PriceQuoteInput) int
-		SaveProduct         func(childComplexity int, businessYear string, product model.ProductInput) int
-		UpdateCustomerEmail func(childComplexity int, businessYear string, customerID string, email string) int
+		SaveBankStatement      func(childComplexity int, businessYear string, statement model.BankStatementInput) int
+		SaveCreditNote         func(childComplexity int, businessYear string, creditNote model.CreditNoteInput) int
+		SaveCustomer           func(childComplexity int, businessYear string, customer model.CustomerInput) int
+		SaveDeliveryNote       func(childComplexity int, businessYear string, deliveryNote model.DeliveryNoteInput) int
+		SaveGoodsReceipt       func(childComplexity int, businessYear string, goodsReceipt model.GoodsReceiptInput) int
+		SaveInventoryItem      func(childComplexity int, businessYear string, inventoryItem model.InventoryItemInput) int
+		SaveInvoice            func(childComplexity int, businessYear string, invoice model.InvoiceInput) int
+		SaveInvoiceClosingText func(childComplexity int, businessYear string, invoiceID int, closingText *string) int
+		SavePriceQuote         func(childComplexity int, businessYear string, priceQuote model.PriceQuoteInput) int
+		SaveProduct            func(childComplexity int, businessYear string, product model.ProductInput) int
+		UpdateCustomerEmail    func(childComplexity int, businessYear string, customerID string, email string) int
 	}
 
 	PriceQuote struct {
-		Amount             func(childComplexity int) int
-		ClosingText        func(childComplexity int) int
-		Currency           func(childComplexity int) int
-		CustomerAddress    func(childComplexity int) int
-		CustomerCity       func(childComplexity int) int
-		CustomerCode       func(childComplexity int) int
-		CustomerCountry    func(childComplexity int) int
-		CustomerName       func(childComplexity int) int
-		CustomerPostalCode func(childComplexity int) int
-		DueDate            func(childComplexity int) int
-		ID                 func(childComplexity int) int
-		IntroductoryText   func(childComplexity int) int
-		IssueDate          func(childComplexity int) int
-		Items              func(childComplexity int) int
-		QuoteNumber        func(childComplexity int) int
+		Amount              func(childComplexity int) int
+		ClosingText         func(childComplexity int) int
+		Currency            func(childComplexity int) int
+		CustomerAddress     func(childComplexity int) int
+		CustomerCity        func(childComplexity int) int
+		CustomerCode        func(childComplexity int) int
+		CustomerCountry     func(childComplexity int) int
+		CustomerName        func(childComplexity int) int
+		CustomerPostalCode  func(childComplexity int) int
+		DueDate             func(childComplexity int) int
+		ID                  func(childComplexity int) int
+		IntroductoryText    func(childComplexity int) int
+		IssueDate           func(childComplexity int) int
+		Items               func(childComplexity int) int
+		PurchaseOrderNumber func(childComplexity int) int
+		QuoteNumber         func(childComplexity int) int
 	}
 
 	PriceQuotePage struct {
@@ -446,13 +449,13 @@ type ComplexityRoot struct {
 		ProductInvoiceCounts            func(childComplexity int, businessYear string, productCodes []string) int
 		PurchasePredictionSnapshots     func(childComplexity int) int
 		SearchBankStatements            func(childComplexity int, businessYear string, dateFrom *time.Time, dateTo *time.Time, statementNumber *int, documentNumber *string, reference *string, bankAccount *string, customerID *string, customerName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
-		SearchCreditNotes               func(childComplexity int, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, originalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
+		SearchCreditNotes               func(childComplexity int, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, similarOriginalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
 		SearchCustomers                 func(childComplexity int, businessYear string, customerID *string, customerName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
-		SearchDeliveryNotes             func(childComplexity int, businessYear string, deliveryNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
-		SearchGoodsReceipts             func(childComplexity int, businessYear string, inventoryItemCode *string, inventoryItemName *string, receivedFrom *time.Time, receivedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
+		SearchDeliveryNotes             func(childComplexity int, businessYear string, deliveryNoteNumber *string, deliveryNoteNumberFrom *string, deliveryNoteNumberTo *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
+		SearchGoodsReceipts             func(childComplexity int, businessYear string, receiptNumber *string, inventoryItemCode *string, inventoryItemName *string, receivedFrom *time.Time, receivedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
 		SearchInventoryItems            func(childComplexity int, businessYear string, inventoryItemCode *string, inventoryItemName *string, similarName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
-		SearchInvoices                  func(childComplexity int, businessYear string, invoiceNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
-		SearchInvoicesByCustomer        func(childComplexity int, businessYear string, invoiceNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
+		SearchInvoices                  func(childComplexity int, businessYear string, invoiceNumber *string, invoiceNumberFrom *string, invoiceNumberTo *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, serviceFrom *time.Time, serviceTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
+		SearchInvoicesByCustomer        func(childComplexity int, businessYear string, invoiceNumber *string, invoiceNumberFrom *string, invoiceNumberTo *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, serviceFrom *time.Time, serviceTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
 		SearchLowStockInventoryItems    func(childComplexity int, businessYear string, inventoryItemCode *string, inventoryItemName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
 		SearchPriceQuotes               func(childComplexity int, businessYear string, quoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
 		SearchProducts                  func(childComplexity int, businessYear string, productCode *string, productName *string, similarName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
@@ -489,6 +492,7 @@ type MutationResolver interface {
 	SaveCustomer(ctx context.Context, businessYear string, customer model.CustomerInput) (*Customer, error)
 	UpdateCustomerEmail(ctx context.Context, businessYear string, customerID string, email string) (*Customer, error)
 	SaveInvoice(ctx context.Context, businessYear string, invoice model.InvoiceInput) (*Invoice, error)
+	SaveInvoiceClosingText(ctx context.Context, businessYear string, invoiceID int, closingText *string) (bool, error)
 	SaveCreditNote(ctx context.Context, businessYear string, creditNote model.CreditNoteInput) (*CreditNote, error)
 	SavePriceQuote(ctx context.Context, businessYear string, priceQuote model.PriceQuoteInput) (*PriceQuote, error)
 	SaveDeliveryNote(ctx context.Context, businessYear string, deliveryNote model.DeliveryNoteInput) (*DeliveryNote, error)
@@ -504,7 +508,7 @@ type QueryResolver interface {
 	GoodsReceipt(ctx context.Context, businessYear string, receiptNumber string) (*GoodsReceipt, error)
 	GoodsReceiptStorages(ctx context.Context, businessYear string) ([]*Storage, error)
 	LatestInventoryItemPhotos(ctx context.Context, businessYear string, inventoryItemCode string) ([]*GoodsReceiptItemPhoto, error)
-	SearchGoodsReceipts(ctx context.Context, businessYear string, inventoryItemCode *string, inventoryItemName *string, receivedFrom *time.Time, receivedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*GoodsReceiptPage, error)
+	SearchGoodsReceipts(ctx context.Context, businessYear string, receiptNumber *string, inventoryItemCode *string, inventoryItemName *string, receivedFrom *time.Time, receivedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*GoodsReceiptPage, error)
 	SearchBankStatements(ctx context.Context, businessYear string, dateFrom *time.Time, dateTo *time.Time, statementNumber *int, documentNumber *string, reference *string, bankAccount *string, customerID *string, customerName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*BankStatementPage, error)
 	BankStatementInvoicePayments(ctx context.Context, businessYear string, invoiceNumbers []string) ([]*BankStatementInvoicePayment, error)
 	BankAccounts(ctx context.Context, businessYear string) ([]*BankAccount, error)
@@ -519,17 +523,17 @@ type QueryResolver interface {
 	Countries(ctx context.Context, businessYear string) ([]*Country, error)
 	Invoice(ctx context.Context, businessYear string, invoiceNumber string) (*Invoice, error)
 	CreditNote(ctx context.Context, businessYear string, creditNoteNumber string) (*CreditNote, error)
-	SearchCreditNotes(ctx context.Context, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, originalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*CreditNotePage, error)
+	SearchCreditNotes(ctx context.Context, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, similarOriginalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*CreditNotePage, error)
 	TextTemplate(ctx context.Context, businessYear string, documentType model.TextTemplateDocumentType) (*TextTemplate, error)
 	PriceQuote(ctx context.Context, businessYear string, quoteNumber string) (*PriceQuote, error)
 	DeliveryNote(ctx context.Context, businessYear string, deliveryNoteNumber string) (*DeliveryNote, error)
 	Product(ctx context.Context, businessYear string, productCode string) (*Product, error)
 	Customer(ctx context.Context, businessYear string, customerID string) (*Customer, error)
 	SearchCustomers(ctx context.Context, businessYear string, customerID *string, customerName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*CustomerPage, error)
-	SearchInvoices(ctx context.Context, businessYear string, invoiceNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InvoicePage, error)
-	SearchInvoicesByCustomer(ctx context.Context, businessYear string, invoiceNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InvoiceCustomerSummaryPage, error)
+	SearchInvoices(ctx context.Context, businessYear string, invoiceNumber *string, invoiceNumberFrom *string, invoiceNumberTo *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, serviceFrom *time.Time, serviceTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InvoicePage, error)
+	SearchInvoicesByCustomer(ctx context.Context, businessYear string, invoiceNumber *string, invoiceNumberFrom *string, invoiceNumberTo *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, serviceFrom *time.Time, serviceTo *time.Time, paymentStatus *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InvoiceCustomerSummaryPage, error)
 	SearchPriceQuotes(ctx context.Context, businessYear string, quoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*PriceQuotePage, error)
-	SearchDeliveryNotes(ctx context.Context, businessYear string, deliveryNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*DeliveryNotePage, error)
+	SearchDeliveryNotes(ctx context.Context, businessYear string, deliveryNoteNumber *string, deliveryNoteNumberFrom *string, deliveryNoteNumberTo *string, customerID *string, customerName *string, productCode *string, productName *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*DeliveryNotePage, error)
 	SearchProducts(ctx context.Context, businessYear string, productCode *string, productName *string, similarName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*ProductPage, error)
 	SearchInventoryItems(ctx context.Context, businessYear string, inventoryItemCode *string, inventoryItemName *string, similarName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InventoryItemPage, error)
 	SearchLowStockInventoryItems(ctx context.Context, businessYear string, inventoryItemCode *string, inventoryItemName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InventoryItemPage, error)
@@ -1467,6 +1471,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Invoice.ClosingText(childComplexity), true
+	case "Invoice.creditNoteCount":
+		if e.ComplexityRoot.Invoice.CreditNoteCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Invoice.CreditNoteCount(childComplexity), true
 	case "Invoice.creditedAmount":
 		if e.ComplexityRoot.Invoice.CreditedAmount == nil {
 			break
@@ -1892,6 +1902,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.SaveInvoice(childComplexity, args["businessYear"].(string), args["invoice"].(model.InvoiceInput)), true
+	case "Mutation.saveInvoiceClosingText":
+		if e.ComplexityRoot.Mutation.SaveInvoiceClosingText == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_saveInvoiceClosingText_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SaveInvoiceClosingText(childComplexity, args["businessYear"].(string), args["invoiceId"].(int), args["closingText"].(*string)), true
 	case "Mutation.savePriceQuote":
 		if e.ComplexityRoot.Mutation.SavePriceQuote == nil {
 			break
@@ -2010,6 +2031,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.PriceQuote.Items(childComplexity), true
+	case "PriceQuote.purchaseOrderNumber":
+		if e.ComplexityRoot.PriceQuote.PurchaseOrderNumber == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PriceQuote.PurchaseOrderNumber(childComplexity), true
 	case "PriceQuote.quoteNumber":
 		if e.ComplexityRoot.PriceQuote.QuoteNumber == nil {
 			break
@@ -2540,7 +2567,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.SearchCreditNotes(childComplexity, args["businessYear"].(string), args["creditNoteNumber"].(*string), args["customerId"].(*string), args["customerName"].(*string), args["productCode"].(*string), args["productName"].(*string), args["originalInvoiceNumber"].(*string), args["issuedFrom"].(*time.Time), args["issuedTo"].(*time.Time), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
+		return e.ComplexityRoot.Query.SearchCreditNotes(childComplexity, args["businessYear"].(string), args["creditNoteNumber"].(*string), args["customerId"].(*string), args["customerName"].(*string), args["productCode"].(*string), args["productName"].(*string), args["similarOriginalInvoiceNumber"].(*string), args["issuedFrom"].(*time.Time), args["issuedTo"].(*time.Time), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
 	case "Query.searchCustomers":
 		if e.ComplexityRoot.Query.SearchCustomers == nil {
 			break
@@ -2562,7 +2589,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.SearchDeliveryNotes(childComplexity, args["businessYear"].(string), args["deliveryNoteNumber"].(*string), args["customerId"].(*string), args["customerName"].(*string), args["productCode"].(*string), args["productName"].(*string), args["issuedFrom"].(*time.Time), args["issuedTo"].(*time.Time), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
+		return e.ComplexityRoot.Query.SearchDeliveryNotes(childComplexity, args["businessYear"].(string), args["deliveryNoteNumber"].(*string), args["deliveryNoteNumberFrom"].(*string), args["deliveryNoteNumberTo"].(*string), args["customerId"].(*string), args["customerName"].(*string), args["productCode"].(*string), args["productName"].(*string), args["issuedFrom"].(*time.Time), args["issuedTo"].(*time.Time), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
 	case "Query.searchGoodsReceipts":
 		if e.ComplexityRoot.Query.SearchGoodsReceipts == nil {
 			break
@@ -2573,7 +2600,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.SearchGoodsReceipts(childComplexity, args["businessYear"].(string), args["inventoryItemCode"].(*string), args["inventoryItemName"].(*string), args["receivedFrom"].(*time.Time), args["receivedTo"].(*time.Time), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
+		return e.ComplexityRoot.Query.SearchGoodsReceipts(childComplexity, args["businessYear"].(string), args["receiptNumber"].(*string), args["inventoryItemCode"].(*string), args["inventoryItemName"].(*string), args["receivedFrom"].(*time.Time), args["receivedTo"].(*time.Time), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
 	case "Query.searchInventoryItems":
 		if e.ComplexityRoot.Query.SearchInventoryItems == nil {
 			break
@@ -2595,7 +2622,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.SearchInvoices(childComplexity, args["businessYear"].(string), args["invoiceNumber"].(*string), args["customerId"].(*string), args["customerName"].(*string), args["productCode"].(*string), args["productName"].(*string), args["issuedFrom"].(*time.Time), args["issuedTo"].(*time.Time), args["paymentStatus"].(*string), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
+		return e.ComplexityRoot.Query.SearchInvoices(childComplexity, args["businessYear"].(string), args["invoiceNumber"].(*string), args["invoiceNumberFrom"].(*string), args["invoiceNumberTo"].(*string), args["customerId"].(*string), args["customerName"].(*string), args["productCode"].(*string), args["productName"].(*string), args["issuedFrom"].(*time.Time), args["issuedTo"].(*time.Time), args["serviceFrom"].(*time.Time), args["serviceTo"].(*time.Time), args["paymentStatus"].(*string), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
 	case "Query.searchInvoicesByCustomer":
 		if e.ComplexityRoot.Query.SearchInvoicesByCustomer == nil {
 			break
@@ -2606,7 +2633,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.SearchInvoicesByCustomer(childComplexity, args["businessYear"].(string), args["invoiceNumber"].(*string), args["customerId"].(*string), args["customerName"].(*string), args["productCode"].(*string), args["productName"].(*string), args["issuedFrom"].(*time.Time), args["issuedTo"].(*time.Time), args["paymentStatus"].(*string), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
+		return e.ComplexityRoot.Query.SearchInvoicesByCustomer(childComplexity, args["businessYear"].(string), args["invoiceNumber"].(*string), args["invoiceNumberFrom"].(*string), args["invoiceNumberTo"].(*string), args["customerId"].(*string), args["customerName"].(*string), args["productCode"].(*string), args["productName"].(*string), args["issuedFrom"].(*time.Time), args["issuedTo"].(*time.Time), args["serviceFrom"].(*time.Time), args["serviceTo"].(*time.Time), args["paymentStatus"].(*string), args["sortBy"].(*string), args["sortDirection"].(*string), args["page"].(*int), args["pageSize"].(*int)), true
 	case "Query.searchLowStockInventoryItems":
 		if e.ComplexityRoot.Query.SearchLowStockInventoryItems == nil {
 			break
@@ -3298,6 +3325,8 @@ func (ec *executionContext) childFields_Invoice(ctx context.Context, field graph
 		return ec.fieldContext_Invoice_amount(ctx, field)
 	case "creditedAmount":
 		return ec.fieldContext_Invoice_creditedAmount(ctx, field)
+	case "creditNoteCount":
+		return ec.fieldContext_Invoice_creditNoteCount(ctx, field)
 	case "netTotal":
 		return ec.fieldContext_Invoice_netTotal(ctx, field)
 	case "paidAmount":
@@ -3450,6 +3479,8 @@ func (ec *executionContext) childFields_PriceQuote(ctx context.Context, field gr
 		return ec.fieldContext_PriceQuote_introductoryText(ctx, field)
 	case "closingText":
 		return ec.fieldContext_PriceQuote_closingText(ctx, field)
+	case "purchaseOrderNumber":
+		return ec.fieldContext_PriceQuote_purchaseOrderNumber(ctx, field)
 	case "items":
 		return ec.fieldContext_PriceQuote_items(ctx, field)
 	}
@@ -3857,6 +3888,36 @@ func (ec *executionContext) field_Mutation_saveInventoryItem_args(ctx context.Co
 		return nil, err
 	}
 	args["inventoryItem"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_saveInvoiceClosingText_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "businessYear",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["businessYear"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "invoiceId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["invoiceId"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "closingText",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["closingText"] = arg2
 	return args, nil
 }
 
@@ -4591,14 +4652,14 @@ func (ec *executionContext) field_Query_searchCreditNotes_args(ctx context.Conte
 		return nil, err
 	}
 	args["productName"] = arg5
-	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "originalInvoiceNumber",
+	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "similarOriginalInvoiceNumber",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["originalInvoiceNumber"] = arg6
+	args["similarOriginalInvoiceNumber"] = arg6
 	arg7, err := graphql.ProcessArgField(ctx, rawArgs, "issuedFrom",
 		func(ctx context.Context, v any) (*time.Time, error) {
 			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
@@ -4731,86 +4792,102 @@ func (ec *executionContext) field_Query_searchDeliveryNotes_args(ctx context.Con
 		return nil, err
 	}
 	args["deliveryNoteNumber"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "customerId",
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "deliveryNoteNumberFrom",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["customerId"] = arg2
-	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "customerName",
+	args["deliveryNoteNumberFrom"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "deliveryNoteNumberTo",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["customerName"] = arg3
-	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "productCode",
+	args["deliveryNoteNumberTo"] = arg3
+	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "customerId",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["productCode"] = arg4
-	arg5, err := graphql.ProcessArgField(ctx, rawArgs, "productName",
+	args["customerId"] = arg4
+	arg5, err := graphql.ProcessArgField(ctx, rawArgs, "customerName",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["productName"] = arg5
-	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "issuedFrom",
+	args["customerName"] = arg5
+	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "productCode",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["productCode"] = arg6
+	arg7, err := graphql.ProcessArgField(ctx, rawArgs, "productName",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["productName"] = arg7
+	arg8, err := graphql.ProcessArgField(ctx, rawArgs, "issuedFrom",
 		func(ctx context.Context, v any) (*time.Time, error) {
 			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["issuedFrom"] = arg6
-	arg7, err := graphql.ProcessArgField(ctx, rawArgs, "issuedTo",
+	args["issuedFrom"] = arg8
+	arg9, err := graphql.ProcessArgField(ctx, rawArgs, "issuedTo",
 		func(ctx context.Context, v any) (*time.Time, error) {
 			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["issuedTo"] = arg7
-	arg8, err := graphql.ProcessArgField(ctx, rawArgs, "sortBy",
+	args["issuedTo"] = arg9
+	arg10, err := graphql.ProcessArgField(ctx, rawArgs, "sortBy",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["sortBy"] = arg8
-	arg9, err := graphql.ProcessArgField(ctx, rawArgs, "sortDirection",
+	args["sortBy"] = arg10
+	arg11, err := graphql.ProcessArgField(ctx, rawArgs, "sortDirection",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["sortDirection"] = arg9
-	arg10, err := graphql.ProcessArgField(ctx, rawArgs, "page",
+	args["sortDirection"] = arg11
+	arg12, err := graphql.ProcessArgField(ctx, rawArgs, "page",
 		func(ctx context.Context, v any) (*int, error) {
 			return ec.unmarshalOInt2ᚖint(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["page"] = arg10
-	arg11, err := graphql.ProcessArgField(ctx, rawArgs, "pageSize",
+	args["page"] = arg12
+	arg13, err := graphql.ProcessArgField(ctx, rawArgs, "pageSize",
 		func(ctx context.Context, v any) (*int, error) {
 			return ec.unmarshalOInt2ᚖint(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["pageSize"] = arg11
+	args["pageSize"] = arg13
 	return args, nil
 }
 
@@ -4825,70 +4902,78 @@ func (ec *executionContext) field_Query_searchGoodsReceipts_args(ctx context.Con
 		return nil, err
 	}
 	args["businessYear"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "inventoryItemCode",
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "receiptNumber",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["inventoryItemCode"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "inventoryItemName",
+	args["receiptNumber"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "inventoryItemCode",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["inventoryItemName"] = arg2
-	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "receivedFrom",
+	args["inventoryItemCode"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "inventoryItemName",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["inventoryItemName"] = arg3
+	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "receivedFrom",
 		func(ctx context.Context, v any) (*time.Time, error) {
 			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["receivedFrom"] = arg3
-	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "receivedTo",
+	args["receivedFrom"] = arg4
+	arg5, err := graphql.ProcessArgField(ctx, rawArgs, "receivedTo",
 		func(ctx context.Context, v any) (*time.Time, error) {
 			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["receivedTo"] = arg4
-	arg5, err := graphql.ProcessArgField(ctx, rawArgs, "sortBy",
+	args["receivedTo"] = arg5
+	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "sortBy",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["sortBy"] = arg5
-	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "sortDirection",
+	args["sortBy"] = arg6
+	arg7, err := graphql.ProcessArgField(ctx, rawArgs, "sortDirection",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["sortDirection"] = arg6
-	arg7, err := graphql.ProcessArgField(ctx, rawArgs, "page",
+	args["sortDirection"] = arg7
+	arg8, err := graphql.ProcessArgField(ctx, rawArgs, "page",
 		func(ctx context.Context, v any) (*int, error) {
 			return ec.unmarshalOInt2ᚖint(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["page"] = arg7
-	arg8, err := graphql.ProcessArgField(ctx, rawArgs, "pageSize",
+	args["page"] = arg8
+	arg9, err := graphql.ProcessArgField(ctx, rawArgs, "pageSize",
 		func(ctx context.Context, v any) (*int, error) {
 			return ec.unmarshalOInt2ᚖint(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["pageSize"] = arg8
+	args["pageSize"] = arg9
 	return args, nil
 }
 
@@ -4981,94 +5066,126 @@ func (ec *executionContext) field_Query_searchInvoicesByCustomer_args(ctx contex
 		return nil, err
 	}
 	args["invoiceNumber"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "customerId",
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "invoiceNumberFrom",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["customerId"] = arg2
-	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "customerName",
+	args["invoiceNumberFrom"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "invoiceNumberTo",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["customerName"] = arg3
-	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "productCode",
+	args["invoiceNumberTo"] = arg3
+	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "customerId",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["productCode"] = arg4
-	arg5, err := graphql.ProcessArgField(ctx, rawArgs, "productName",
+	args["customerId"] = arg4
+	arg5, err := graphql.ProcessArgField(ctx, rawArgs, "customerName",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["productName"] = arg5
-	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "issuedFrom",
+	args["customerName"] = arg5
+	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "productCode",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["productCode"] = arg6
+	arg7, err := graphql.ProcessArgField(ctx, rawArgs, "productName",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["productName"] = arg7
+	arg8, err := graphql.ProcessArgField(ctx, rawArgs, "issuedFrom",
 		func(ctx context.Context, v any) (*time.Time, error) {
 			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["issuedFrom"] = arg6
-	arg7, err := graphql.ProcessArgField(ctx, rawArgs, "issuedTo",
+	args["issuedFrom"] = arg8
+	arg9, err := graphql.ProcessArgField(ctx, rawArgs, "issuedTo",
 		func(ctx context.Context, v any) (*time.Time, error) {
 			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["issuedTo"] = arg7
-	arg8, err := graphql.ProcessArgField(ctx, rawArgs, "paymentStatus",
+	args["issuedTo"] = arg9
+	arg10, err := graphql.ProcessArgField(ctx, rawArgs, "serviceFrom",
+		func(ctx context.Context, v any) (*time.Time, error) {
+			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["serviceFrom"] = arg10
+	arg11, err := graphql.ProcessArgField(ctx, rawArgs, "serviceTo",
+		func(ctx context.Context, v any) (*time.Time, error) {
+			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["serviceTo"] = arg11
+	arg12, err := graphql.ProcessArgField(ctx, rawArgs, "paymentStatus",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["paymentStatus"] = arg8
-	arg9, err := graphql.ProcessArgField(ctx, rawArgs, "sortBy",
+	args["paymentStatus"] = arg12
+	arg13, err := graphql.ProcessArgField(ctx, rawArgs, "sortBy",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["sortBy"] = arg9
-	arg10, err := graphql.ProcessArgField(ctx, rawArgs, "sortDirection",
+	args["sortBy"] = arg13
+	arg14, err := graphql.ProcessArgField(ctx, rawArgs, "sortDirection",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["sortDirection"] = arg10
-	arg11, err := graphql.ProcessArgField(ctx, rawArgs, "page",
+	args["sortDirection"] = arg14
+	arg15, err := graphql.ProcessArgField(ctx, rawArgs, "page",
 		func(ctx context.Context, v any) (*int, error) {
 			return ec.unmarshalOInt2ᚖint(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["page"] = arg11
-	arg12, err := graphql.ProcessArgField(ctx, rawArgs, "pageSize",
+	args["page"] = arg15
+	arg16, err := graphql.ProcessArgField(ctx, rawArgs, "pageSize",
 		func(ctx context.Context, v any) (*int, error) {
 			return ec.unmarshalOInt2ᚖint(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["pageSize"] = arg12
+	args["pageSize"] = arg16
 	return args, nil
 }
 
@@ -5091,94 +5208,126 @@ func (ec *executionContext) field_Query_searchInvoices_args(ctx context.Context,
 		return nil, err
 	}
 	args["invoiceNumber"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "customerId",
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "invoiceNumberFrom",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["customerId"] = arg2
-	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "customerName",
+	args["invoiceNumberFrom"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "invoiceNumberTo",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["customerName"] = arg3
-	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "productCode",
+	args["invoiceNumberTo"] = arg3
+	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "customerId",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["productCode"] = arg4
-	arg5, err := graphql.ProcessArgField(ctx, rawArgs, "productName",
+	args["customerId"] = arg4
+	arg5, err := graphql.ProcessArgField(ctx, rawArgs, "customerName",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["productName"] = arg5
-	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "issuedFrom",
+	args["customerName"] = arg5
+	arg6, err := graphql.ProcessArgField(ctx, rawArgs, "productCode",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["productCode"] = arg6
+	arg7, err := graphql.ProcessArgField(ctx, rawArgs, "productName",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["productName"] = arg7
+	arg8, err := graphql.ProcessArgField(ctx, rawArgs, "issuedFrom",
 		func(ctx context.Context, v any) (*time.Time, error) {
 			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["issuedFrom"] = arg6
-	arg7, err := graphql.ProcessArgField(ctx, rawArgs, "issuedTo",
+	args["issuedFrom"] = arg8
+	arg9, err := graphql.ProcessArgField(ctx, rawArgs, "issuedTo",
 		func(ctx context.Context, v any) (*time.Time, error) {
 			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["issuedTo"] = arg7
-	arg8, err := graphql.ProcessArgField(ctx, rawArgs, "paymentStatus",
+	args["issuedTo"] = arg9
+	arg10, err := graphql.ProcessArgField(ctx, rawArgs, "serviceFrom",
+		func(ctx context.Context, v any) (*time.Time, error) {
+			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["serviceFrom"] = arg10
+	arg11, err := graphql.ProcessArgField(ctx, rawArgs, "serviceTo",
+		func(ctx context.Context, v any) (*time.Time, error) {
+			return ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["serviceTo"] = arg11
+	arg12, err := graphql.ProcessArgField(ctx, rawArgs, "paymentStatus",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["paymentStatus"] = arg8
-	arg9, err := graphql.ProcessArgField(ctx, rawArgs, "sortBy",
+	args["paymentStatus"] = arg12
+	arg13, err := graphql.ProcessArgField(ctx, rawArgs, "sortBy",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["sortBy"] = arg9
-	arg10, err := graphql.ProcessArgField(ctx, rawArgs, "sortDirection",
+	args["sortBy"] = arg13
+	arg14, err := graphql.ProcessArgField(ctx, rawArgs, "sortDirection",
 		func(ctx context.Context, v any) (*string, error) {
 			return ec.unmarshalOString2ᚖstring(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["sortDirection"] = arg10
-	arg11, err := graphql.ProcessArgField(ctx, rawArgs, "page",
+	args["sortDirection"] = arg14
+	arg15, err := graphql.ProcessArgField(ctx, rawArgs, "page",
 		func(ctx context.Context, v any) (*int, error) {
 			return ec.unmarshalOInt2ᚖint(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["page"] = arg11
-	arg12, err := graphql.ProcessArgField(ctx, rawArgs, "pageSize",
+	args["page"] = arg15
+	arg16, err := graphql.ProcessArgField(ctx, rawArgs, "pageSize",
 		func(ctx context.Context, v any) (*int, error) {
 			return ec.unmarshalOInt2ᚖint(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["pageSize"] = arg12
+	args["pageSize"] = arg16
 	return args, nil
 }
 
@@ -9393,6 +9542,29 @@ func (ec *executionContext) fieldContext_Invoice_creditedAmount(_ context.Contex
 	return graphql.NewScalarFieldContext("Invoice", field, false, false, errors.New("field of type Float does not have child fields"))
 }
 
+func (ec *executionContext) _Invoice_creditNoteCount(ctx context.Context, field graphql.CollectedField, obj *Invoice) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Invoice_creditNoteCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CreditNoteCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Invoice_creditNoteCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Invoice", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
 func (ec *executionContext) _Invoice_netTotal(ctx context.Context, field graphql.CollectedField, obj *Invoice) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -10661,6 +10833,50 @@ func (ec *executionContext) fieldContext_Mutation_saveInvoice(ctx context.Contex
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_saveInvoiceClosingText(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_saveInvoiceClosingText(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SaveInvoiceClosingText(ctx, fc.Args["businessYear"].(string), fc.Args["invoiceId"].(int), fc.Args["closingText"].(*string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_saveInvoiceClosingText(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_saveInvoiceClosingText_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_saveCreditNote(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -11200,6 +11416,29 @@ func (ec *executionContext) _PriceQuote_closingText(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_PriceQuote_closingText(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PriceQuote", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _PriceQuote_purchaseOrderNumber(ctx context.Context, field graphql.CollectedField, obj *PriceQuote) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PriceQuote_purchaseOrderNumber(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PurchaseOrderNumber, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_PriceQuote_purchaseOrderNumber(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("PriceQuote", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
@@ -12400,7 +12639,7 @@ func (ec *executionContext) _Query_searchGoodsReceipts(ctx context.Context, fiel
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().SearchGoodsReceipts(ctx, fc.Args["businessYear"].(string), fc.Args["inventoryItemCode"].(*string), fc.Args["inventoryItemName"].(*string), fc.Args["receivedFrom"].(*time.Time), fc.Args["receivedTo"].(*time.Time), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
+			return ec.Resolvers.Query().SearchGoodsReceipts(ctx, fc.Args["businessYear"].(string), fc.Args["receiptNumber"].(*string), fc.Args["inventoryItemCode"].(*string), fc.Args["inventoryItemName"].(*string), fc.Args["receivedFrom"].(*time.Time), fc.Args["receivedTo"].(*time.Time), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *GoodsReceiptPage) graphql.Marshaler {
@@ -13048,7 +13287,7 @@ func (ec *executionContext) _Query_searchCreditNotes(ctx context.Context, field 
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().SearchCreditNotes(ctx, fc.Args["businessYear"].(string), fc.Args["creditNoteNumber"].(*string), fc.Args["customerId"].(*string), fc.Args["customerName"].(*string), fc.Args["productCode"].(*string), fc.Args["productName"].(*string), fc.Args["originalInvoiceNumber"].(*string), fc.Args["issuedFrom"].(*time.Time), fc.Args["issuedTo"].(*time.Time), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
+			return ec.Resolvers.Query().SearchCreditNotes(ctx, fc.Args["businessYear"].(string), fc.Args["creditNoteNumber"].(*string), fc.Args["customerId"].(*string), fc.Args["customerName"].(*string), fc.Args["productCode"].(*string), fc.Args["productName"].(*string), fc.Args["similarOriginalInvoiceNumber"].(*string), fc.Args["issuedFrom"].(*time.Time), fc.Args["issuedTo"].(*time.Time), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *CreditNotePage) graphql.Marshaler {
@@ -13356,7 +13595,7 @@ func (ec *executionContext) _Query_searchInvoices(ctx context.Context, field gra
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().SearchInvoices(ctx, fc.Args["businessYear"].(string), fc.Args["invoiceNumber"].(*string), fc.Args["customerId"].(*string), fc.Args["customerName"].(*string), fc.Args["productCode"].(*string), fc.Args["productName"].(*string), fc.Args["issuedFrom"].(*time.Time), fc.Args["issuedTo"].(*time.Time), fc.Args["paymentStatus"].(*string), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
+			return ec.Resolvers.Query().SearchInvoices(ctx, fc.Args["businessYear"].(string), fc.Args["invoiceNumber"].(*string), fc.Args["invoiceNumberFrom"].(*string), fc.Args["invoiceNumberTo"].(*string), fc.Args["customerId"].(*string), fc.Args["customerName"].(*string), fc.Args["productCode"].(*string), fc.Args["productName"].(*string), fc.Args["issuedFrom"].(*time.Time), fc.Args["issuedTo"].(*time.Time), fc.Args["serviceFrom"].(*time.Time), fc.Args["serviceTo"].(*time.Time), fc.Args["paymentStatus"].(*string), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *InvoicePage) graphql.Marshaler {
@@ -13400,7 +13639,7 @@ func (ec *executionContext) _Query_searchInvoicesByCustomer(ctx context.Context,
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().SearchInvoicesByCustomer(ctx, fc.Args["businessYear"].(string), fc.Args["invoiceNumber"].(*string), fc.Args["customerId"].(*string), fc.Args["customerName"].(*string), fc.Args["productCode"].(*string), fc.Args["productName"].(*string), fc.Args["issuedFrom"].(*time.Time), fc.Args["issuedTo"].(*time.Time), fc.Args["paymentStatus"].(*string), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
+			return ec.Resolvers.Query().SearchInvoicesByCustomer(ctx, fc.Args["businessYear"].(string), fc.Args["invoiceNumber"].(*string), fc.Args["invoiceNumberFrom"].(*string), fc.Args["invoiceNumberTo"].(*string), fc.Args["customerId"].(*string), fc.Args["customerName"].(*string), fc.Args["productCode"].(*string), fc.Args["productName"].(*string), fc.Args["issuedFrom"].(*time.Time), fc.Args["issuedTo"].(*time.Time), fc.Args["serviceFrom"].(*time.Time), fc.Args["serviceTo"].(*time.Time), fc.Args["paymentStatus"].(*string), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *InvoiceCustomerSummaryPage) graphql.Marshaler {
@@ -13488,7 +13727,7 @@ func (ec *executionContext) _Query_searchDeliveryNotes(ctx context.Context, fiel
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().SearchDeliveryNotes(ctx, fc.Args["businessYear"].(string), fc.Args["deliveryNoteNumber"].(*string), fc.Args["customerId"].(*string), fc.Args["customerName"].(*string), fc.Args["productCode"].(*string), fc.Args["productName"].(*string), fc.Args["issuedFrom"].(*time.Time), fc.Args["issuedTo"].(*time.Time), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
+			return ec.Resolvers.Query().SearchDeliveryNotes(ctx, fc.Args["businessYear"].(string), fc.Args["deliveryNoteNumber"].(*string), fc.Args["deliveryNoteNumberFrom"].(*string), fc.Args["deliveryNoteNumberTo"].(*string), fc.Args["customerId"].(*string), fc.Args["customerName"].(*string), fc.Args["productCode"].(*string), fc.Args["productName"].(*string), fc.Args["issuedFrom"].(*time.Time), fc.Args["issuedTo"].(*time.Time), fc.Args["sortBy"].(*string), fc.Args["sortDirection"].(*string), fc.Args["page"].(*int), fc.Args["pageSize"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *DeliveryNotePage) graphql.Marshaler {
@@ -16013,7 +16252,7 @@ func (ec *executionContext) unmarshalInputInvoiceInput(ctx context.Context, obj 
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"id", "invoiceNumber", "issueDate", "serviceDate", "dueDate", "paymentDate", "customerCode", "customerName", "customerAddress", "customerCity", "paidAmount", "purchaseOrderNumber", "deliveryNoteNumber", "introductoryText", "closingText", "items"}
+	fieldsInOrder := [...]string{"id", "invoiceNumber", "issueDate", "serviceDate", "dueDate", "customerCode", "customerName", "customerAddress", "customerCity", "purchaseOrderNumber", "deliveryNoteNumber", "introductoryText", "closingText", "items"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -16055,13 +16294,6 @@ func (ec *executionContext) unmarshalInputInvoiceInput(ctx context.Context, obj 
 				return it, err
 			}
 			it.DueDate = data
-		case "paymentDate":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("paymentDate"))
-			data, err := ec.unmarshalOTime2ᚖtimeᚐTime(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.PaymentDate = data
 		case "customerCode":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("customerCode"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
@@ -16090,13 +16322,6 @@ func (ec *executionContext) unmarshalInputInvoiceInput(ctx context.Context, obj 
 				return it, err
 			}
 			it.CustomerCity = data
-		case "paidAmount":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("paidAmount"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.PaidAmount = data
 		case "purchaseOrderNumber":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("purchaseOrderNumber"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
@@ -16227,7 +16452,7 @@ func (ec *executionContext) unmarshalInputPriceQuoteInput(ctx context.Context, o
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"id", "quoteNumber", "issueDate", "dueDate", "customerCode", "customerName", "customerAddress", "customerCity", "introductoryText", "closingText", "items"}
+	fieldsInOrder := [...]string{"id", "quoteNumber", "issueDate", "dueDate", "customerCode", "customerName", "customerAddress", "customerCity", "introductoryText", "closingText", "purchaseOrderNumber", "items"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -16304,6 +16529,13 @@ func (ec *executionContext) unmarshalInputPriceQuoteInput(ctx context.Context, o
 				return it, err
 			}
 			it.ClosingText = data
+		case "purchaseOrderNumber":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("purchaseOrderNumber"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PurchaseOrderNumber = data
 		case "items":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("items"))
 			data, err := ec.unmarshalNPriceQuoteItemInput2ᚕᚖbureaucracyᚋbackendᚋgraphᚋmodelᚐPriceQuoteItemInputᚄ(ctx, v)
@@ -18025,6 +18257,11 @@ func (ec *executionContext) _Invoice(ctx context.Context, sel ast.SelectionSet, 
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "creditNoteCount":
+			out.Values[i] = ec._Invoice_creditNoteCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "netTotal":
 			out.Values[i] = ec._Invoice_netTotal(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -18486,6 +18723,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "saveInvoiceClosingText":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_saveInvoiceClosingText(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "saveCreditNote":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_saveCreditNote(ctx, field)
@@ -18621,6 +18865,11 @@ func (ec *executionContext) _PriceQuote(ctx context.Context, sel ast.SelectionSe
 			}
 		case "closingText":
 			out.Values[i] = ec._PriceQuote_closingText(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "purchaseOrderNumber":
+			out.Values[i] = ec._PriceQuote_purchaseOrderNumber(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}

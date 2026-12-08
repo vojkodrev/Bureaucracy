@@ -1,5 +1,6 @@
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
 import { ComponentMode } from '@/lib/component-mode'
+import { optionalFilter } from '@/lib/filters'
 import type { Invoice, InvoiceCustomerSummary } from '@/lib/invoice-types'
 import { useInvoiceSearchPrint } from './hooks/useInvoiceSearchPrint'
 import { useInvoiceRemindersEmail } from './hooks/useInvoiceRemindersEmail'
@@ -12,6 +13,7 @@ import InvoiceSearchMenu from './InvoiceSearchMenu'
 import InvoiceSearchResults from './InvoiceSearchResults'
 import InvoiceSearchResultsByCustomer from './InvoiceSearchResultsByCustomer'
 import InvoiceSearchSummary from './InvoiceSearchSummary'
+import MissingInvoiceNumbersAlert from './MissingInvoiceNumbersAlert'
 import UnavailableRemindersAlert from './UnavailableRemindersAlert'
 import type { PaymentStatus } from './types'
 
@@ -38,6 +40,13 @@ function InvoiceSearch({
         search,
         searchKey,
     )
+    const showMissingInvoiceNumbers = mode === ComponentMode.Page
+        && search.paymentStatus === 'all'
+        && search.resultsView === 'invoiceList'
+        && ![search.customerId, search.customerName, search.productCode, search.productName]
+            .some(optionalFilter)
+        && !isLoading
+        && !error
     const { selectedInvoiceNumber, selectInvoice, clearSelection } =
         useInvoiceSearchSelection(onInvoiceSelect)
     const print = useInvoiceSearchPrint({
@@ -73,6 +82,9 @@ function InvoiceSearch({
     return (
         <div className="p-4">
             <InvoiceSearchErrors printError={print.printError} searchError={error} />
+            {showMissingInvoiceNumbers && (
+                <MissingInvoiceNumbersAlert invoices={invoices} />
+            )}
             {mode === ComponentMode.Page && (
                 <InvoiceSearchMenu
                     reportDisabled={!print.canPrint}
@@ -102,6 +114,7 @@ function InvoiceSearch({
                     key={searchKey}
                     search={search}
                     showResultsView={mode === ComponentMode.Page}
+                    isLoading={isLoading}
                     onSubmit={searchState.updateSearch}
                     onReset={clearSearchAndSelection}
                 />

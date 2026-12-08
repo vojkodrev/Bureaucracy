@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
 import WarningAlert from '@/components/WarningAlert'
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
+import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
@@ -12,12 +13,13 @@ import { sendDocumentEmail } from '@/lib/document-email'
 import { toast } from '@/lib/toast'
 import CustomerInputFields from '../invoice/CustomerInputFields'
 import Products from '../invoice/Products'
+import SaveBeforeConversionAlert from '../invoice/SaveBeforeConversionAlert'
 import PriceQuoteGeneralInformation from './PriceQuoteGeneralInformation'
 import PriceQuoteMenu from './PriceQuoteMenu'
 import PriceQuoteNumberAlert from './PriceQuoteNumberAlert'
 import PriceQuoteSummary from './PriceQuoteSummary'
 import UnsavedPriceQuoteAlerts from './UnsavedPriceQuoteAlerts'
-import { usePriceQuoteDraft } from './hooks/usePriceQuoteDraft'
+import { usePriceQuoteDraft, type PriceQuoteConversionDraft } from './hooks/usePriceQuoteDraft'
 import { usePriceQuoteDuplicate } from './hooks/usePriceQuoteDuplicate'
 import { usePriceQuoteDueDate } from './hooks/usePriceQuoteDueDate'
 import { usePriceQuoteInvoiceConversion } from './hooks/usePriceQuoteInvoiceConversion'
@@ -32,11 +34,15 @@ import { useUnsavedPriceQuoteGuard } from './hooks/useUnsavedPriceQuoteGuard'
 export default function PriceQuotePage() {
     const { quoteNumber: routeQuoteNumber } = useParams()
     const navigate = useNavigate()
+    const location = useLocation()
+    const state = location.state as { convertedInvoice?: PriceQuoteConversionDraft } | null
     const draftState = usePriceQuoteDraft()
     const { draft, setDraft, setField } = draftState
     const guard = useUnsavedPriceQuoteGuard(draftState.hasUnsavedChanges)
     const loader = usePriceQuoteLoader({
-        routeQuoteNumber, replaceDraft: setDraft, markClean: draftState.markClean,
+        routeQuoteNumber, invoiceConversion: state?.convertedInvoice,
+        replaceDraft: setDraft, markClean: draftState.markClean,
+        markUnsaved: draftState.markUnsaved,
         clearCleanDraft: draftState.clearCleanDraft,
         disallowNavigation: guard.disallowNavigation,
     })
@@ -65,6 +71,10 @@ export default function PriceQuotePage() {
         preserveDuplicateDraft: loader.preserveDuplicateDraft,
         allowNavigation: guard.allowNavigation,
     })
+    const { requestConversion, confirmingUnsavedConversion, setConfirmingUnsavedConversion } = useDocumentConversionGuard(
+        !loader.isLoading && !loader.error && !save.isSaving && !duplicate.isDuplicating,
+        loader.priceQuoteId != null && !draftState.hasUnsavedChanges,
+    )
     const print = usePriceQuotePrint({
         priceQuoteId: loader.priceQuoteId, quoteNumber: draft.quoteNumber,
         hasUnsavedChanges: draftState.hasUnsavedChanges,
@@ -120,7 +130,7 @@ export default function PriceQuotePage() {
                 isSaving={save.isSaving} isDuplicating={duplicate.isDuplicating}
                 onSave={() => { void save.requestSave() }} onPrint={print.printPriceQuote}
                 onEmail={email}
-                onConvertToInvoice={invoiceConversion.convertToInvoice}
+                onConvertToInvoice={() => requestConversion(invoiceConversion.convertToInvoice)}
                 onRevert={revert.requestRevert} onDuplicate={() => { void duplicate.duplicate() }} />
             <Button type="button" variant="outline" size="icon" aria-label="Previous price quote"
                 disabled={!navigation.canNavigatePrevious} onClick={navigation.navigatePrevious}>
@@ -148,6 +158,9 @@ export default function PriceQuotePage() {
         <PriceQuoteNumberAlert quoteNumber={draft.quoteNumber.trim()} warning={save.numberWarning}
             onOpenChange={(open) => { if (!open) save.setNumberWarning(null) }}
             onConfirm={() => { void save.confirmSave() }} />
+        <SaveBeforeConversionAlert documentName="price quote" open={confirmingUnsavedConversion}
+            onOpenChange={setConfirmingUnsavedConversion}
+            onSave={() => { void save.requestSave() }} canSave={save.canSave && !save.isSaving} />
         <UnsavedPriceQuoteAlerts isNavigationBlocked={guard.blocker.state === 'blocked'}
             isConfirmingRevert={revert.confirmingRevert} isConfirmingDuplicate={duplicate.confirmingDuplicate}
             isConfirmingPrint={print.confirmingPrint}
@@ -175,6 +188,8 @@ export default function PriceQuotePage() {
                     setField('dueDate', dateAfterDays(draft.issueDate, term))} />
             <PriceQuoteGeneralInformation quoteNumber={draft.quoteNumber}
                 businessYear={loader.businessYear} issueDate={draft.issueDate} dueDate={draft.dueDate}
+                purchaseOrderNumber={draft.purchaseOrderNumber}
+                onPurchaseOrderNumberChange={(value) => setField('purchaseOrderNumber', value)}
                 onQuoteNumberChange={(value) => setField('quoteNumber', value)}
                 onIssueDateChange={(value) => setField('issueDate', value)}
                 onDueDateChange={(value) => setField('dueDate', value)}

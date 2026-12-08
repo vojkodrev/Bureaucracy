@@ -36,5 +36,9 @@ main { position: relative; box-sizing: border-box; width: 210mm; min-height: 297
     text-align: right;
     line-height: 1.45;
 }
+.total-rule,
+.total-rule + strong {
+    border-top: 0.3mm solid #111;
+}
 .acceptance { display: flex; justify-content: space-between; margin-top: 18mm; font-size: 3mm; }
 .document-footer { position: absolute; right: 22mm; bottom: 8mm; left: 18mm; text-align: center; font-size: 2.5mm; }

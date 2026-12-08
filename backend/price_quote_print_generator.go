@@ -51,7 +51,8 @@ func (generator *PriceQuotePrintGenerator) Generate(
 		grossTotal = sumInvoiceGross(quote.Items)
 	}
 	taxTotal := grossTotal - netTotal
-	if err := validateCalculatedPriceQuoteTotals(quote, netTotal, taxTotal, grossTotal, calculatedTotals); err != nil {
+	if err := validateCalculatedDocumentTotals("price quote", quote.QuoteNumber,
+		lib.CurrencyCents(netTotal), lib.CurrencyCents(taxTotal), lib.CurrencyCents(grossTotal), calculatedTotals); err != nil {
 		return nil, err
 	}
 	paymentQRCode, err := generatePriceQuoteUPNQRCode(quote, displayNumber, grossTotal)
@@ -59,11 +60,12 @@ func (generator *PriceQuotePrintGenerator) Generate(
 		return nil, err
 	}
 	document := invoicePrintDocument{
-		InvoiceNumber: displayNumber,
-		Title:         strings.TrimSpace(trimmedString(quote.CustomerName) + " " + displayNumber),
-		IssueDate:     formatDocumentDate(quote.IssueDate),
-		DueDate:       formatDocumentDate(quote.DueDate),
-		IssuePlace:    valueOrDefault(quote.IssuePlace, "1000 Ljubljana"),
+		InvoiceNumber:       displayNumber,
+		Title:               strings.TrimSpace(trimmedString(quote.CustomerName) + " " + displayNumber),
+		PurchaseOrderNumber: trimmedString(quote.PurchaseOrderNumber),
+		IssueDate:           formatDocumentDate(quote.IssueDate),
+		DueDate:             formatDocumentDate(quote.DueDate),
+		IssuePlace:          valueOrDefault(quote.IssuePlace, "1000 Ljubljana"),
 		Customer: invoicePrintCustomer{
 			Name: trimmedString(quote.CustomerName), Address: trimmedString(quote.CustomerAddress),
 			Location: customerLocation(quote.CustomerPostalCode, quote.CustomerCity), TaxID: trimmedString(quote.CustomerTaxID),
@@ -76,6 +78,7 @@ func (generator *PriceQuotePrintGenerator) Generate(
 		ClosingText:   strings.ReplaceAll(trimmedString(quote.ClosingText), "#ŠTEVILKA#", displayNumber),
 		PaymentQRCode: paymentQRCode,
 	}
+	setPrintDiscountTotals(&document, calculatedTotals)
 	serialized, err := xml.Marshal(document)
 	if err != nil {
 		return nil, fmt.Errorf("create price quote XML: %w", err)

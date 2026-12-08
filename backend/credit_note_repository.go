@@ -143,6 +143,9 @@ func (repository *CreditNoteRepository) Save(
 	if _, err = tx.ExecContext(ctx, "SET XACT_ABORT ON"); err != nil {
 		return nil, err
 	}
+	if err := validateDocumentCustomerVATNumber(ctx, tx, databaseName, input.CustomerCode); err != nil {
+		return nil, err
+	}
 	oldNumber, id := input.CreditNoteNumber, 0
 	if input.ID != nil && *input.ID > 0 {
 		id = *input.ID
@@ -279,7 +282,7 @@ func (repository *CreditNoteRepository) Search(
 	customerName *string,
 	productCode *string,
 	productName *string,
-	originalInvoiceNumber *string,
+	similarOriginalInvoiceNumber *string,
 	issuedFrom *time.Time,
 	issuedTo *time.Time,
 	sortBy *string,
@@ -304,20 +307,20 @@ func (repository *CreditNoteRepository) Search(
 		sql.Named("customerName", lib.OptionalLikePattern(customerName)),
 		sql.Named("productCode", lib.OptionalLikePattern(productCode)),
 		sql.Named("productName", lib.WordsLikePattern(productName)),
-		sql.Named("originalInvoiceNumber", lib.OptionalLikePattern(originalInvoiceNumber)),
+		sql.Named("similarOriginalInvoiceNumber", lib.OptionalLikePattern(similarOriginalInvoiceNumber)),
 		sql.Named("issuedFrom", nullableTime(issuedFrom)),
 		sql.Named("issuedTo", nullableTime(issuedTo)),
 	}
 	where := fmt.Sprintf(`WHERE (@number='' OR d.Stevilka LIKE @number ESCAPE '\')
 		AND (@customerID='' OR d.SifraPartnerja LIKE @customerID ESCAPE '\')
 		AND (@customerName='' OR d.ImePartnerja LIKE @customerName ESCAPE '\')
-		AND ((@productCode='' AND @productName='' AND @originalInvoiceNumber='') OR EXISTS (
+		AND ((@productCode='' AND @productName='' AND @similarOriginalInvoiceNumber='') OR EXISTS (
 			SELECT 1 FROM [%s].[dbo].[DobropisSpecifikacija] ds
 			LEFT JOIN [%s].[dbo].[Artikel] a ON a.Artikel=ds.Artikel
 			WHERE ds.Stevilka=d.Stevilka AND ISNULL(ds.Deleted,0)=0
 				AND (@productCode='' OR ds.Artikel LIKE @productCode ESCAPE '\')
 				AND (@productName='' OR a.Opis LIKE @productName ESCAPE '\')
-				AND (@originalInvoiceNumber='' OR ds.Racun LIKE @originalInvoiceNumber ESCAPE '\')
+				AND (@similarOriginalInvoiceNumber='' OR ds.Racun LIKE @similarOriginalInvoiceNumber ESCAPE '\')
 		))
 		AND (@issuedFrom IS NULL OR d.DatumIzstavitve>=@issuedFrom)
 		AND (@issuedTo IS NULL OR d.DatumIzstavitve<DATEADD(day,1,@issuedTo))`, db, master)

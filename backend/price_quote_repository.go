@@ -37,7 +37,7 @@ func (repository *PriceQuoteRepository) GetByNumber(
 			p.SifraPartnerja, COALESCE(NULLIF(LTRIM(RTRIM(p.ImePartnerja)), ''), partner.Partner, ''),
 			COALESCE(NULLIF(LTRIM(RTRIM(p.NaslovPartnerja)), ''), partner.Ulica, ''), partner.Posta,
 			p.KrajPartnerja, partner.Drzava, partner.IDStevilka, p.KrajIzdaje, p.Valuta,
-			p.Znesek, p.SpremniText, p.Klavzula
+			p.Znesek, p.SpremniText, p.Klavzula, p.Narocilnica
 		FROM [%s].[dbo].[Predracuni] p
 		LEFT JOIN [%s].[dbo].[Partner] partner ON partner.Sifra = p.SifraPartnerja
 		WHERE p.Stevilka = @quoteNumber`, documentDatabase, masterDatabase),
@@ -46,7 +46,7 @@ func (repository *PriceQuoteRepository) GetByNumber(
 		&quote.CustomerCode, &quote.CustomerName, &quote.CustomerAddress,
 		&quote.CustomerPostalCode, &quote.CustomerCity, &quote.CustomerCountry,
 		&quote.CustomerTaxID, &quote.IssuePlace, &quote.Currency, &quote.Amount,
-		&quote.IntroductoryText, &quote.ClosingText,
+		&quote.IntroductoryText, &quote.ClosingText, &quote.PurchaseOrderNumber,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -140,6 +140,9 @@ func (repository *PriceQuoteRepository) Save(
 	if _, err = tx.ExecContext(ctx, "SET XACT_ABORT ON"); err != nil {
 		return nil, fmt.Errorf("enable price quote transaction abort: %w", err)
 	}
+	if err := validateDocumentCustomerVATNumber(ctx, tx, databaseName, input.CustomerCode); err != nil {
+		return nil, err
+	}
 	oldNumber := input.QuoteNumber
 	quoteID := 0
 	if input.ID != nil && *input.ID > 0 {
@@ -158,16 +161,16 @@ func (repository *PriceQuoteRepository) Save(
 		_, err = tx.ExecContext(ctx, fmt.Sprintf(`UPDATE [%s].[dbo].[Predracuni]
 			SET Stevilka=@quoteNumber, DatumIzstavitve=@issueDate, DatumZapadlosti=@dueDate,
 				SifraPartnerja=@customerCode, ImePartnerja=@customerName, NaslovPartnerja=@customerAddress,
-				KrajPartnerja=@customerCity, SpremniText=@introductoryText, Klavzula=@closingText,
+				KrajPartnerja=@customerCity, SpremniText=@introductoryText, Klavzula=@closingText, Narocilnica=@purchaseOrderNumber,
 				Znesek=@amount
 			WHERE RecNo=@id`, databaseName), priceQuoteArguments(input, quoteID)...)
 	} else {
 		err = tx.QueryRowContext(ctx, fmt.Sprintf(`INSERT INTO [%s].[dbo].[Predracuni]
 			(Stevilka, DatumIzstavitve, DatumZapadlosti, SifraPartnerja, ImePartnerja,
-			 NaslovPartnerja, KrajPartnerja, SpremniText, Klavzula, Znesek, Storno, VrstaPredracuna)
+			 NaslovPartnerja, KrajPartnerja, SpremniText, Klavzula, Narocilnica, Znesek, Storno, VrstaPredracuna)
 			OUTPUT INSERTED.RecNo VALUES
 			(@quoteNumber, @issueDate, @dueDate, @customerCode, @customerName,
-			 @customerAddress, @customerCity, @introductoryText, @closingText, @amount, 0, 0)`, databaseName),
+			 @customerAddress, @customerCity, @introductoryText, @closingText, @purchaseOrderNumber, @amount, 0, 0)`, databaseName),
 			priceQuoteArguments(input, 0)...).Scan(&quoteID)
 	}
 	if err != nil {
@@ -240,6 +243,7 @@ func priceQuoteArguments(input model.PriceQuoteInput, id int) []any {
 		sql.Named("issueDate", nullableInputTime(input.IssueDate)), sql.Named("dueDate", nullableInputTime(input.DueDate)),
 		sql.Named("customerCode", input.CustomerCode), sql.Named("customerName", input.CustomerName),
 		sql.Named("customerAddress", input.CustomerAddress), sql.Named("customerCity", input.CustomerCity),
+		sql.Named("purchaseOrderNumber", input.PurchaseOrderNumber),
 		sql.Named("introductoryText", input.IntroductoryText), sql.Named("closingText", input.ClosingText),
 		sql.Named("amount", lib.RoundCurrency(amount))}
 }

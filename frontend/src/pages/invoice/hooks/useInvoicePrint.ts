@@ -4,26 +4,14 @@ import { invoicePdfUrl } from '../invoice-api'
 import { openAuthenticatedUrl } from '@/lib/auth'
 
 type Options = {
-    invoiceId: number | null
     invoiceNumber: string
-    hasUnsavedChanges: boolean
-    isLoading: boolean
-    loadError: string | null
-    isSaving: boolean
-    isDuplicating: boolean
+    canPrint: boolean
     canSave: boolean
 }
 
-export function useInvoicePrint({
-    invoiceId, invoiceNumber, hasUnsavedChanges, isLoading, loadError,
-    isSaving, isDuplicating, canSave,
-}: Options) {
+export function useInvoicePrint({ invoiceNumber, canPrint, canSave }: Options) {
     const [printError, setPrintError] = useState<string | null>(null)
     const [confirmingPrint, setConfirmingPrint] = useState(false)
-    const canPrint = invoiceId != null && Boolean(invoiceNumber.trim()) &&
-        !hasUnsavedChanges && !isLoading && !loadError && !isSaving && !isDuplicating
-    const canRequestPrint = Boolean(invoiceNumber.trim()) && !isLoading &&
-        !loadError && !isSaving && !isDuplicating
 
     const printInvoice = async () => {
         if (!canPrint) {
@@ -39,7 +27,7 @@ export function useInvoicePrint({
     }
 
     return {
-        canPrint, canRequestPrint, printInvoice, printError, setPrintError,
+        printInvoice, printError, setPrintError,
         confirmingPrint, setConfirmingPrint,
     }
 }

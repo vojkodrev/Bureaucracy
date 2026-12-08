@@ -25,7 +25,11 @@
             {{end}}
         </tr>{{end}}</tbody></table>
         {{if not .WithoutAmounts}}<div class="totals">
-            <strong>Znesek brez DDV</strong><strong>{{.Document.NetTotal}}</strong>
+            {{if .Document.DiscountTotal}}
+            <span>Znesek skupaj brez popusta</span><span>{{.Document.NetBeforeDiscount}}</span>
+            <span>Obračunani popust</span><span>{{.Document.DiscountTotal}}</span>
+            {{end}}
+            <strong{{if .Document.DiscountTotal}} class="total-rule"{{end}}>Znesek brez DDV</strong><strong>{{.Document.NetTotal}}</strong>
             <strong>DDV</strong><strong>{{.Document.TaxTotal}}</strong>
             <strong>Skupaj z DDV</strong><strong>{{.Document.GrossTotal}}</strong>
         </div>{{end}}

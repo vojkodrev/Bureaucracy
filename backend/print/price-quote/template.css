@@ -132,6 +132,11 @@ main {
     padding-right: 1mm;
 }
 
+.total-rule,
+.total-rule + strong {
+    border-top: 0.3mm solid #111;
+}
+
 .payable {
     display: flex;
     justify-content: space-between;

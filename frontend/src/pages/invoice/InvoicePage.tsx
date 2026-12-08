@@ -1,8 +1,13 @@
+import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
 import WarningAlert from '@/components/WarningAlert'
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
+import {
+    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+    AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -10,16 +15,20 @@ import { Textarea } from '@/components/ui/textarea'
 import { dateAfterDays } from '@/lib/dates'
 import { sendDocumentEmail } from '@/lib/document-email'
 import { toast } from '@/lib/toast'
+import GoodsReceiptConversionDialog from '../goods-receipt/GoodsReceiptConversionDialog'
 import CustomerInputFields from './CustomerInputFields'
 import GeneralInformationInput from './GeneralInformationInput'
+import { useInvoiceNumberRefresh } from './hooks/useInvoiceNumberRefresh'
 import InvoiceNumberAlert from './InvoiceNumberAlert'
 import InvoiceMenu from './InvoiceMenu'
 import InvoiceSummary from './InvoiceSummary'
 import PaidInvoiceEmailAlert from './PaidInvoiceEmailAlert'
 import Products from './Products'
+import SaveBeforeConversionAlert from './SaveBeforeConversionAlert'
 import UnsavedInvoiceAlerts from './UnsavedInvoiceAlerts'
 import TaxConfirmationAlert from './TaxConfirmationAlert'
 import { useInvoiceCreditNoteConversion } from './hooks/useInvoiceCreditNoteConversion'
+import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
 import { useInvoiceDeliveryNoteConversion } from './hooks/useInvoiceDeliveryNoteConversion'
 import { useInvoiceDraft } from './hooks/useInvoiceDraft'
 import { useInvoiceDuplicate } from './hooks/useInvoiceDuplicate'
@@ -29,14 +38,17 @@ import { useInvoiceHalcomExport } from './hooks/useInvoiceHalcomExport'
 import { useInvoiceKeyboardShortcuts } from './hooks/useInvoiceKeyboardShortcuts'
 import { useInvoiceLoader } from './hooks/useInvoiceLoader'
 import { useInvoiceNumberNavigation } from './hooks/useInvoiceNumberNavigation'
+import { useInvoicePriceQuoteConversion } from './hooks/useInvoicePriceQuoteConversion'
 import { useInvoicePrint } from './hooks/useInvoicePrint'
 import { useInvoiceRevert } from './hooks/useInvoiceRevert'
 import { useInvoiceSave } from './hooks/useInvoiceSave'
 import { useInvoiceXmlExport } from './hooks/useInvoiceXmlExport'
 import { useInvoiceTaxConfirmation } from './hooks/useInvoiceTaxConfirmation'
+import { useSavedInvoiceActions } from './hooks/useSavedInvoiceActions'
 import { useUnsavedInvoiceGuard } from './hooks/useUnsavedInvoiceGuard'
 
 function InvoicePage() {
+    const [goodsReceiptDialogOpen, setGoodsReceiptDialogOpen] = useState(false)
     const { invoiceNumber: routeInvoiceNumber } = useParams()
     const navigate = useNavigate()
     const draftState = useInvoiceDraft()
@@ -58,11 +70,19 @@ function InvoicePage() {
     const creditNoteConversion = useInvoiceCreditNoteConversion({
         draft, navigate, allowNavigation: guard.allowNavigation,
     })
+    const priceQuoteConversion = useInvoicePriceQuoteConversion({
+        draft, navigate, allowNavigation: guard.allowNavigation,
+    })
 
+    const taxConfirmation = useInvoiceTaxConfirmation({
+        invoiceNumber: draft.invoiceNumber,
+        onConfirmed: loader.setTaxConfirmation,
+    })
     const save = useInvoiceSave({
-        invoiceId: loader.invoiceId, draft, routeInvoiceNumber,
-        isLoading: loader.isLoading, loadError: loader.error, navigate,
+        invoiceId: loader.invoiceId, invoiceBusinessYear: loader.invoiceBusinessYear, draft, routeInvoiceNumber,
+        isLoading: loader.isLoading, isTaxConfirming: taxConfirmation.isConfirming, loadError: loader.error, navigate,
         markClean: draftState.markClean, allowNavigation: guard.allowNavigation,
+        markClosingTextClean: draftState.markClosingTextClean,
         reloadAfterSave: loader.reloadAfterSave,
     })
     const duplicate = useInvoiceDuplicate({
@@ -72,26 +92,35 @@ function InvoicePage() {
         setBusinessYear: loader.setBusinessYear, setRequestErrors: loader.setRequestErrors,
         preserveDuplicateDraft: loader.preserveDuplicateDraft, allowNavigation: guard.allowNavigation,
     })
-    const print = useInvoicePrint({
-        invoiceId: loader.invoiceId, invoiceNumber: draft.invoiceNumber,
+    const { isInvoiceReady, canRequestSavedInvoiceAction, canUseSavedInvoice } = useSavedInvoiceActions({
+        invoiceNumber: draft.invoiceNumber,
+        invoiceId: loader.invoiceId,
         hasUnsavedChanges: draftState.hasUnsavedChanges,
-        isLoading: loader.isLoading, loadError: loader.error,
-        isSaving: save.isSaving, isDuplicating: duplicate.isDuplicating,
+        isLoading: loader.isLoading,
+        loadError: loader.error,
+        isSaving: save.isSaving,
+        isDuplicating: duplicate.isDuplicating,
+    })
+    const { requestConversion, confirmingUnsavedConversion, setConfirmingUnsavedConversion } =
+        useDocumentConversionGuard(isInvoiceReady, canUseSavedInvoice)
+    const print = useInvoicePrint({
+        invoiceNumber: draft.invoiceNumber,
+        canPrint: canUseSavedInvoice,
         canSave: save.canSave,
     })
     const email = useInvoiceEmail({
-        canEmail: print.canPrint,
+        canEmail: canUseSavedInvoice,
         canSave: save.canSave,
         total: draftState.totalIncludingVat,
         paidAmount: draft.paidAmount,
     })
     const xmlExport = useInvoiceXmlExport({
         invoiceNumber: draft.invoiceNumber,
-        canExport: print.canPrint, canSave: save.canSave,
+        canExport: canUseSavedInvoice, canSave: save.canSave,
     })
     const halcomExport = useInvoiceHalcomExport({
         invoiceNumber: draft.invoiceNumber,
-        canExport: print.canPrint, canSave: save.canSave,
+        canExport: canUseSavedInvoice, canSave: save.canSave,
     })
     const revert = useInvoiceRevert({
         routeInvoiceNumber, hasUnsavedChanges: draftState.hasUnsavedChanges,
@@ -100,13 +129,14 @@ function InvoicePage() {
         clearSaveError: () => save.setSaveError(null),
         clearPrintError: () => print.setPrintError(null), reload: loader.reload,
     })
-    const taxConfirmation = useInvoiceTaxConfirmation({
-        invoiceNumber: draft.invoiceNumber,
-        canConfirm: print.canPrint,
-        canSave: save.canSave,
-        onConfirmed: loader.setTaxConfirmation,
-    })
     useInvoiceKeyboardShortcuts(() => { void save.requestSave() }, print.printInvoice)
+    const numberRefresh = useInvoiceNumberRefresh({
+        invoiceNumber: draft.invoiceNumber,
+        businessYear: loader.invoiceBusinessYear ?? undefined,
+        disabled: loader.hasCreditNotes || loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
+        setDraft,
+        setRequestErrors: loader.setRequestErrors,
+    })
     const errors = [
         ['invoice', 'Invoice could not be loaded', 'The invoice data could not be retrieved.', loader.error],
         ['print', 'Invoice could not be printed', 'The invoice PDF could not be prepared.', print.printError],
@@ -114,7 +144,7 @@ function InvoicePage() {
         ['halcom', 'Halcom package could not be exported', 'The invoice package could not be prepared.', halcomExport.exportError],
         ['save', 'Invoice could not be saved', 'Your changes were not saved.', save.saveError],
         ['latest', 'Latest invoice number could not be loaded', 'Invoice navigation may be unavailable.', navigation.latestInvoiceNumberError],
-        ['next', 'Next invoice number could not be loaded', 'A number could not be assigned to the new invoice.', loader.requestErrors.nextInvoiceNumber],
+        ['next', 'Next invoice number could not be loaded', 'The next number could not be assigned to the invoice.', loader.requestErrors.nextInvoiceNumber],
         ['template', 'Invoice text template could not be loaded', 'The new invoice was opened without its default text.', loader.requestErrors.invoiceTextTemplate],
         ['year', 'Business year could not be loaded', 'The invoice business-year details are unavailable.', loader.requestErrors.businessYear],
         ['current-year', 'Current business year could not be loaded', 'The invoice could not be duplicated.', loader.requestErrors.currentBusinessYear],
@@ -123,6 +153,7 @@ function InvoicePage() {
         ['due-date', 'Due date could not be recalculated', 'The customer payment term could not be loaded.', dueDate.error],
         ['tax-confirmation', 'Invoice could not be tax confirmed', 'The invoice was not confirmed by FURS.', taxConfirmation.error],
         ['convert', 'Invoice could not be converted', 'The delivery note draft could not be prepared.', deliveryNoteConversion.error],
+        ['convert-price-quote', 'Invoice could not be converted', 'The price quote draft could not be prepared.', priceQuoteConversion.error],
         [
             'convert-credit-note',
             'Invoice could not be converted',
@@ -148,26 +179,39 @@ function InvoicePage() {
                 <WarningAlert key={key} title={title} description={description} warning={warning} />)}
         </div>}
         <div className="mb-6 flex items-center gap-2">
-            <InvoiceMenu canSave={save.canSave} canPrint={print.canRequestPrint} canEmail={print.canRequestPrint}
-                canExportXml={print.canRequestPrint} isExportingXml={xmlExport.isExporting}
+            <InvoiceMenu canSave={save.canSave} canSaveClosingText={save.canSaveClosingText}
+                canPrint={canRequestSavedInvoiceAction} canEmail={canRequestSavedInvoiceAction}
+                canExportXml={canRequestSavedInvoiceAction} isExportingXml={xmlExport.isExporting}
                 isExportingHalcom={halcomExport.isExporting}
-                canTaxConfirm={print.canRequestPrint} isTaxConfirming={taxConfirmation.isConfirming}
+                canTaxConfirm={canRequestSavedInvoiceAction} isTaxConfirming={taxConfirmation.isConfirming}
                 canRevert={revert.canRevert}
                 canDuplicate={loader.invoiceId != null && !loader.isLoading && !save.isSaving}
                 isSaving={save.isSaving} isDuplicating={duplicate.isDuplicating}
                 onSave={() => { void save.requestSave() }} onPrint={print.printInvoice}
+                onSaveClosingText={() => { void save.requestSaveClosingText() }}
                 onEmail={email.requestEmail} onRevert={revert.requestRevert}
                 onExportXml={() => { void xmlExport.exportXml() }}
                 onExportHalcom={() => { void halcomExport.exportHalcom() }}
-                onTaxConfirm={taxConfirmation.request}
-                onConvertToDeliveryNote={deliveryNoteConversion.convertToDeliveryNote}
-                onConvertToCreditNote={creditNoteConversion.convertToCreditNote}
+                onTaxConfirm={() => taxConfirmation.request({ canConfirm: canUseSavedInvoice, canSave: save.canSave })}
+                onConvertToDeliveryNote={() => requestConversion(deliveryNoteConversion.convertToDeliveryNote)}
+                onConvertToCreditNote={() => requestConversion(creditNoteConversion.convertToCreditNote)}
+                onConvertToGoodsReceipt={() => requestConversion(() => setGoodsReceiptDialogOpen(true))}
+                onConvertToPriceQuote={() => requestConversion(priceQuoteConversion.convertToPriceQuote)}
                 onDuplicate={() => { void duplicate.duplicate() }} />
             <Button type="button" variant="outline" size="icon" aria-label="Previous invoice"
                 disabled={!navigation.canNavigatePrevious} onClick={navigation.navigatePrevious}><ChevronLeft /></Button>
             <Button type="button" variant="outline" size="icon" aria-label="Next invoice"
                 disabled={!navigation.canNavigateNext} onClick={navigation.navigateNext}><ChevronRight /></Button>
         </div>
+        {goodsReceiptDialogOpen && (
+            <GoodsReceiptConversionDialog
+                source="Invoice"
+                conversionDate={draft.serviceDate ?? draft.invoiceDate}
+                items={draft.invoiceItems}
+                onClose={() => setGoodsReceiptDialogOpen(false)}
+                allowNavigation={guard.allowNavigation}
+            />
+        )}
         <EmailDocumentDialog open={email.dialogOpen} documentName="invoice"
             customerId={draft.customerId} customerName={draft.customerName}
             businessYear={loader.businessYear}
@@ -188,10 +232,31 @@ function InvoicePage() {
         <TaxConfirmationAlert open={taxConfirmation.dialogOpen} pending={taxConfirmation.isConfirming}
             alreadyConfirmed={loader.taxConfirmation != null}
             onOpenChange={taxConfirmation.setDialogOpen}
-            onConfirm={() => { void taxConfirmation.confirm() }} />
+            onConfirm={() => { if (canUseSavedInvoice) void taxConfirmation.confirm() }} />
+        <AlertDialog open={deliveryNoteConversion.existingNumber !== null}
+            onOpenChange={(open) => { if (!open) deliveryNoteConversion.dismissConfirmation() }}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Delivery note already exists</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Delivery note {deliveryNoteConversion.existingNumber} already exists.
+                        Do you want to convert the invoice anyway?
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={deliveryNoteConversion.convertAnyway}>
+                        Convert anyway
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
         <InvoiceNumberAlert invoiceNumber={draft.invoiceNumber.trim()} warning={save.invoiceNumberWarning}
             onOpenChange={(open) => { if (!open) save.setInvoiceNumberWarning(null) }}
             onConfirm={() => { void save.confirmSave() }} />
+        <SaveBeforeConversionAlert documentName="invoice" open={confirmingUnsavedConversion}
+            onOpenChange={setConfirmingUnsavedConversion}
+            onSave={() => { void save.requestSave() }} canSave={save.canSave && !save.isSaving} />
         <UnsavedInvoiceAlerts isNavigationBlocked={guard.blocker.state === 'blocked'}
             isConfirmingRevert={revert.confirmingRevert} isConfirmingDuplicate={duplicate.confirmingDuplicate}
             isConfirmingPrint={print.confirmingPrint}
@@ -234,9 +299,13 @@ function InvoicePage() {
                 onCustomerCountryChange={(v) => setField('customerCountry', v)}
                 onCustomerPaymentTermChange={(term) => setField('dueDate', dateAfterDays(draft.invoiceDate, term))} />
             <GeneralInformationInput invoiceNumber={draft.invoiceNumber} businessYear={loader.businessYear}
+                invoiceNumberDisabled={loader.hasCreditNotes}
                 invoiceDate={draft.invoiceDate} dueDate={draft.dueDate} serviceDate={draft.serviceDate}
                 purchaseOrderNumber={draft.purchaseOrderNumber}
                 onInvoiceNumberChange={(v) => setField('invoiceNumber', v)}
+                onRefreshNumber={() => { void numberRefresh.refresh() }}
+                canRefreshNumber={numberRefresh.canRefresh}
+                isRefreshingNumber={numberRefresh.isRefreshing}
                 onInvoiceDateChange={(v) => setField('invoiceDate', v)}
                 onDueDateChange={(v) => setField('dueDate', v)}
                 onRecalculateDueDate={() => { void dueDate.recalculate() }}

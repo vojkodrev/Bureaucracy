@@ -13,11 +13,12 @@ import type { CreditNoteSearchCriteria } from './types'
 
 type Props = {
     search: CreditNoteSearchCriteria
+    isLoading: boolean
     onSubmit: (search: CreditNoteSearchCriteria) => void
     onReset: () => void
 }
 
-export default function CreditNoteSearchForm({ search, onSubmit, onReset }: Props) {
+export default function CreditNoteSearchForm({ search, isLoading, onSubmit, onReset }: Props) {
     const [customerId, setCustomerId] = useState(search.customerId)
     const [customerName, setCustomerName] = useState(search.customerName)
     const [productCode, setProductCode] = useState(search.productCode)
@@ -30,6 +31,7 @@ export default function CreditNoteSearchForm({ search, onSubmit, onReset }: Prop
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         const data = new FormData(event.currentTarget)
         const value = (name: string) => String(data.get(name) ?? '').trim()
         onSubmit({
@@ -143,7 +145,7 @@ export default function CreditNoteSearchForm({ search, onSubmit, onReset }: Prop
                     </FieldGroup>
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" disabled={isLoading}>Search</Button>
                     <Button type="reset" variant="outline">Clear</Button>
                 </CardFooter>
             </Card>

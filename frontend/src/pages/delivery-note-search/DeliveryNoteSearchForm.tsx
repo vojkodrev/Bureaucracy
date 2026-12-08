@@ -12,12 +12,14 @@ import type { DeliveryNoteSearchCriteria } from './types'
 
 type Props = {
     search: DeliveryNoteSearchCriteria
+    isLoading: boolean
     onSubmit: (search: DeliveryNoteSearchCriteria) => void
     onReset: () => void
 }
 
 export default function DeliveryNoteSearchForm({
     search,
+    isLoading,
     onSubmit,
     onReset,
 }: Props) {
@@ -30,11 +32,18 @@ export default function DeliveryNoteSearchForm({
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         const data = new FormData(event.currentTarget)
         onSubmit({
             ...search,
             deliveryNoteNumber: String(
                 data.get('deliveryNoteNumber') ?? '',
+            ).trim(),
+            deliveryNoteNumberFrom: String(
+                data.get('deliveryNoteNumberFrom') ?? '',
+            ).trim(),
+            deliveryNoteNumberTo: String(
+                data.get('deliveryNoteNumberTo') ?? '',
             ).trim(),
             customerId: String(data.get('customerId') ?? '').trim(),
             customerName: String(data.get('customerName') ?? '').trim(),
@@ -52,8 +61,8 @@ export default function DeliveryNoteSearchForm({
                 <CardContent>
                     <FieldGroup>
                         <div className="grid gap-6 sm:grid-cols-2">
-                            <FieldGroup>
-                                <Field>
+                            <FieldGroup className="sm:contents">
+                                <Field className="sm:col-start-1 sm:row-start-1">
                                     <FieldLabel htmlFor="delivery-note-number">
                                         Delivery note number
                                     </FieldLabel>
@@ -65,7 +74,39 @@ export default function DeliveryNoteSearchForm({
                                         autoComplete="off"
                                     />
                                 </Field>
-                                <div className="grid gap-6 sm:grid-cols-2">
+                                <div className="grid gap-6 sm:col-start-2 sm:row-start-1 sm:grid-cols-2">
+                                    <Field>
+                                        <FieldLabel htmlFor="delivery-note-number-from">
+                                            Delivery note number from
+                                        </FieldLabel>
+                                        <Input
+                                            id="delivery-note-number-from"
+                                            name="deliveryNoteNumberFrom"
+                                            defaultValue={search.deliveryNoteNumberFrom}
+                                            inputMode="numeric"
+                                            pattern="[0-9]{1,5}"
+                                            maxLength={5}
+                                            placeholder="00850"
+                                            autoComplete="off"
+                                        />
+                                    </Field>
+                                    <Field>
+                                        <FieldLabel htmlFor="delivery-note-number-to">
+                                            Delivery note number to
+                                        </FieldLabel>
+                                        <Input
+                                            id="delivery-note-number-to"
+                                            name="deliveryNoteNumberTo"
+                                            defaultValue={search.deliveryNoteNumberTo}
+                                            inputMode="numeric"
+                                            pattern="[0-9]{1,5}"
+                                            maxLength={5}
+                                            placeholder="00850"
+                                            autoComplete="off"
+                                        />
+                                    </Field>
+                                </div>
+                                <div className="grid gap-6 sm:col-start-1 sm:row-start-2 sm:grid-cols-2">
                                     <DatePickerField
                                         id="delivery-note-date-from"
                                         label="Issue date from"
@@ -82,8 +123,8 @@ export default function DeliveryNoteSearchForm({
                                     />
                                 </div>
                             </FieldGroup>
-                            <FieldGroup>
-                                <div className="grid gap-6 sm:grid-cols-2">
+                            <FieldGroup className="sm:contents">
+                                <div className="grid gap-6 sm:col-start-2 sm:row-start-2 sm:grid-cols-2">
                                     <CustomerPickerField
                                         id="delivery-note-customer-id"
                                         label="Customer ID"
@@ -108,7 +149,7 @@ export default function DeliveryNoteSearchForm({
                                         />
                                     </Field>
                                 </div>
-                                <div className="grid gap-6 sm:grid-cols-2">
+                                <div className="grid gap-6 sm:col-start-2 sm:row-start-3 sm:grid-cols-2">
                                     <ProductPickerField
                                         id="delivery-note-product-code"
                                         label="Product code"
@@ -138,7 +179,7 @@ export default function DeliveryNoteSearchForm({
                     </FieldGroup>
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" disabled={isLoading}>Search</Button>
                     <Button type="reset" variant="outline">Clear</Button>
                 </CardFooter>
             </Card>

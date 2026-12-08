@@ -11,11 +11,12 @@ import type { GoodsReceiptSearchCriteria } from './types'
 
 type Props = {
     search: GoodsReceiptSearchCriteria
+    isLoading: boolean
     onSubmit: (search: GoodsReceiptSearchCriteria) => void
     onReset: () => void
 }
 
-export default function GoodsReceiptSearchForm({ search, onSubmit, onReset }: Props) {
+export default function GoodsReceiptSearchForm({ search, isLoading, onSubmit, onReset }: Props) {
     const [dateFrom, setDateFrom] = useState(() => dateFromSearchValue(search.from))
     const [dateTo, setDateTo] = useState(() => dateFromSearchValue(search.to))
     const [inventoryItemCode, setInventoryItemCode] = useState(search.inventoryItemCode)
@@ -23,9 +24,11 @@ export default function GoodsReceiptSearchForm({ search, onSubmit, onReset }: Pr
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (isLoading) return
         const form = new FormData(event.currentTarget)
         onSubmit({
             ...search,
+            receiptNumber: String(form.get('receiptNumber') ?? '').trim(),
             from: String(form.get('from') ?? ''),
             to: String(form.get('to') ?? ''),
             inventoryItemCode: String(form.get('inventoryItemCode') ?? '').trim(),
@@ -40,6 +43,18 @@ export default function GoodsReceiptSearchForm({ search, onSubmit, onReset }: Pr
                 <CardContent>
                     <FieldGroup>
                         <div className="grid max-w-2xl gap-6">
+                            <div className="grid gap-6 sm:grid-cols-2">
+                                <Field>
+                                    <FieldLabel htmlFor="goods-receipt-search-number">Goods receipt number</FieldLabel>
+                                    <Input
+                                        id="goods-receipt-search-number"
+                                        type="search"
+                                        name="receiptNumber"
+                                        defaultValue={search.receiptNumber}
+                                        autoComplete="off"
+                                    />
+                                </Field>
+                            </div>
                             <div className="grid gap-6 sm:grid-cols-2">
                                 <DatePickerField
                                     id="goods-receipt-date-from"
@@ -83,7 +98,7 @@ export default function GoodsReceiptSearchForm({ search, onSubmit, onReset }: Pr
                     </FieldGroup>
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" disabled={isLoading}>Search</Button>
                     <Button type="reset" variant="outline">Clear</Button>
                 </CardFooter>
             </Card>

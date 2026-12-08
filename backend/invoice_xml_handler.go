@@ -53,6 +53,10 @@ func (handler *InvoiceXMLHandler) Handle(context *gin.Context) {
 		context.JSON(http.StatusNotFound, gin.H{"error": "invoice not found"})
 		return
 	}
+	if err := validateInvoiceCustomerVATNumber(invoice); err != nil {
+		context.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
+		return
+	}
 	document, err := handler.generator.Generate(invoice, *year.Year)
 	if err != nil {
 		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

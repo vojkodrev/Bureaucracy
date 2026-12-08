@@ -14,7 +14,7 @@ import {
     fetchNextDeliveryNoteNumber,
 } from '@/pages/delivery-note-search/delivery-note-search-api'
 import type { DeliveryNote } from '@/pages/delivery-note-search/types'
-import type { DeliveryNoteDraft } from './useDeliveryNoteDraft'
+import { emptyDeliveryNoteDraft, type DeliveryNoteDraft } from './useDeliveryNoteDraft'
 
 export type DeliveryNoteRequestErrors = Partial<Record<
     | 'nextNumber'
@@ -163,19 +163,9 @@ export function useDeliveryNoteLoader(options: Options) {
         }
         finishNavigation()
         const initialDraft: DeliveryNoteDraft = {
-            deliveryNoteNumber: '',
-            customerId: '',
-            customerName: '',
-            customerAddress: '',
-            customerPostalCode: '',
-            customerCity: '',
-            customerCountry: '',
+            ...emptyDeliveryNoteDraft(),
             issueDate: new Date(),
             deliveryDate: new Date(),
-            introductoryText: '',
-            closingText: '',
-            withoutAmounts: false,
-            items: [],
         }
         setDeliveryNoteId(null)
         replaceLoadedDraft(initialDraft)
@@ -211,8 +201,12 @@ export function useDeliveryNoteLoader(options: Options) {
                 closingText: template.closingText ?? '',
             }
             const invoice = takeInvoiceForDeliveryNote()
+            const serviceDate = dateFromValue(invoice?.serviceDate)
             const convertedDraft: DeliveryNoteDraft = invoice ? {
                 ...nextDraft,
+                deliveryNoteNumber: invoice.deliveryNoteNumber || nextDraft.deliveryNoteNumber,
+                issueDate: serviceDate ?? nextDraft.issueDate,
+                deliveryDate: serviceDate ?? nextDraft.deliveryDate,
                 customerId: invoice.customerId,
                 customerName: invoice.customerName,
                 customerAddress: invoice.customerAddress,

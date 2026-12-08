@@ -9,6 +9,7 @@ export type Invoice = {
     customerCountry?: string | null
     amount: number | null
     creditedAmount?: number
+    creditNoteCount?: number
     paidAmount?: number | null
     purchaseOrderNumber?: string | null
     deliveryNoteNumber?: string | null
