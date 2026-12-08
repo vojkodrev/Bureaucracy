@@ -39,10 +39,10 @@ const productInvoiceCountQuery = `
     }
 `
 
-export async function fetchProduct(productCode: string, signal?: AbortSignal): Promise<Product> {
+export async function fetchProduct(businessYear: string, productCode: string, signal?: AbortSignal): Promise<Product> {
     const result = await postGraphql<{ data?: { product: Product | null }; errors?: { message: string }[] }>(
         productQuery(),
-        { businessYear: getSelectedBusinessYear(), productCode },
+        { businessYear, productCode },
         signal,
     )
     if (!result.data?.product) throw new Error(`Product ${productCode} was not found`)
@@ -71,6 +71,15 @@ export async function postSaveProduct(product: Record<string, unknown>): Promise
     }>(saveProductMutation, { businessYear: getSelectedBusinessYear(), product })
     if (!result.data?.saveProduct) throw new Error('Saving product returned no product')
     return result.data.saveProduct
+}
+
+export async function postDeleteProduct(businessYear: string, productId: number) {
+    const result = await postGraphql<{ data?: { deleteProduct: boolean } }>(`
+        mutation DeleteProduct($businessYear: String!, $productId: Int!) {
+            deleteProduct(businessYear: $businessYear, productId: $productId)
+        }
+    `, { businessYear, productId })
+    if (!result.data?.deleteProduct) throw new Error('Deleting product failed')
 }
 
 export async function fetchProductInvoiceCount(productCode: string, signal?: AbortSignal): Promise<number> {

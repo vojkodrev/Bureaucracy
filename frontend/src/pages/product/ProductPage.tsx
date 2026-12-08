@@ -1,5 +1,10 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import DuplicateIdentifierAlert from '@/components/DuplicateIdentifierAlert'
+import {
+    AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+    AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import { isStorageOnlyUser } from '@/lib/auth'
 import ProductDetails from './ProductDetails'
 import ProductErrors from './ProductErrors'
@@ -8,6 +13,7 @@ import ProductPricing from './ProductPricing'
 import ProductRelatedData from './ProductRelatedData'
 import ProductUsageAlert from './ProductUsageAlert'
 import UnsavedProductAlerts from './UnsavedProductAlerts'
+import { useProductDelete } from './hooks/useProductDelete'
 import { useProductDraft } from './hooks/useProductDraft'
 import { useProductDuplicate } from './hooks/useProductDuplicate'
 import { useProductKeyboardShortcuts } from './hooks/useProductKeyboardShortcuts'
@@ -47,22 +53,31 @@ function ProductPage() {
         clearDuplicateError: () => duplicate.setDuplicateError(null),
         replaceDraft: setDraft, markClean: draftState.markClean, reload: loader.reload,
     })
-    useProductKeyboardShortcuts(() => { if (!storageOnly) void save.requestSave() })
+    const deletion = useProductDelete({
+        routeProductCode, productId: loader.productId, productBusinessYear: loader.productBusinessYear,
+        disabled: storageOnly || loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
+        allowNavigation: guard.allowNavigation, navigate,
+    })
+    useProductKeyboardShortcuts(() => {
+        if (!storageOnly && !deletion.dialogOpen && !deletion.isDeleting) void save.requestSave()
+    })
 
     return (
         <div className="max-w-5xl p-4">
             <ProductErrors loadError={loader.error}
-                saveError={save.saveError ?? duplicate.duplicateError} />
+                saveError={save.saveError ?? duplicate.duplicateError} deleteError={deletion.error} />
             <ProductMenu
                 readOnly={storageOnly}
-                canSave={save.canSave}
-                canRevert={revert.canRevert}
-                canDuplicate={loader.productId != null && !loader.isLoading && !save.isSaving}
+                canSave={save.canSave && !deletion.isDeleting}
+                canRevert={revert.canRevert && !deletion.isDeleting}
+                canDuplicate={loader.productId != null && !loader.isLoading && !save.isSaving && !deletion.isDeleting}
+                canDelete={deletion.canDelete}
                 isSaving={save.isSaving}
                 isDuplicating={duplicate.isDuplicating}
                 onSave={() => { void save.requestSave() }}
                 onRevert={revert.requestRevert}
                 onDuplicate={() => { void duplicate.duplicate() }}
+                onDelete={deletion.requestDelete}
                 canCreateInventoryItem={loader.productId != null && !loader.isLoading}
                 onCreateInventoryItem={() => {
                     const params = new URLSearchParams({
@@ -72,6 +87,24 @@ function ProductPage() {
                     void navigate(`/inventory-item?${params.toString()}`)
                 }}
             />
+            <AlertDialog open={deletion.dialogOpen} onOpenChange={deletion.onDialogOpenChange}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Delete product {routeProductCode}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This permanently deletes the saved product.
+                            {draftState.hasUnsavedChanges && ' Your unsaved changes will also be lost.'}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={deletion.isDeleting}>Cancel</AlertDialogCancel>
+                        <Button type="button" variant="destructive" disabled={!deletion.canDelete}
+                            onClick={() => { void deletion.confirmDelete() }}>
+                            {deletion.isDeleting ? 'Deleting…' : 'Delete product'}
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             <ProductUsageAlert
                 productCode={routeProductCode ?? draft.productCode}
                 invoiceCount={save.invoiceCountWarning}

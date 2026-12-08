@@ -3,12 +3,14 @@ import ErrorAlert from '@/components/ErrorAlert'
 type Props = {
     loadError: string | null
     saveError: string | null
+    deleteError: string | null
 }
 
-function ProductErrors({ loadError, saveError }: Props) {
+function ProductErrors({ loadError, saveError, deleteError }: Props) {
     const errors = [
         ['load', 'Product could not be loaded', 'The product data could not be retrieved.', loadError],
         ['save', 'Product could not be saved', 'Your changes were not saved.', saveError],
+        ['delete', 'Product could not be deleted', 'The request to delete the product failed.', deleteError],
     ] as const
 
     if (!errors.some(([, , , error]) => error)) return null

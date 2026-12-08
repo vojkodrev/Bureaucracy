@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { getSelectedBusinessYear } from '@/lib/business-year'
 import { fetchNextProductCode, fetchProduct } from '../product-api'
 import { productDraft } from './useProductDraft'
 import type { ProductDraft } from './useProductDraft'
@@ -22,22 +23,26 @@ export function useProductLoader({
     const markLoadedDraftClean = useEffectEvent(markClean)
     const finishNavigation = useEffectEvent(disallowNavigation)
     const requestKey = `${routeProductCode ?? ''}:${reloadVersion}`
-    const [loadResult, setLoadResult] = useState({
-        requestKey: '__initial__', error: null as string | null,
-    })
+    const [loadResult, setLoadResult] = useState<{
+        requestKey: string
+        error: string | null
+        businessYear?: string
+    }>({ requestKey: '__initial__', error: null })
     const isLoading = Boolean(routeProductCode) && loadResult.requestKey !== requestKey
     const error = loadResult.requestKey === requestKey ? loadResult.error : null
+    const productBusinessYear = loadResult.requestKey === requestKey ? loadResult.businessYear : undefined
 
     useEffect(() => {
         if (!routeProductCode) return
         const controller = new AbortController()
-        void fetchProduct(routeProductCode, controller.signal).then((product) => {
+        const businessYear = getSelectedBusinessYear()
+        void fetchProduct(businessYear, routeProductCode, controller.signal).then((product) => {
             const loadedDraft = productDraft(product)
             setProductId(product.id)
             replaceLoadedDraft(loadedDraft)
             markLoadedDraftClean(loadedDraft)
             finishNavigation()
-            setLoadResult({ requestKey, error: null })
+            setLoadResult({ requestKey, error: null, businessYear })
         }).catch((requestError: unknown) => {
             if (wasAborted(requestError)) return
             setLoadResult({
@@ -76,6 +81,7 @@ export function useProductLoader({
 
     return {
         productId,
+        productBusinessYear,
         setProductId,
         isLoading,
         error,

@@ -845,5 +845,6 @@ type Mutation {
   saveDeliveryNote(businessYear: String!, deliveryNote: DeliveryNoteInput!): DeliveryNote!
   deleteDeliveryNote(businessYear: String!, deliveryNoteId: Int!): Boolean!
   saveProduct(businessYear: String!, product: ProductInput!): Product!
+  deleteProduct(businessYear: String!, productId: Int!): Boolean!
   saveInventoryItem(businessYear: String!, inventoryItem: InventoryItemInput!): InventoryItem!
 }

@@ -129,6 +129,50 @@ func (repository *ProductRepository) Save(ctx context.Context, businessYear stri
 	return repository.GetByCode(ctx, businessYear, input.ProductCode)
 }
 
+func (repository *ProductRepository) Delete(ctx context.Context, businessYear string, productID int) error {
+	if !businessYearPattern.MatchString(businessYear) {
+		return fmt.Errorf("businessYear must contain only digits")
+	}
+	if productID <= 0 {
+		return fmt.Errorf("productId must be positive")
+	}
+
+	masterDatabase := fmt.Sprintf("BIRO%s3", businessYear)
+	documentDatabase := fmt.Sprintf("BIRO%s5", businessYear)
+	// Document line descriptions are looked up by product code.
+	result, err := repository.database.ExecContext(ctx, fmt.Sprintf(`
+		DELETE product
+		FROM [%[1]s].[dbo].[Artikel] product
+		WHERE product.RecNo = @id
+		  AND NOT EXISTS (
+			SELECT 1 FROM [%[2]s].[dbo].[RacuniSpecifikacija] WITH (HOLDLOCK)
+			WHERE Artikel = product.Artikel AND ISNULL(Deleted, 0) = 0
+		  )
+		  AND NOT EXISTS (
+			SELECT 1 FROM [%[2]s].[dbo].[DobropisSpecifikacija] WITH (HOLDLOCK)
+			WHERE Artikel = product.Artikel AND ISNULL(Deleted, 0) = 0
+		  )
+		  AND NOT EXISTS (
+			SELECT 1 FROM [%[2]s].[dbo].[DobavniceIzdajaSpecifikacija] WITH (HOLDLOCK)
+			WHERE Artikel = product.Artikel AND ISNULL(Deleted, 0) = 0
+		  )
+		  AND NOT EXISTS (
+			SELECT 1 FROM [%[2]s].[dbo].[PredracuniSpecifikacija] WITH (HOLDLOCK)
+			WHERE Artikel = product.Artikel AND ISNULL(Deleted, 0) = 0
+		  )`, masterDatabase, documentDatabase), sql.Named("id", productID))
+	if err != nil {
+		return fmt.Errorf("delete product: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check deleted product: %w", err)
+	}
+	if affected != 1 {
+		return fmt.Errorf("product has already been removed or is used on a document")
+	}
+	return nil
+}
+
 func trimmedProductString(value *string) *string {
 	if value == nil {
 		return nil
