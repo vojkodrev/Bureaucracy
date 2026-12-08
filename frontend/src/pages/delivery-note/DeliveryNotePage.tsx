@@ -20,6 +20,7 @@ import DeliveryNoteGeneralInformation from './DeliveryNoteGeneralInformation'
 import DeliveryNoteMenu from './DeliveryNoteMenu'
 import DeliveryNoteNumberAlert from './DeliveryNoteNumberAlert'
 import DeliveryNoteSummary from './DeliveryNoteSummary'
+import { useDeliveryNoteDelete } from './hooks/useDeliveryNoteDelete'
 import { useDeliveryNoteDraft } from './hooks/useDeliveryNoteDraft'
 import { useDeliveryNoteDuplicate } from './hooks/useDeliveryNoteDuplicate'
 import { useDeliveryNoteInvoiceConversion } from './hooks/useDeliveryNoteInvoiceConversion'
@@ -87,6 +88,17 @@ export default function DeliveryNotePage() {
         !loader.isLoading && !loader.error && !save.isSaving && !duplicate.isDuplicating,
         loader.deliveryNoteId != null && !draftState.hasUnsavedChanges,
     )
+    const deletion = useDeliveryNoteDelete({
+        routeNumber,
+        deliveryNoteId: loader.deliveryNoteId,
+        businessYearCode: loader.loadedBusinessYearCode,
+        isLoading: loader.isLoading,
+        loadError: loader.error,
+        isSaving: save.isSaving,
+        isDuplicating: duplicate.isDuplicating,
+        allowNavigation: guard.allowNavigation,
+        navigate,
+    })
     const print = useDeliveryNotePrint({
         deliveryNoteId: loader.deliveryNoteId,
         deliveryNoteNumber: draft.deliveryNoteNumber,
@@ -110,8 +122,8 @@ export default function DeliveryNotePage() {
         reload: loader.reload,
     })
     useDeliveryNoteKeyboardShortcuts(
-        () => { void save.requestSave() },
-        print.printDeliveryNote,
+        () => { if (!deletion.dialogOpen) void save.requestSave() },
+        () => { if (!deletion.dialogOpen) print.printDeliveryNote() },
     )
 
     const numberRefresh = useDeliveryNoteNumberRefresh({
@@ -139,6 +151,12 @@ export default function DeliveryNotePage() {
             'Delivery note could not be printed',
             'The PDF could not be prepared.',
             print.printError,
+        ],
+        [
+            'delete',
+            'Delivery note could not be deleted',
+            `The request to delete delivery note ${routeNumber} failed.`,
+            deletion.error,
         ],
         [
             'navigation',
@@ -209,6 +227,7 @@ export default function DeliveryNotePage() {
                     canSave={save.canSave}
                     canPrint={print.canRequestPrint}
                     canRevert={revert.canRevert}
+                    canDelete={deletion.canDelete}
                     canDuplicate={
                         loader.deliveryNoteId != null
                         && !loader.isLoading
@@ -220,6 +239,7 @@ export default function DeliveryNotePage() {
                     onPrint={print.printDeliveryNote}
                     onRevert={revert.requestRevert}
                     onDuplicate={() => { void duplicate.duplicate() }}
+                    onDelete={deletion.requestDelete}
                     onConvertToInvoice={() => requestConversion(invoiceConversion.convertToInvoice)}
                     onConvertToGoodsReceipt={() => requestConversion(() => setGoodsReceiptDialogOpen(true))}
                 />
@@ -254,6 +274,24 @@ export default function DeliveryNotePage() {
                 </Button>
             </div>
 
+            <AlertDialog open={deletion.dialogOpen} onOpenChange={deletion.onDialogOpenChange}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Delete delivery note {routeNumber}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This permanently deletes the saved delivery note and its line items.
+                            {draftState.hasUnsavedChanges && ' Your unsaved changes will also be lost.'}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={deletion.isDeleting}>Cancel</AlertDialogCancel>
+                        <Button type="button" variant="destructive" disabled={!deletion.canDelete}
+                            onClick={() => { void deletion.confirmDelete() }}>
+                            {deletion.isDeleting ? 'Deleting…' : 'Delete delivery note'}
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             <DeliveryNoteNumberAlert
                 number={draft.deliveryNoteNumber.trim()}
                 warning={save.numberWarning}

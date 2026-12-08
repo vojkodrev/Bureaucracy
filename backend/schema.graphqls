@@ -843,6 +843,7 @@ type Mutation {
   saveCreditNote(businessYear: String!, creditNote: CreditNoteInput!): CreditNote!
   savePriceQuote(businessYear: String!, priceQuote: PriceQuoteInput!): PriceQuote!
   saveDeliveryNote(businessYear: String!, deliveryNote: DeliveryNoteInput!): DeliveryNote!
+  deleteDeliveryNote(businessYear: String!, deliveryNoteId: Int!): Boolean!
   saveProduct(businessYear: String!, product: ProductInput!): Product!
   saveInventoryItem(businessYear: String!, inventoryItem: InventoryItemInput!): InventoryItem!
 }

@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { getSelectedBusinessYear } from '@/lib/business-year'
 import { fetchBusinessYear } from '@/lib/business-year-api'
 import { dateFromSearchValue } from '@/lib/dates'
 import { cityWithoutPostalCode } from '@/lib/postal-address'
@@ -80,6 +81,7 @@ export function useDeliveryNoteLoader(options: Options) {
     const requestKey = `${options.routeNumber ?? ''}:${reloadVersion}`
     const [loadResult, setLoadResult] = useState({
         requestKey: '__initial__',
+        businessYearCode: null as string | null,
         error: null as string | null,
     })
     const [warningResult, setWarningResult] = useState({
@@ -102,7 +104,8 @@ export function useDeliveryNoteLoader(options: Options) {
     useEffect(() => {
         if (!options.routeNumber) return
         const controller = new AbortController()
-        void fetchDeliveryNote(options.routeNumber, controller.signal)
+        const businessYearCode = getSelectedBusinessYear()
+        void fetchDeliveryNote(options.routeNumber, controller.signal, businessYearCode)
             .then((note) => {
                 const nextDraft = draftFromDeliveryNote(note)
                 const headerTotal = currencyCents(note.amount ?? 0)
@@ -121,7 +124,7 @@ export function useDeliveryNoteLoader(options: Options) {
                 replaceLoadedDraft(nextDraft)
                 markLoadedDraftClean(nextDraft)
                 finishNavigation()
-                setLoadResult({ requestKey, error: null })
+                setLoadResult({ requestKey, businessYearCode, error: null })
                 setWarningResult({
                     requestKey,
                     warnings: [
@@ -144,6 +147,7 @@ export function useDeliveryNoteLoader(options: Options) {
                 pendingRevert.current = false
                 setLoadResult({
                     requestKey,
+                    businessYearCode: null,
                     error: errorMessage(
                         requestError,
                         'Loading delivery note failed',
@@ -264,6 +268,7 @@ export function useDeliveryNoteLoader(options: Options) {
         deliveryNoteId,
         setDeliveryNoteId,
         businessYear,
+        loadedBusinessYearCode: loadResult.requestKey === requestKey ? loadResult.businessYearCode : null,
         setBusinessYear,
         isLoading,
         error,
