@@ -27,4 +27,4 @@ These instructions apply throughout the repository.
      - In Windows PowerShell, check `$LASTEXITCODE` after `git add` and stop on failure before running `git commit -m '<message>'`.
   3. After the commit succeeds, run `git status --short` to verify the working tree and report the commit hash.
 - Push only when I explicitly ask you to push.
-- If an authorized push requires force, use `git push --force-with-lease`. Never use `--force`.
+- If you need to force-push, use `git push --force-with-lease`.
