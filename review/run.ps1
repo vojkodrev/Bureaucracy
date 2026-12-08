@@ -12,33 +12,7 @@ $draft = Join-Path $reports "$stamp.pending"
 $log = Join-Path $reports "$stamp.log"
 
 try {
-    $extensions = '.go', '.ts', '.tsx', '.js', '.jsx', '.py', '.cs', '.sql', '.ps1', '.sh', '.rb', '.html', '.css', '.graphqls'
-    $excludedDirectories = 'node_modules', 'vendor', 'dist', 'build', 'bin', 'obj', 'runtime', 'review', 'test', 'tests', '__tests__', '__pycache__'
-    $directories = [System.Collections.Generic.Stack[string]]::new()
-    $directories.Push($repository)
-    $sourceFiles = while ($directories.Count -gt 0) {
-        foreach ($entry in Get-ChildItem -LiteralPath ($directories.Pop())) {
-            if ($entry.Name.StartsWith('.') -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                continue
-            }
-            if ($entry.PSIsContainer) {
-                if ($entry.Name -notin $excludedDirectories) { $directories.Push($entry.FullName) }
-            }
-            elseif ($entry.Extension -in $extensions -and
-                    $entry.Name -notmatch '(^test_|_test\.|\.(test|spec)\.|Tests?\.cs$|\.d\.ts$|^generated\.go$|\.min\.)') {
-                $entry.FullName.Substring($repository.Length + 1).Replace('\', '/')
-            }
-        }
-    }
-    if (!$sourceFiles) { throw 'No eligible source files found in the project.' }
-    $startingFile = $sourceFiles | Get-Random
-    $instructions = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'instructions.md')
-    $prompt = @"
-$instructions
-
-Start the review at this project-relative source file:
-$startingFile
-"@
+    $prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'instructions.md')
 
     $codexArguments = @(
         '-a', 'never', 'exec', '-C', $repository, '--ephemeral', '--sandbox', 'read-only',

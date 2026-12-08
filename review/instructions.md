@@ -1,6 +1,13 @@
 # Daily project code review
 
-Begin with the supplied source file. Follow related files as needed, including callers, dependencies, and other implementations of the same behavior. Findings may come from any of the connected files you inspect.
+Choose one starting file uniformly at random before reading source code. Use a read-only shell command to enumerate eligible files from the repository root and sample one from the full list with PowerShell `Get-Random` or an equivalent random sampler. Apply these rules when enumerating candidates:
+
+- Skip hidden entries, names beginning with `.`, and reparse points, including symlinks and junctions.
+- Skip directories named `node_modules`, `vendor`, `dist`, `build`, `bin`, `obj`, `runtime`, `review`, `test`, `tests`, `__tests__`, `__pycache__`, or `BlagajneSample` and their entire contents.
+- Include only files with these extensions: `.go`, `.ts`, `.tsx`, `.js`, `.jsx`, `.py`, `.cs`, `.sql`, `.ps1`, `.sh`, `.rb`, `.html`, `.css`, `.graphqls`.
+- Exclude filenames matching `(^test_|_test\.|\.(test|spec)\.|Tests?\.cs$|\.d\.ts$|^generated\.go$|\.min\.)`. Apply extension, directory-name, and regex matching case-insensitively.
+
+If the candidate list is empty, report that no eligible source files were found. Begin the review with the sampled file. Follow related files as needed, including callers, dependencies, and other implementations of the same behavior. Findings may come from any of the connected files you inspect. Skip `BlagajneSample/` during follow-up searches and inspection.
 
 The repository’s [database](../database/) folder contains database schema descriptions. Consult them to look up relevant tables and columns when you need to understand the code’s database behavior.
 
