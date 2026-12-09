@@ -143,6 +143,7 @@ export function useInvoiceLoader({
 
     useEffect(() => {
         if (routeInvoiceNumber) return
+        setTaxConfirmation(null)
         if (preserveDuplicateRef.current) {
             preserveDuplicateRef.current = false
             finishNavigation()
@@ -160,7 +161,6 @@ export function useInvoiceLoader({
         setInvoiceId(null)
         setCreditedAmount(0)
         setHasCreditNotes(false)
-        setTaxConfirmation(null)
         replaceLoadedDraft(initialDraft)
         clearLoadedDraft()
         setRequestErrors((current) => ({
