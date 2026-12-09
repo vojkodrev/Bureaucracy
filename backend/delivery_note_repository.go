@@ -73,7 +73,9 @@ func (repository *DeliveryNoteRepository) getItems(
 			ds.ZnesekBrezDavka / NULLIF(ds.Kolicina, 0),
 			(ds.ZnesekBrezDavka / NULLIF(ds.Kolicina, 0)) * (CAST(COALESCE(pd.Procent, a.Davek) AS float) / 100),
 			ds.Kolicina, CAST(ds.Rabat AS float),
-			ds.ZnesekBrezDavka * (1 - COALESCE(CAST(ds.Rabat AS float), 0) / 100), ds.Znesek
+			ROUND(ds.ZnesekBrezDavka *
+				(1 - COALESCE(CAST(ds.Rabat AS float), 0) / 100), 2),
+			ds.Znesek
 		FROM [%s].[dbo].[DobavniceIzdajaSpecifikacija] ds
 		LEFT JOIN [%s].[dbo].[Artikel] a ON a.Artikel = ds.Artikel
 		LEFT JOIN [%s].[dbo].[PrometniDavek] pd ON pd.Sifra = ds.SifraDavka

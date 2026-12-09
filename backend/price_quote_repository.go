@@ -74,7 +74,8 @@ func (repository *PriceQuoteRepository) getItems(
 			(ps.ZnesekBrezDavka / NULLIF(ps.Kolicina, 0)) *
 				(CAST(COALESCE(pd.Procent, a.Davek) AS float) / 100),
 			ps.Kolicina, CAST(ps.Rabat AS float),
-			ps.ZnesekBrezDavka * (1 - COALESCE(CAST(ps.Rabat AS float), 0) / 100),
+			ROUND(ps.ZnesekBrezDavka *
+				(1 - COALESCE(CAST(ps.Rabat AS float), 0) / 100), 2),
 			ps.Znesek
 		FROM [%s].[dbo].[PredracuniSpecifikacija] ps
 		LEFT JOIN [%s].[dbo].[Artikel] a ON a.Artikel = ps.Artikel
