@@ -12,7 +12,6 @@ import type { InvoiceDraft } from './useInvoiceDraft'
 
 type Options = {
     invoiceId: number | null
-    invoiceBusinessYear: string | null
     draft: InvoiceDraft
     routeInvoiceNumber?: string
     isLoading: boolean
@@ -26,7 +25,7 @@ type Options = {
 }
 
 export function useInvoiceSave({
-    invoiceId, invoiceBusinessYear, draft, routeInvoiceNumber, isLoading, isTaxConfirming, loadError, navigate, markClean,
+    invoiceId, draft, routeInvoiceNumber, isLoading, isTaxConfirming, loadError, navigate, markClean,
     markClosingTextClean, allowNavigation, reloadAfterSave,
 }: Options) {
     const [isSaving, setIsSaving] = useState(false)
@@ -34,7 +33,7 @@ export function useInvoiceSave({
     const [invoiceNumberWarning, setInvoiceNumberWarning] = useState<InvoiceNumberWarning | null>(null)
     const canSave = Boolean(draft.invoiceNumber.trim()) && !isLoading && !isTaxConfirming && !loadError &&
         (!routeInvoiceNumber || invoiceId != null || draft.invoiceNumber !== routeInvoiceNumber)
-    const canSaveClosingText = invoiceId != null && invoiceBusinessYear != null &&
+    const canSaveClosingText = Boolean(routeInvoiceNumber) && invoiceId != null &&
         !isLoading && !isTaxConfirming && !loadError
 
     const requestSaveClosingText = async () => {
@@ -42,7 +41,7 @@ export function useInvoiceSave({
         setIsSaving(true)
         setSaveError(null)
         try {
-            await postSaveInvoiceClosingText(invoiceBusinessYear, invoiceId, emptyToNull(draft.closingText))
+            await postSaveInvoiceClosingText(invoiceId, emptyToNull(draft.closingText))
             markClosingTextClean(draft.closingText)
             toast.add({ title: 'Invoice closing text saved', type: 'success' })
         } catch (error: unknown) {

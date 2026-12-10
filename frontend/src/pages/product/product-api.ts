@@ -73,6 +73,15 @@ export async function postSaveProduct(product: Record<string, unknown>): Promise
     return result.data.saveProduct
 }
 
+export async function postDeleteProduct(productId: number) {
+    const result = await postGraphql<{ data?: { deleteProduct: boolean } }>(`
+        mutation DeleteProduct($businessYear: String!, $productId: Int!) {
+            deleteProduct(businessYear: $businessYear, productId: $productId)
+        }
+    `, { businessYear: getSelectedBusinessYear(), productId })
+    if (!result.data?.deleteProduct) throw new Error('Deleting product failed')
+}
+
 export async function fetchProductInvoiceCount(productCode: string, signal?: AbortSignal): Promise<number> {
     const result = await postGraphql<{
         data?: { productInvoiceCounts: { productCode: string, invoiceCount: number }[] }

@@ -23,7 +23,7 @@ import { usePriceQuoteDraft, type PriceQuoteConversionDraft } from './hooks/useP
 import { usePriceQuoteDuplicate } from './hooks/usePriceQuoteDuplicate'
 import { usePriceQuoteDueDate } from './hooks/usePriceQuoteDueDate'
 import { usePriceQuoteInvoiceConversion } from './hooks/usePriceQuoteInvoiceConversion'
-import { usePriceQuoteKeyboardShortcuts } from './hooks/usePriceQuoteKeyboardShortcuts'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { usePriceQuoteLoader } from './hooks/usePriceQuoteLoader'
 import { usePriceQuoteNumberNavigation } from './hooks/usePriceQuoteNumberNavigation'
 import { usePriceQuotePrint } from './hooks/usePriceQuotePrint'
@@ -89,7 +89,7 @@ export default function PriceQuotePage() {
         clearSaveError: () => save.setSaveError(null),
         clearPrintError: () => print.setPrintError(null), reload: loader.reload,
     })
-    usePriceQuoteKeyboardShortcuts(() => { void save.requestSave() }, print.printPriceQuote)
+    useKeyboardShortcuts({ onSave: save.requestSave, onPrint: print.printPriceQuote })
     const email = () => {
         if (print.canPrint) setEmailDialogOpen(true)
         else if (save.canSave) setConfirmingEmail(true)

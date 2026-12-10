@@ -111,3 +111,12 @@ export async function saveGoodsReceipt(goodsReceipt: Record<string, unknown>) {
     if (!result.data?.saveGoodsReceipt) throw new Error('Saving goods receipt returned no receipt')
     return result.data.saveGoodsReceipt
 }
+
+export async function postDeleteGoodsReceipt(goodsReceiptId: number) {
+    const result = await postGraphql<{ data?: { deleteGoodsReceipt: boolean } }>(`
+        mutation DeleteGoodsReceipt($businessYear: String!, $goodsReceiptId: Int!) {
+            deleteGoodsReceipt(businessYear: $businessYear, goodsReceiptId: $goodsReceiptId)
+        }
+    `, { businessYear: getSelectedBusinessYear(), goodsReceiptId })
+    if (!result.data?.deleteGoodsReceipt) throw new Error('Deleting goods receipt failed')
+}

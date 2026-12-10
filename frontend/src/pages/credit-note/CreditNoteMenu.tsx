@@ -4,6 +4,7 @@ import {
     MenubarContent,
     MenubarItem,
     MenubarMenu,
+    MenubarSeparator,
     MenubarShortcut,
     MenubarTrigger,
 } from '@/components/ui/menubar'
@@ -24,7 +25,7 @@ export default function CreditNoteMenu(props: Props) {
         <Menubar className="w-fit">
             <MenubarMenu>
                 <MenubarTrigger>File</MenubarTrigger>
-                <MenubarContent className="min-w-52 whitespace-nowrap">
+                <MenubarContent className="min-w-56 whitespace-nowrap">
                     <MenubarItem
                         disabled={!props.canSave || props.isSaving}
                         onClick={props.onSave}
@@ -32,6 +33,7 @@ export default function CreditNoteMenu(props: Props) {
                         <Save />{props.isSaving ? 'Saving…' : 'Save'}
                         <MenubarShortcut>Ctrl+S</MenubarShortcut>
                     </MenubarItem>
+                    <MenubarSeparator />
                     <MenubarItem disabled={!props.canPrint} onClick={props.onPrint}>
                         <Printer />Print
                         <MenubarShortcut>Ctrl+P</MenubarShortcut>
@@ -43,7 +45,7 @@ export default function CreditNoteMenu(props: Props) {
             </MenubarMenu>
             <MenubarMenu>
                 <MenubarTrigger>Edit</MenubarTrigger>
-                <MenubarContent>
+                <MenubarContent className="min-w-44 whitespace-nowrap">
                     <MenubarItem disabled={!props.canRevert} onClick={props.onRevert}>
                         <Undo2 />Revert
                     </MenubarItem>

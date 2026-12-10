@@ -29,13 +29,14 @@ import UnsavedInvoiceAlerts from './UnsavedInvoiceAlerts'
 import TaxConfirmationAlert from './TaxConfirmationAlert'
 import { useInvoiceCreditNoteConversion } from './hooks/useInvoiceCreditNoteConversion'
 import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
+import { useRecordDelete } from '@/hooks/useRecordDelete'
 import { useInvoiceDeliveryNoteConversion } from './hooks/useInvoiceDeliveryNoteConversion'
 import { useInvoiceDraft } from './hooks/useInvoiceDraft'
 import { useInvoiceDuplicate } from './hooks/useInvoiceDuplicate'
 import { useInvoiceDueDate } from './hooks/useInvoiceDueDate'
 import { useInvoiceEmail } from './hooks/useInvoiceEmail'
 import { useInvoiceHalcomExport } from './hooks/useInvoiceHalcomExport'
-import { useInvoiceKeyboardShortcuts } from './hooks/useInvoiceKeyboardShortcuts'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useInvoiceLoader } from './hooks/useInvoiceLoader'
 import { useInvoiceNumberNavigation } from './hooks/useInvoiceNumberNavigation'
 import { useInvoicePriceQuoteConversion } from './hooks/useInvoicePriceQuoteConversion'
@@ -46,6 +47,7 @@ import { useInvoiceXmlExport } from './hooks/useInvoiceXmlExport'
 import { useInvoiceTaxConfirmation } from './hooks/useInvoiceTaxConfirmation'
 import { useSavedInvoiceActions } from './hooks/useSavedInvoiceActions'
 import { useUnsavedInvoiceGuard } from './hooks/useUnsavedInvoiceGuard'
+import { postDeleteInvoice } from './invoice-api'
 
 function InvoicePage() {
     const [goodsReceiptDialogOpen, setGoodsReceiptDialogOpen] = useState(false)
@@ -79,7 +81,7 @@ function InvoicePage() {
         onConfirmed: loader.setTaxConfirmation,
     })
     const save = useInvoiceSave({
-        invoiceId: loader.invoiceId, invoiceBusinessYear: loader.invoiceBusinessYear, draft, routeInvoiceNumber,
+        invoiceId: loader.invoiceId, draft, routeInvoiceNumber,
         isLoading: loader.isLoading, isTaxConfirming: taxConfirmation.isConfirming, loadError: loader.error, navigate,
         markClean: draftState.markClean, allowNavigation: guard.allowNavigation,
         markClosingTextClean: draftState.markClosingTextClean,
@@ -101,6 +103,14 @@ function InvoicePage() {
         isSaving: save.isSaving,
         isDuplicating: duplicate.isDuplicating,
     })
+    const deletion = useRecordDelete({
+        recordCode: routeInvoiceNumber, recordId: loader.invoiceId,
+        recordName: 'Invoice', searchPath: '/invoices/search', deleteRecord: postDeleteInvoice,
+        disabled: loader.isLoading || Boolean(loader.error) || Boolean(loader.taxConfirmation) ||
+            save.isSaving || duplicate.isDuplicating || taxConfirmation.isConfirming,
+        allowNavigation: guard.allowNavigation, navigate,
+    })
+
     const { requestConversion, confirmingUnsavedConversion, setConfirmingUnsavedConversion } =
         useDocumentConversionGuard(isInvoiceReady, canUseSavedInvoice)
     const print = useInvoicePrint({
@@ -129,10 +139,9 @@ function InvoicePage() {
         clearSaveError: () => save.setSaveError(null),
         clearPrintError: () => print.setPrintError(null), reload: loader.reload,
     })
-    useInvoiceKeyboardShortcuts(() => { void save.requestSave() }, print.printInvoice)
+    useKeyboardShortcuts({ onSave: save.requestSave, onPrint: print.printInvoice })
     const numberRefresh = useInvoiceNumberRefresh({
         invoiceNumber: draft.invoiceNumber,
-        businessYear: loader.invoiceBusinessYear ?? undefined,
         disabled: loader.hasCreditNotes || loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
         setDraft,
         setRequestErrors: loader.setRequestErrors,
@@ -143,6 +152,7 @@ function InvoicePage() {
         ['xml', 'Invoice XML could not be exported', 'The invoice XML could not be prepared.', xmlExport.exportError],
         ['halcom', 'Halcom package could not be exported', 'The invoice package could not be prepared.', halcomExport.exportError],
         ['save', 'Invoice could not be saved', 'Your changes were not saved.', save.saveError],
+        ['delete', 'Invoice could not be deleted', `The request to delete invoice ${routeInvoiceNumber} failed.`, deletion.error],
         ['latest', 'Latest invoice number could not be loaded', 'Invoice navigation may be unavailable.', navigation.latestInvoiceNumberError],
         ['next', 'Next invoice number could not be loaded', 'The next number could not be assigned to the invoice.', loader.requestErrors.nextInvoiceNumber],
         ['template', 'Invoice text template could not be loaded', 'The new invoice was opened without its default text.', loader.requestErrors.invoiceTextTemplate],
@@ -186,6 +196,7 @@ function InvoicePage() {
                 canTaxConfirm={canRequestSavedInvoiceAction} isTaxConfirming={taxConfirmation.isConfirming}
                 canRevert={revert.canRevert}
                 canDuplicate={loader.invoiceId != null && !loader.isLoading && !save.isSaving}
+                canDelete={deletion.canDelete}
                 isSaving={save.isSaving} isDuplicating={duplicate.isDuplicating}
                 onSave={() => { void save.requestSave() }} onPrint={print.printInvoice}
                 onSaveClosingText={() => { void save.requestSaveClosingText() }}
@@ -197,12 +208,31 @@ function InvoicePage() {
                 onConvertToCreditNote={() => requestConversion(creditNoteConversion.convertToCreditNote)}
                 onConvertToGoodsReceipt={() => requestConversion(() => setGoodsReceiptDialogOpen(true))}
                 onConvertToPriceQuote={() => requestConversion(priceQuoteConversion.convertToPriceQuote)}
-                onDuplicate={() => { void duplicate.duplicate() }} />
+                onDuplicate={() => { void duplicate.duplicate() }}
+                onDelete={deletion.requestDelete} />
             <Button type="button" variant="outline" size="icon" aria-label="Previous invoice"
                 disabled={!navigation.canNavigatePrevious} onClick={navigation.navigatePrevious}><ChevronLeft /></Button>
             <Button type="button" variant="outline" size="icon" aria-label="Next invoice"
                 disabled={!navigation.canNavigateNext} onClick={navigation.navigateNext}><ChevronRight /></Button>
         </div>
+        <AlertDialog open={deletion.dialogOpen} onOpenChange={deletion.onDialogOpenChange}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Delete invoice {routeInvoiceNumber}?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This permanently deletes the saved invoice and its line items.
+                        {draftState.hasUnsavedChanges && ' Your unsaved changes will also be lost.'}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel disabled={deletion.isDeleting}>Cancel</AlertDialogCancel>
+                    <Button type="button" variant="destructive" disabled={!deletion.canDelete}
+                        onClick={() => { void deletion.confirmDelete() }}>
+                        {deletion.isDeleting ? 'Deleting…' : 'Delete invoice'}
+                    </Button>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
         {goodsReceiptDialogOpen && (
             <GoodsReceiptConversionDialog
                 source="Invoice"

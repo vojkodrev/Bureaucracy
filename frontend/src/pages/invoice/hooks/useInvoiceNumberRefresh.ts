@@ -5,14 +5,13 @@ import type { InvoiceRequestErrors } from './useInvoiceLoader'
 
 type Options = {
     invoiceNumber: string
-    businessYear?: string
     disabled: boolean
     setDraft: Dispatch<SetStateAction<InvoiceDraft>>
     setRequestErrors: Dispatch<SetStateAction<InvoiceRequestErrors>>
 }
 
 export function useInvoiceNumberRefresh({
-    invoiceNumber, businessYear, disabled, setDraft, setRequestErrors,
+    invoiceNumber, disabled, setDraft, setRequestErrors,
 }: Options) {
     const [isRefreshing, setIsRefreshing] = useState(false)
     const canRefresh = !disabled && !isRefreshing
@@ -22,7 +21,7 @@ export function useInvoiceNumberRefresh({
         setIsRefreshing(true)
         setRequestErrors((current) => ({ ...current, nextInvoiceNumber: undefined }))
         try {
-            const number = await fetchNextInvoiceNumber(undefined, businessYear)
+            const number = await fetchNextInvoiceNumber()
             setDraft((current) => current.invoiceNumber === invoiceNumber
                 ? { ...current, invoiceNumber: number }
                 : current)

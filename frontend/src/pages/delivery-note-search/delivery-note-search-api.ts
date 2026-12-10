@@ -142,11 +142,12 @@ export async function fetchDeliveryNotes(
 export async function fetchDeliveryNote(
     deliveryNoteNumber: string,
     signal?: AbortSignal,
+    businessYear = getSelectedBusinessYear(),
 ): Promise<DeliveryNote> {
     const result = await postGraphql<{
         data?: { deliveryNote: DeliveryNote | null }
     }>(noteQuery, {
-        businessYear: getSelectedBusinessYear(),
+        businessYear,
         deliveryNoteNumber,
     }, signal)
     if (!result.data?.deliveryNote) {
@@ -208,6 +209,15 @@ export async function saveDeliveryNote(
         businessYear: getSelectedBusinessYear(),
         deliveryNote,
     })
+}
+
+export async function deleteDeliveryNote(deliveryNoteId: number) {
+    const result = await postGraphql<{ data?: { deleteDeliveryNote: boolean } }>(`
+        mutation DeleteDeliveryNote($businessYear: String!, $deliveryNoteId: Int!) {
+            deleteDeliveryNote(businessYear: $businessYear, deliveryNoteId: $deliveryNoteId)
+        }
+    `, { businessYear: getSelectedBusinessYear(), deliveryNoteId })
+    if (!result.data?.deleteDeliveryNote) throw new Error('Deleting delivery note failed')
 }
 
 export function deliveryNotePdfUrl(number: string): string {

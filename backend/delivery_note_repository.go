@@ -73,7 +73,9 @@ func (repository *DeliveryNoteRepository) getItems(
 			ds.ZnesekBrezDavka / NULLIF(ds.Kolicina, 0),
 			(ds.ZnesekBrezDavka / NULLIF(ds.Kolicina, 0)) * (CAST(COALESCE(pd.Procent, a.Davek) AS float) / 100),
 			ds.Kolicina, CAST(ds.Rabat AS float),
-			ds.ZnesekBrezDavka * (1 - COALESCE(CAST(ds.Rabat AS float), 0) / 100), ds.Znesek
+			ROUND(ds.ZnesekBrezDavka *
+				(1 - COALESCE(CAST(ds.Rabat AS float), 0) / 100), 2),
+			ds.Znesek
 		FROM [%s].[dbo].[DobavniceIzdajaSpecifikacija] ds
 		LEFT JOIN [%s].[dbo].[Artikel] a ON a.Artikel = ds.Artikel
 		LEFT JOIN [%s].[dbo].[PrometniDavek] pd ON pd.Sifra = ds.SifraDavka
@@ -138,7 +140,7 @@ func (repository *DeliveryNoteRepository) Save(
 		noteID = *input.ID
 		query := fmt.Sprintf(
 			`SELECT COALESCE(Stevilka, '')
-			 FROM [%s].[dbo].[DobavniceIzdaja]
+			 FROM [%s].[dbo].[DobavniceIzdaja] WITH (UPDLOCK, HOLDLOCK)
 			 WHERE RecNo=@id`,
 			databaseName,
 		)
@@ -224,6 +226,64 @@ func (repository *DeliveryNoteRepository) Save(
 		return nil, fmt.Errorf("commit delivery note: %w", err)
 	}
 	return repository.GetByNumber(ctx, businessYear, input.DeliveryNoteNumber)
+}
+
+func (repository *DeliveryNoteRepository) Delete(ctx context.Context, businessYear string, deliveryNoteID int) error {
+	if !businessYearPattern.MatchString(businessYear) {
+		return fmt.Errorf("businessYear must contain only digits")
+	}
+	if deliveryNoteID <= 0 {
+		return fmt.Errorf("deliveryNoteId must be positive")
+	}
+
+	databaseName := fmt.Sprintf("BIRO%s5", businessYear)
+	tx, err := repository.database.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin deleting delivery note: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var number sql.NullString
+	var sharedNumber bool
+	err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT note.Stevilka, CASE WHEN EXISTS (
+			SELECT 1 FROM [%[1]s].[dbo].[DobavniceIzdaja] other WITH (UPDLOCK, HOLDLOCK)
+			WHERE other.Stevilka=note.Stevilka AND other.RecNo<>note.RecNo
+		) THEN 1 ELSE 0 END
+		FROM [%[1]s].[dbo].[DobavniceIzdaja] note WITH (UPDLOCK, HOLDLOCK)
+		WHERE note.RecNo=@id`, databaseName), sql.Named("id", deliveryNoteID)).Scan(&number, &sharedNumber)
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("delivery note RecNo %d was not found", deliveryNoteID)
+	}
+	if err != nil {
+		return fmt.Errorf("find delivery note for deletion: %w", err)
+	}
+	if sharedNumber {
+		return fmt.Errorf("delivery note %s cannot be deleted because another delivery note has the same number", number.String)
+	}
+
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`
+		DELETE FROM [%s].[dbo].[DobavniceIzdajaSpecifikacija] WHERE Stevilka=@number`, databaseName),
+		sql.Named("number", number)); err != nil {
+		return fmt.Errorf("delete delivery note items: %w", err)
+	}
+	result, err := tx.ExecContext(ctx, fmt.Sprintf(`
+		DELETE FROM [%s].[dbo].[DobavniceIzdaja] WHERE RecNo=@id`, databaseName),
+		sql.Named("id", deliveryNoteID))
+	if err != nil {
+		return fmt.Errorf("delete delivery note: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check deleted delivery note: %w", err)
+	}
+	if affected != 1 {
+		return fmt.Errorf("delete delivery note RecNo %d affected %d rows", deliveryNoteID, affected)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit delivery note deletion: %w", err)
+	}
+	return nil
 }
 
 func deliveryNoteArguments(input model.DeliveryNoteInput, id int) []any {

@@ -171,3 +171,14 @@ export async function postSaveInventoryItem(
         throw new Error("Saving inventory item returned no inventory item");
     return result.data.saveInventoryItem;
 }
+
+export async function postDeleteInventoryItem(inventoryItemId: number) {
+    const result = await postGraphql<{ data?: { deleteInventoryItem: boolean } }>(
+        `mutation DeleteInventoryItem($businessYear: String!, $inventoryItemId: Int!) {
+            deleteInventoryItem(businessYear: $businessYear, inventoryItemId: $inventoryItemId)
+        }`,
+        { businessYear: getSelectedBusinessYear(), inventoryItemId },
+    );
+    if (!result.data?.deleteInventoryItem)
+        throw new Error("Deleting inventory item failed");
+}

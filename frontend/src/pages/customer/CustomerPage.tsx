@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { postGraphql } from '@/lib/graphql'
 import { useBlocker, useNavigate, useParams } from 'react-router-dom'
 import CountryComboboxField from '@/components/CountryComboboxField'
@@ -118,7 +119,8 @@ function CustomerPage() {
     const isLoading = Boolean(routeCustomerId) && loadResult.requestKey !== requestKey
     const loadError = loadResult.requestKey === requestKey ? loadResult.error : null
     const hasUnsavedChanges = JSON.stringify(draft) !== cleanDraft
-    const invalidTaxNumber = !/^[A-Z0-9]{0,20}$/.test(draft.taxNumber.trim())
+    const taxNumber = draft.taxNumber.trim()
+    const invalidTaxNumber = !/^[A-Z0-9]{1,20}$/.test(taxNumber)
     const canSave = Boolean(draft.customerId.trim() && draft.name.trim()) &&
         !invalidTaxNumber &&
         isOptionalIntegerInRange(draft.paymentTerm, 0, 32767) &&
@@ -201,7 +203,7 @@ function CustomerPage() {
                     postalCode: emptyToNull(draft.postalCode), city: emptyToNull(draft.city),
                     country: emptyToNull(draft.country), contact: emptyToNull(draft.contact),
                     email: emptyToNull(draft.email), phone: emptyToNull(draft.phone),
-                    taxNumber: emptyToNull(draft.taxNumber),
+                    taxNumber,
                     registrationNumber: emptyToNull(draft.registrationNumber),
                     iban: emptyToNull(draft.iban), bic: emptyToNull(draft.bic),
                     paymentTerm: numberOrNull(draft.paymentTerm), discount: numberOrNull(draft.discount),
@@ -287,16 +289,7 @@ function CustomerPage() {
         void performDuplicate()
     }
 
-    const onSaveShortcut = useEffectEvent(() => { void saveCustomer() })
-    useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return
-            event.preventDefault()
-            onSaveShortcut()
-        }
-        window.addEventListener('keydown', handleKeyDown)
-        return () => window.removeEventListener('keydown', handleKeyDown)
-    }, [])
+    useKeyboardShortcuts({ onSave: saveCustomer })
 
     useEffect(() => {
         if (!hasUnsavedChanges) return
@@ -385,7 +378,7 @@ function CustomerPage() {
                                         />
                                         {invalidTaxNumber && (
                                             <FieldError id="customer-tax-number-error">
-                                                Use up to 20 uppercase letters and digits with no spaces.
+                                                {taxNumber ? 'Use up to 20 uppercase letters and digits with no spaces.' : 'VAT number is required.'}
                                             </FieldError>
                                         )}
                                     </Field>

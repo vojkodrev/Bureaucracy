@@ -37,7 +37,7 @@ function BankStatementMenu({
             <Menubar className="w-fit">
                 <MenubarMenu>
                     <MenubarTrigger>File</MenubarTrigger>
-                    <MenubarContent>
+                    <MenubarContent className="min-w-56 whitespace-nowrap">
                         <MenubarItem disabled={!canSave} onClick={onSave}>
                             <Save />
                             {isSaving ? "Saving…" : "Save"}
@@ -47,7 +47,7 @@ function BankStatementMenu({
                 </MenubarMenu>
                 <MenubarMenu>
                     <MenubarTrigger>Edit</MenubarTrigger>
-                    <MenubarContent>
+                    <MenubarContent className="min-w-44 whitespace-nowrap">
                         <MenubarItem disabled={!canRevert} onClick={onRevert}>
                             <Undo2 />
                             Revert

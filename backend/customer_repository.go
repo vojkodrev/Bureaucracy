@@ -124,10 +124,8 @@ func (repository *CustomerRepository) Save(ctx context.Context, businessYear str
 	if input.Name == nil {
 		return nil, fmt.Errorf("name is required")
 	}
-	if input.TaxNumber != nil {
-		if err := validateCustomerVATNumber(*input.TaxNumber); err != nil {
-			return nil, err
-		}
+	if err := validateCustomerVATNumber(trimmedString(input.TaxNumber)); err != nil {
+		return nil, err
 	}
 	for name, field := range map[string]struct {
 		value *string

@@ -3,6 +3,7 @@ import ErrorAlert from "@/components/ErrorAlert";
 type Props = {
     loadError: string | null;
     saveError: string | null;
+    deleteError: string | null;
     duplicateError: string | null;
     nextNumberError: string | null;
 };
@@ -20,6 +21,12 @@ export default function GoodsReceiptErrors(props: Props) {
             "Goods receipt could not be saved",
             "Your changes were not saved.",
             props.saveError,
+        ],
+        [
+            "delete",
+            "Goods receipt could not be deleted",
+            "The request to delete the goods receipt failed.",
+            props.deleteError,
         ],
         [
             "duplicate",

@@ -8,7 +8,7 @@ import StatementTransactions from "./StatementTransactions";
 import UnsavedBankStatementAlerts from "./UnsavedBankStatementAlerts";
 import { useBankStatementDraft } from "./hooks/useBankStatementDraft";
 import { useBankStatementDateNavigation } from "./hooks/useBankStatementDateNavigation";
-import { useBankStatementKeyboardShortcuts } from "./hooks/useBankStatementKeyboardShortcuts";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useBankStatementLoader } from "./hooks/useBankStatementLoader";
 import { useBankStatementRevert } from "./hooks/useBankStatementRevert";
 import { useBankStatementSave } from "./hooks/useBankStatementSave";
@@ -54,7 +54,7 @@ function BankStatementPage() {
         clearSaveError: () => save.setSaveError(null),
         reload: loader.reload,
     });
-    useBankStatementKeyboardShortcuts(() => { void save.requestSave(); });
+    useKeyboardShortcuts({ onSave: save.requestSave });
 
     return (
         <div className="max-w-7xl p-4">

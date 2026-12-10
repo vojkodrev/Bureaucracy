@@ -1,5 +1,16 @@
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import DuplicateIdentifierAlert from "@/components/DuplicateIdentifierAlert";
+import {
+    AlertDialog,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { useRecordDelete } from "@/hooks/useRecordDelete";
 import InventoryItemDetails from "./InventoryItemDetails";
 import InventoryItemErrors from "./InventoryItemErrors";
 import InventoryItemMenu from "./InventoryItemMenu";
@@ -8,11 +19,12 @@ import InventoryItemUsageAlert from "./InventoryItemUsageAlert";
 import UnsavedInventoryItemAlerts from "./UnsavedInventoryItemAlerts";
 import { useInventoryItemDraft } from "./hooks/useInventoryItemDraft";
 import { useInventoryItemDuplicate } from "./hooks/useInventoryItemDuplicate";
-import { useInventoryItemKeyboardShortcuts } from "./hooks/useInventoryItemKeyboardShortcuts";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useInventoryItemLoader } from "./hooks/useInventoryItemLoader";
 import { useInventoryItemRevert } from "./hooks/useInventoryItemRevert";
 import { useInventoryItemSave } from "./hooks/useInventoryItemSave";
 import { useUnsavedInventoryItemGuard } from "./hooks/useUnsavedInventoryItemGuard";
+import { postDeleteInventoryItem } from "./inventory-item-api";
 
 export default function InventoryItemPage() {
     const { inventoryItemCode: routeInventoryItemCode } = useParams();
@@ -66,8 +78,23 @@ export default function InventoryItemPage() {
         markClean: draftState.markClean,
         reload: loader.reload,
     });
-    useInventoryItemKeyboardShortcuts(() => {
-        void save.saveInventoryItem();
+    const deletion = useRecordDelete({
+        recordCode: routeInventoryItemCode,
+        recordId: loader.itemId,
+        recordName: "Inventory item",
+        searchPath: "/inventory-items/search",
+        deleteRecord: postDeleteInventoryItem,
+        disabled: loader.isLoading || Boolean(loader.error) ||
+            save.isSaving || duplicate.isDuplicating,
+        allowNavigation: guard.allowNavigation,
+        navigate,
+    });
+    useKeyboardShortcuts({
+        onSave: () => {
+            if (!deletion.isDeleting) {
+                void save.saveInventoryItem();
+            }
+        },
     });
 
     return (
@@ -75,15 +102,18 @@ export default function InventoryItemPage() {
             <InventoryItemErrors
                 loadError={loader.error}
                 saveError={save.saveError ?? duplicate.duplicateError}
+                deleteError={deletion.error}
             />
             <InventoryItemMenu
-                canSave={save.canSave}
-                canRevert={revert.canRevert}
+                canSave={save.canSave && !deletion.isDeleting}
+                canRevert={revert.canRevert && !deletion.isDeleting}
                 canDuplicate={
                     loader.itemId != null &&
                     !loader.isLoading &&
-                    !save.isSaving
+                    !save.isSaving &&
+                    !deletion.isDeleting
                 }
+                canDelete={deletion.canDelete}
                 isSaving={save.isSaving}
                 isDuplicating={duplicate.isDuplicating}
                 onSave={() => {
@@ -93,7 +123,38 @@ export default function InventoryItemPage() {
                 onDuplicate={() => {
                     void duplicate.duplicate();
                 }}
+                onDelete={deletion.requestDelete}
             />
+            <AlertDialog
+                open={deletion.dialogOpen}
+                onOpenChange={deletion.onDialogOpenChange}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Delete inventory item {routeInventoryItemCode}?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This permanently deletes the saved inventory item.
+                            {draftState.hasUnsavedChanges &&
+                                " Your unsaved changes will also be lost."}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={deletion.isDeleting}>
+                            Cancel
+                        </AlertDialogCancel>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={!deletion.canDelete}
+                            onClick={() => { void deletion.confirmDelete(); }}
+                        >
+                            {deletion.isDeleting ? "Deleting…" : "Delete inventory item"}
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             <InventoryItemUsageAlert
                 inventoryItemCode={routeInventoryItemCode ?? draft.inventoryItemCode}
                 goodsReceiptCount={save.goodsReceiptCountWarning}

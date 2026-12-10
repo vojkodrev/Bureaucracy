@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useState } from 'react'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { openAuthenticatedUrl } from '@/lib/auth'
 import { bankStatementReportPdfUrl } from '../bank-statement-search-api'
 import type { BankStatementSearchCriteria } from '../types'
@@ -25,17 +26,7 @@ export function useBankStatementSearchPrint({ search, hasOutflows, isLoading, ha
                 : 'Could not open the bank statement outflow report PDF.')
         }
     }
-    const onPrintShortcut = useEffectEvent(printReport)
-
-    useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'p') return
-            event.preventDefault()
-            onPrintShortcut()
-        }
-        window.addEventListener('keydown', handleKeyDown)
-        return () => window.removeEventListener('keydown', handleKeyDown)
-    }, [])
+    useKeyboardShortcuts({ onPrint: printReport })
 
     return { canPrint, printReport, printError }
 }

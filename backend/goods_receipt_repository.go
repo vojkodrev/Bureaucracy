@@ -424,7 +424,7 @@ func (repository *GoodsReceiptRepository) Save(ctx context.Context, businessYear
 			ctx,
 			fmt.Sprintf(`
 				SELECT COALESCE(Stevilka, ''), MPO
-				FROM [%s].[dbo].[Dobava]
+				FROM [%s].[dbo].[Dobava] WITH (UPDLOCK, HOLDLOCK)
 				WHERE RecNo=@id`, databaseName),
 			sql.Named("id", *input.ID),
 		).Scan(&oldReceiptNumber, &mpo)
@@ -565,6 +565,82 @@ func (repository *GoodsReceiptRepository) Save(ctx context.Context, businessYear
 		return nil, fmt.Errorf("commit goods receipt: %w", err)
 	}
 	return repository.GetByNumber(ctx, businessYear, input.ReceiptNumber)
+}
+
+func (repository *GoodsReceiptRepository) Delete(ctx context.Context, businessYear string, goodsReceiptID int) error {
+	if !businessYearPattern.MatchString(businessYear) {
+		return fmt.Errorf("businessYear must contain only digits")
+	}
+	businessYearID, err := strconv.Atoi(businessYear)
+	if err != nil {
+		return fmt.Errorf("invalid business year ID: %w", err)
+	}
+	if goodsReceiptID <= 0 {
+		return fmt.Errorf("goodsReceiptId must be positive")
+	}
+
+	databaseName := fmt.Sprintf("BIRO%s5", businessYear)
+	tx, err := repository.database.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin deleting goods receipt: %w", err)
+	}
+	defer tx.Rollback()
+
+	var receiptNumber, mpo sql.NullString
+	var sharedKey bool
+	err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT receipt.Stevilka, receipt.MPO, CASE WHEN EXISTS (
+			SELECT 1 FROM [%[1]s].[dbo].[Dobava] other WITH (UPDLOCK, HOLDLOCK)
+			WHERE other.Stevilka=receipt.Stevilka AND ISNULL(other.MPO,'')=ISNULL(receipt.MPO,'')
+			  AND other.RecNo<>receipt.RecNo
+		) THEN 1 ELSE 0 END
+		FROM [%[1]s].[dbo].[Dobava] receipt WITH (UPDLOCK, HOLDLOCK)
+		WHERE receipt.RecNo=@id`, databaseName), sql.Named("id", goodsReceiptID)).Scan(&receiptNumber, &mpo, &sharedKey)
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("goods receipt RecNo %d was not found", goodsReceiptID)
+	}
+	if err != nil {
+		return fmt.Errorf("find goods receipt for deletion: %w", err)
+	}
+	if sharedKey {
+		return fmt.Errorf("goods receipt %s cannot be deleted because another receipt shares its item records", receiptNumber.String)
+	}
+
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`
+		DELETE stored
+		FROM [Bureaucracy].[dbo].[file_storage] stored
+		INNER JOIN [Bureaucracy].[dbo].[goods_receipt_item_photos] photo ON photo.file_id=stored.id
+		INNER JOIN [%[1]s].[dbo].[DobavaSpecifikacija] item ON item.RecNo=photo.goods_receipt_item_id
+		WHERE photo.business_year_id=@businessYearID AND item.Stevilka=@number AND ISNULL(item.MPO,'')=ISNULL(@mpo,'');
+
+		DELETE details
+		FROM [Bureaucracy].[dbo].[goods_receipt_item_details] details
+		INNER JOIN [%[1]s].[dbo].[DobavaSpecifikacija] item ON item.RecNo=details.goods_receipt_item_id
+		WHERE details.business_year_id=@businessYearID AND item.Stevilka=@number AND ISNULL(item.MPO,'')=ISNULL(@mpo,'');
+
+		DELETE FROM [%[1]s].[dbo].[DobavaSpecifikacija]
+		WHERE Stevilka=@number AND ISNULL(MPO,'')=ISNULL(@mpo,'');`, databaseName),
+		sql.Named("businessYearID", businessYearID), sql.Named("number", receiptNumber), sql.Named("mpo", mpo)); err != nil {
+		return fmt.Errorf("delete goods receipt items and photos: %w", err)
+	}
+
+	result, err := tx.ExecContext(ctx, fmt.Sprintf(`
+		DELETE FROM [%s].[dbo].[Dobava] WHERE RecNo=@id`, databaseName),
+		sql.Named("id", goodsReceiptID))
+	if err != nil {
+		return fmt.Errorf("delete goods receipt: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check deleted goods receipt: %w", err)
+	}
+	if affected != 1 {
+		return fmt.Errorf("delete goods receipt RecNo %d affected %d rows", goodsReceiptID, affected)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit goods receipt deletion: %w", err)
+	}
+	return nil
 }
 
 func goodsReceiptOrderBy(sortBy *string, sortDirection *string) (string, error) {

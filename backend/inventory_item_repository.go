@@ -89,6 +89,37 @@ func (repository *InventoryItemRepository) Save(ctx context.Context, businessYea
 	return repository.GetByCode(ctx, businessYear, input.ProductCode)
 }
 
+func (repository *InventoryItemRepository) Delete(ctx context.Context, businessYear string, inventoryItemID int) error {
+	if !businessYearPattern.MatchString(businessYear) {
+		return fmt.Errorf("businessYear must contain only digits")
+	}
+	if inventoryItemID <= 0 {
+		return fmt.Errorf("inventoryItemId must be positive")
+	}
+
+	inventoryDatabase := fmt.Sprintf("BIRO%s3", businessYear)
+	receiptDatabase := fmt.Sprintf("BIRO%s5", businessYear)
+	result, err := repository.database.ExecContext(ctx, fmt.Sprintf(`
+		DELETE inventory
+		FROM [%s].[dbo].[ArtikelNabava] inventory
+		WHERE inventory.RecNo = @id
+		  AND NOT EXISTS (
+			SELECT 1 FROM [%s].[dbo].[DobavaSpecifikacija] receiptItem WITH (HOLDLOCK)
+			WHERE receiptItem.Artikel = inventory.Artikel AND ISNULL(receiptItem.Deleted, 0) = 0
+		  )`, inventoryDatabase, receiptDatabase), sql.Named("id", inventoryItemID))
+	if err != nil {
+		return fmt.Errorf("delete inventory item: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check deleted inventory item: %w", err)
+	}
+	if affected != 1 {
+		return fmt.Errorf("inventory item has already been removed or is used on a goods receipt")
+	}
+	return nil
+}
+
 func (repository *InventoryItemRepository) Search(
 	ctx context.Context,
 	businessYear string,

@@ -1,9 +1,10 @@
-import { Copy, FileOutput, Mail, Printer, Save, Undo2 } from 'lucide-react'
+import { Copy, Mail, Printer, Receipt, Save, Undo2 } from 'lucide-react'
 import {
     Menubar,
     MenubarContent,
     MenubarItem,
     MenubarMenu,
+    MenubarSeparator,
     MenubarShortcut,
     MenubarTrigger,
 } from '@/components/ui/menubar'
@@ -29,7 +30,7 @@ export default function PriceQuoteMenu(props: Props) {
         <Menubar className="w-fit">
             <MenubarMenu>
                 <MenubarTrigger>File</MenubarTrigger>
-                <MenubarContent className="min-w-52 whitespace-nowrap">
+                <MenubarContent className="min-w-56 whitespace-nowrap">
                     <MenubarItem
                         disabled={!props.canSave || props.isSaving}
                         onClick={props.onSave}
@@ -38,6 +39,7 @@ export default function PriceQuoteMenu(props: Props) {
                         {props.isSaving ? 'Saving…' : 'Save'}
                         <MenubarShortcut>Ctrl+S</MenubarShortcut>
                     </MenubarItem>
+                    <MenubarSeparator />
                     <MenubarItem
                         disabled={!props.canPrint}
                         onClick={props.onPrint}
@@ -50,15 +52,11 @@ export default function PriceQuoteMenu(props: Props) {
                         <Mail />
                         Send email
                     </MenubarItem>
-                    <MenubarItem onClick={props.onConvertToInvoice}>
-                        <FileOutput />
-                        Convert to invoice
-                    </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>
             <MenubarMenu>
                 <MenubarTrigger>Edit</MenubarTrigger>
-                <MenubarContent className="min-w-52 whitespace-nowrap">
+                <MenubarContent className="min-w-44 whitespace-nowrap">
                     <MenubarItem
                         disabled={!props.canRevert}
                         onClick={props.onRevert}
@@ -72,6 +70,14 @@ export default function PriceQuoteMenu(props: Props) {
                     >
                         <Copy />
                         {props.isDuplicating ? 'Duplicating…' : 'Duplicate'}
+                    </MenubarItem>
+                </MenubarContent>
+            </MenubarMenu>
+            <MenubarMenu>
+                <MenubarTrigger>Convert</MenubarTrigger>
+                <MenubarContent className="min-w-44 whitespace-nowrap">
+                    <MenubarItem onClick={props.onConvertToInvoice}>
+                        <Receipt />Invoice
                     </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>

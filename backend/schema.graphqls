@@ -834,14 +834,19 @@ type Query {
 
 type Mutation {
   saveGoodsReceipt(businessYear: String!, goodsReceipt: GoodsReceiptInput!): GoodsReceipt!
+  deleteGoodsReceipt(businessYear: String!, goodsReceiptId: Int!): Boolean!
   saveBankStatement(businessYear: String!, statement: BankStatementInput!): BankStatement!
   saveCustomer(businessYear: String!, customer: CustomerInput!): Customer!
   updateCustomerEmail(businessYear: String!, customerId: String!, email: String!): Customer!
   saveInvoice(businessYear: String!, invoice: InvoiceInput!): Invoice!
   saveInvoiceClosingText(businessYear: String!, invoiceId: Int!, closingText: String): Boolean!
+  deleteInvoice(businessYear: String!, invoiceId: Int!): Boolean!
   saveCreditNote(businessYear: String!, creditNote: CreditNoteInput!): CreditNote!
   savePriceQuote(businessYear: String!, priceQuote: PriceQuoteInput!): PriceQuote!
   saveDeliveryNote(businessYear: String!, deliveryNote: DeliveryNoteInput!): DeliveryNote!
+  deleteDeliveryNote(businessYear: String!, deliveryNoteId: Int!): Boolean!
   saveProduct(businessYear: String!, product: ProductInput!): Product!
+  deleteProduct(businessYear: String!, productId: Int!): Boolean!
   saveInventoryItem(businessYear: String!, inventoryItem: InventoryItemInput!): InventoryItem!
+  deleteInventoryItem(businessYear: String!, inventoryItemId: Int!): Boolean!
 }
