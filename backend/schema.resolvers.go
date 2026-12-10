@@ -17,6 +17,12 @@ func (r *mutationResolver) SaveGoodsReceipt(ctx context.Context, businessYear st
 	return r.GoodsReceipts.Save(ctx, businessYear, goodsReceipt)
 }
 
+// DeleteGoodsReceipt is the resolver for the deleteGoodsReceipt field.
+func (r *mutationResolver) DeleteGoodsReceipt(ctx context.Context, businessYear string, goodsReceiptID int) (bool, error) {
+	err := r.GoodsReceipts.Delete(ctx, businessYear, goodsReceiptID)
+	return err == nil, err
+}
+
 // SaveBankStatement is the resolver for the saveBankStatement field.
 func (r *mutationResolver) SaveBankStatement(ctx context.Context, businessYear string, statement model.BankStatementInput) (*BankStatement, error) {
 	return r.BankStatements.Save(ctx, businessYear, statement)

@@ -834,6 +834,7 @@ type Query {
 
 type Mutation {
   saveGoodsReceipt(businessYear: String!, goodsReceipt: GoodsReceiptInput!): GoodsReceipt!
+  deleteGoodsReceipt(businessYear: String!, goodsReceiptId: Int!): Boolean!
   saveBankStatement(businessYear: String!, statement: BankStatementInput!): BankStatement!
   saveCustomer(businessYear: String!, customer: CustomerInput!): Customer!
   updateCustomerEmail(businessYear: String!, customerId: String!, email: String!): Customer!

@@ -1,9 +1,10 @@
-import { Copy, Save, Undo2 } from "lucide-react";
+import { Copy, Save, Trash2, Undo2 } from "lucide-react";
 import {
     Menubar,
     MenubarContent,
     MenubarItem,
     MenubarMenu,
+    MenubarSeparator,
     MenubarShortcut,
     MenubarTrigger,
 } from "@/components/ui/menubar";
@@ -12,11 +13,13 @@ type Props = {
     canSave: boolean;
     canRevert: boolean;
     canDuplicate: boolean;
+    canDelete: boolean;
     isSaving: boolean;
     isDuplicating: boolean;
     onSave: () => void;
     onRevert: () => void;
     onDuplicate: () => void;
+    onDelete: () => void;
 };
 
 export default function GoodsReceiptMenu(props: Props) {
@@ -32,6 +35,14 @@ export default function GoodsReceiptMenu(props: Props) {
                         <Save />
                         {props.isSaving ? "Saving…" : "Save"}
                         <MenubarShortcut>Ctrl+S</MenubarShortcut>
+                    </MenubarItem>
+                    <MenubarSeparator />
+                    <MenubarItem
+                        variant="destructive"
+                        disabled={!props.canDelete}
+                        onClick={props.onDelete}
+                    >
+                        <Trash2 /> Delete
                     </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>

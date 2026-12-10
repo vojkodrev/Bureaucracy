@@ -9,6 +9,7 @@ These instructions apply throughout the repository.
 ## Builds, tests, and code generation
 
 - Do not run builds.
+- Do not run `go build` or similar commands from a temporary directory, or point them at a temporary Go build cache. Run authorized Go commands from the repository with the existing Go cache to avoid rebuilding dependencies from scratch.
 - Do not write, add, or run tests.
 - You have standing permission to run the backend GraphQL code generator when a task requires regenerating `generated.go`. Proceed without asking for confirmation.
 - You also have standing permission to write the backend GraphQL generated Go files directly when the task requires it, including `backend/generated.go` and `backend/graph/model/models_gen.go`. Prefer regenerating them with gqlgen when possible.

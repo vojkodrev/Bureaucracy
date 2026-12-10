@@ -1,4 +1,15 @@
 import { useNavigate, useParams } from "react-router-dom";
+import {
+    AlertDialog,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { useRecordDelete } from "@/hooks/useRecordDelete";
 import { getAuthUser } from "@/lib/auth";
 import GoodsReceiptErrors from "./GoodsReceiptErrors";
 import GoodsReceiptGeneralInformation from
@@ -8,6 +19,7 @@ import GoodsReceiptMenu from "./GoodsReceiptMenu";
 import GoodsReceiptNumberAlert from "./GoodsReceiptNumberAlert";
 import GoodsReceiptValidationAlert from "./GoodsReceiptValidationAlert";
 import UnsavedGoodsReceiptAlerts from "./UnsavedGoodsReceiptAlerts";
+import { postDeleteGoodsReceipt } from "./goods-receipt-api";
 import { useGoodsReceiptDraft } from "./hooks/useGoodsReceiptDraft";
 import { useGoodsReceiptDuplicate } from "./hooks/useGoodsReceiptDuplicate";
 import { useGoodsReceiptLoader } from "./hooks/useGoodsReceiptLoader";
@@ -68,12 +80,24 @@ export default function GoodsReceiptPage() {
         clearSaveError: () => save.setSaveError(null),
         reload: loader.reload,
     });
+    const deletion = useRecordDelete({
+        recordCode: receiptNumber,
+        recordId: loader.receiptId,
+        recordName: "Goods receipt",
+        searchPath: "/goods-receipts/search",
+        deleteRecord: postDeleteGoodsReceipt,
+        disabled: loader.isLoading || Boolean(loader.error) ||
+            save.isSaving || duplicate.isDuplicating,
+        allowNavigation: guard.allowNavigation,
+        navigate,
+    });
     useKeyboardShortcuts({ onSave: save.requestSave });
     return (
         <div className="max-w-5xl p-4">
             <GoodsReceiptErrors
                 loadError={loader.error}
                 saveError={save.saveError}
+                deleteError={deletion.error}
                 duplicateError={duplicate.duplicateError}
                 nextNumberError={loader.nextNumberError}
             />
@@ -87,10 +111,42 @@ export default function GoodsReceiptPage() {
                 }
                 isSaving={save.isSaving}
                 isDuplicating={duplicate.isDuplicating}
+                canDelete={deletion.canDelete}
                 onSave={() => { void save.requestSave(); }}
                 onRevert={revert.requestRevert}
                 onDuplicate={() => { void duplicate.duplicate(); }}
+                onDelete={deletion.requestDelete}
             />
+            <AlertDialog
+                open={deletion.dialogOpen}
+                onOpenChange={deletion.onDialogOpenChange}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Delete goods receipt {receiptNumber}?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This permanently deletes the saved goods receipt,
+                            including its line items and photos.
+                            {draftState.hasUnsavedChanges && " Your unsaved changes will also be lost."}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={deletion.isDeleting}>
+                            Cancel
+                        </AlertDialogCancel>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={!deletion.canDelete}
+                            onClick={() => { void deletion.confirmDelete(); }}
+                        >
+                            {deletion.isDeleting ? "Deleting…" : "Delete goods receipt"}
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             <GoodsReceiptNumberAlert
                 receiptNumber={draftState.draft.receiptNumber.trim()}
                 warning={save.numberWarning}
