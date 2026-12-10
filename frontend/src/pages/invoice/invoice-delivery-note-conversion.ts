@@ -9,9 +9,9 @@ function stripReferenceYear(reference: string): string {
     return reference.trim().replace(/(.+)\/[1-9]\d{3}$/, '$1').trim()
 }
 
-export function deliveryNoteNumberFromInvoiceReference(reference: string): string {
+export function deliveryNoteNumberFromInvoiceReference(reference: string, invoiceNumber = ''): string {
     const number = stripReferenceYear(reference)
-    if (number.toLowerCase() === 'new') return ''
+    if (number.toLowerCase() === 'new') return invoiceNumber.trim()
     return /^\d+$/.test(number) ? number.padStart(5, '0') : number
 }
 
