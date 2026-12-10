@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
     createBrowserRouter,
-    Navigate,
     RouterProvider,
 } from "react-router-dom";
 import { Toaster } from "./components/ui/toast.tsx";
@@ -28,21 +27,12 @@ import {
     DeliveryNotePage,
     ImportBankStatementsPage,
     LayoutPage,
-    ProductPage,
     ProductSearchPage,
     PurchasePredictionSearchPage,
 } from "./pages";
 import "./index.css";
-import { initializeAuth, isStorageOnlyUser } from "./lib/auth.ts";
-
-function HomeRedirect() {
-    return (
-        <Navigate
-            to={isStorageOnlyUser() ? "/inventory-items/search" : "/invoices/search"}
-            replace
-        />
-    );
-}
+import { initializeAuth } from "./lib/auth.ts";
+import { HomeRedirect, ProductRoute, RequireRouteAccess } from "./routes/RouteAccess";
 
 function createRouter() {
     return createBrowserRouter([
@@ -51,27 +41,40 @@ function createRouter() {
             element: <HomeRedirect />,
         },
         {
-            element: <LayoutPage />,
+            element: (
+                <RequireRouteAccess access="storage">
+                    <LayoutPage />
+                </RequireRouteAccess>
+            ),
             children: [
                 { path: "/business-years", element: <BusinessYearsPage /> },
-                { path: "/business-years/add", element: <AddBusinessYearPage /> },
                 {
-                    path: "/bank-statements/search",
-                    element: <BankStatementSearchPage />,
+                    path: "/business-years/add",
+                    element: (
+                        <RequireRouteAccess access="admin" billingRedirect="/business-years">
+                            <AddBusinessYearPage />
+                        </RequireRouteAccess>
+                    ),
                 },
                 {
-                    path: "/bank-statements/import",
-                    element: <ImportBankStatementsPage />,
+                    element: <RequireRouteAccess access="billing" />,
+                    children: [
+                        { path: "/bank-statements/search", element: <BankStatementSearchPage /> },
+                        { path: "/bank-statements/import", element: <ImportBankStatementsPage /> },
+                        { path: "/bank-statement/:statementNumber?", element: <BankStatementPage /> },
+                        { path: "/customers/search", element: <CustomerSearchPage /> },
+                        { path: "/customer/:customerId?", element: <CustomerPage /> },
+                        { path: "/invoices/search", element: <InvoiceSearchPage /> },
+                        { path: "/invoice/:invoiceNumber?", element: <InvoicePage /> },
+                        { path: "/credit-notes/search", element: <CreditNoteSearchPage /> },
+                        { path: "/credit-note/:creditNoteNumber?", element: <CreditNotePage /> },
+                        { path: "/price-quotes/search", element: <PriceQuoteSearchPage /> },
+                        { path: "/price-quote/:quoteNumber?", element: <PriceQuotePage /> },
+                        { path: "/delivery-notes/search", element: <DeliveryNoteSearchPage /> },
+                        { path: "/delivery-note/:deliveryNoteNumber?", element: <DeliveryNotePage /> },
+                        { path: "/export", element: <ExportDataPage /> },
+                    ],
                 },
-                {
-                    path: "/bank-statement/:statementNumber?",
-                    element: <BankStatementPage />,
-                },
-                { path: "/customers/search", element: <CustomerSearchPage /> },
-                { path: "/customer/:customerId?", element: <CustomerPage /> },
-                { path: "/invoices/search", element: <InvoiceSearchPage /> },
-                { path: "/credit-notes/search", element: <CreditNoteSearchPage /> },
-                { path: "/credit-note/:creditNoteNumber?", element: <CreditNotePage /> },
                 { path: "/goods-receipts/search", element: <GoodsReceiptSearchPage /> },
                 {
                     path: "/goods-receipt/:receiptNumber?",
@@ -85,21 +88,9 @@ function createRouter() {
                     path: "/inventory-item/:inventoryItemCode?",
                     element: <InventoryItemPage />,
                 },
-                { path: "/price-quotes/search", element: <PriceQuoteSearchPage /> },
-                { path: "/price-quote/:quoteNumber?", element: <PriceQuotePage /> },
-                {
-                    path: "/delivery-notes/search",
-                    element: <DeliveryNoteSearchPage />,
-                },
-                {
-                    path: "/delivery-note/:deliveryNoteNumber?",
-                    element: <DeliveryNotePage />,
-                },
-                { path: "/invoice/:invoiceNumber?", element: <InvoicePage /> },
                 { path: "/products/search", element: <ProductSearchPage /> },
                 { path: "/purchase-predictor/search", element: <PurchasePredictionSearchPage /> },
-                { path: "/product/:productCode?", element: <ProductPage /> },
-                { path: "/export", element: <ExportDataPage /> },
+                { path: "/product/:productCode?", element: <ProductRoute /> },
             ],
         },
     ]);

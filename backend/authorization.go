@@ -11,6 +11,7 @@ import (
 
 const (
 	adminRole   = "bureaucracy-admin"
+	billingRole = "bureaucracy-billing"
 	storageRole = "bureaucracy-storage"
 )
 
@@ -63,6 +64,12 @@ func AuthorizeGraphQLField(ctx context.Context, next graphql.Resolver) (any, err
 		return next(ctx)
 	}
 	if hasRole(ctx, adminRole) {
+		return next(ctx)
+	}
+	if field.Object == "Mutation" && field.Field.Name == "createBusinessYear" {
+		return nil, forbiddenGraphQLError(ctx)
+	}
+	if hasRole(ctx, billingRole) {
 		return next(ctx)
 	}
 	if field.Object == "Product" {
