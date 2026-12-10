@@ -37,10 +37,7 @@ export async function fetchCurrentBusinessYear(): Promise<{ code: string; year: 
     return { code: current.code, year: current.year }
 }
 
-export async function fetchBusinessYearCode(
-    year: number,
-    preferredCode: string,
-): Promise<string> {
+export async function fetchBusinessYearCodes(signal?: AbortSignal): Promise<Pick<BusinessYear, 'code' | 'year'>[]> {
     const result = await request<{
         data: { businessYears: { businessYears: Pick<BusinessYear, 'code' | 'year'>[] } }
     }>(`
@@ -49,8 +46,16 @@ export async function fetchBusinessYearCode(
                 businessYears { code year }
             }
         }
-    `)
-    const matches = result.data.businessYears.businessYears.filter((entry) => entry.year === year)
+    `, undefined, signal)
+    return result.data.businessYears.businessYears
+}
+
+export async function fetchBusinessYearCode(
+    year: number,
+    preferredCode: string,
+): Promise<string> {
+    const businessYearCodes = await fetchBusinessYearCodes()
+    const matches = businessYearCodes.filter((entry) => entry.year === year)
     const code = matches.find((entry) => entry.code === preferredCode)?.code
         ?? matches.find((entry) => entry.code)?.code
     if (!code) throw new Error(`No business year is configured for ${year}`)
