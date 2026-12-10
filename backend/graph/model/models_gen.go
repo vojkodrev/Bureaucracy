@@ -31,6 +31,13 @@ type BankStatementInput struct {
 	Entries         []*BankStatementEntryInput `json:"entries"`
 }
 
+type CreateBusinessYearInput struct {
+	Code        string `json:"code"`
+	Description string `json:"description"`
+	Year        int    `json:"year"`
+	DerivedFrom string `json:"derivedFrom"`
+}
+
 type CreditNoteInput struct {
 	ID               *int                   `json:"id,omitempty"`
 	CreditNoteNumber string                 `json:"creditNoteNumber"`

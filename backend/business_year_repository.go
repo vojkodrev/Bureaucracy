@@ -8,11 +8,12 @@ import (
 )
 
 type BusinessYearRepository struct {
-	database *sql.DB
+	database   *sql.DB
+	tempFolder string
 }
 
-func NewBusinessYearRepository(database *sql.DB) *BusinessYearRepository {
-	return &BusinessYearRepository{database: database}
+func NewBusinessYearRepository(database *sql.DB, config *AppConfig) *BusinessYearRepository {
+	return &BusinessYearRepository{database: database, tempFolder: normalizePlatformPath(config.MSSQLBusinessYearTempFolder)}
 }
 
 func (repository *BusinessYearRepository) GetByCode(

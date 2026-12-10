@@ -23,6 +23,7 @@ type AppConfig struct {
 	MSSQLEncrypt                 string
 	MSSQLTrustServerCertificate  string
 	MSSQLBackupFolder            string
+	MSSQLBusinessYearTempFolder  string
 	CronEnabled                  bool
 	CodeReviewCodexPath          string
 	PurchasePredictorDirectory   string
@@ -65,6 +66,7 @@ func NewAppConfig() *AppConfig {
 		MSSQLEncrypt:                 envOrDefault("MSSQL_ENCRYPT", "true"),
 		MSSQLTrustServerCertificate:  envOrDefault("MSSQL_TRUST_SERVER_CERTIFICATE", "false"),
 		MSSQLBackupFolder:            strings.TrimSpace(os.Getenv("MSSQL_BACKUP_FOLDER")),
+		MSSQLBusinessYearTempFolder:  envOrDefault("MSSQL_BUSINESS_YEAR_TEMP_FOLDER", `C:\Windows\Temp`),
 		CronEnabled:                  strings.EqualFold(strings.TrimSpace(envOrDefault("CRON_ENABLED", "false")), "true"),
 		CodeReviewCodexPath:          strings.TrimSpace(envOrDefault("CODE_REVIEW_CODEX_PATH", "codex")),
 		PurchasePredictorDirectory:   strings.TrimSpace(envOrDefault("PURCHASE_PREDICTOR_DIRECTORY", "../purchase_predictor")),
