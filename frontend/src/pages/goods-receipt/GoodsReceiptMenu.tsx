@@ -36,14 +36,6 @@ export default function GoodsReceiptMenu(props: Props) {
                         {props.isSaving ? "Saving…" : "Save"}
                         <MenubarShortcut>Ctrl+S</MenubarShortcut>
                     </MenubarItem>
-                    <MenubarSeparator />
-                    <MenubarItem
-                        variant="destructive"
-                        disabled={!props.canDelete}
-                        onClick={props.onDelete}
-                    >
-                        <Trash2 /> Delete
-                    </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>
             <MenubarMenu>
@@ -61,6 +53,14 @@ export default function GoodsReceiptMenu(props: Props) {
                     >
                         <Copy />
                         {props.isDuplicating ? "Duplicating…" : "Duplicate"}
+                    </MenubarItem>
+                    <MenubarSeparator />
+                    <MenubarItem
+                        variant="destructive"
+                        disabled={!props.canDelete}
+                        onClick={props.onDelete}
+                    >
+                        <Trash2 /> Delete
                     </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>
