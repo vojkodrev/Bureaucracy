@@ -2,6 +2,10 @@
 
 These instructions apply throughout the repository.
 
+## Code style
+
+- Use clear names and straightforward control flow so the code explains itself. Keep new code free of comments.
+
 ## Builds, tests, and code generation
 
 - Do not run builds.

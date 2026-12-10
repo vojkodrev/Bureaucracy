@@ -1,5 +1,5 @@
 param(
-    [string]$CodexPath = 'codex'
+    [string]$CodexPath = '%LOCALAPPDATA%/OpenAI/Codex/bin'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,6 +12,17 @@ $draft = Join-Path $reports "$stamp.pending"
 $log = Join-Path $reports "$stamp.log"
 
 try {
+    $CodexPath = [Environment]::ExpandEnvironmentVariables($CodexPath)
+    if (Test-Path -LiteralPath $CodexPath -PathType Container) {
+        $codexExecutable = Get-ChildItem -LiteralPath $CodexPath -Filter 'codex.exe' -File -Recurse |
+            Sort-Object -Property LastWriteTimeUtc -Descending |
+            Select-Object -First 1
+        if (!$codexExecutable) {
+            throw "No codex.exe found under '$CodexPath'."
+        }
+        $CodexPath = $codexExecutable.FullName
+    }
+
     $prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'instructions.md')
 
     $codexArguments = @(
