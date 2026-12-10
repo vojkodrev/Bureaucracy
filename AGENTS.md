@@ -23,6 +23,8 @@ These instructions apply throughout the repository.
 - Run the requested `gh` command directly, such as `gh pr create` or `gh issue create`. Skip `gh auth status` because it often reports that you are logged out even when other `gh` commands work.
 - Check existing branch names before naming a new issue branch. Use `feature/issue-<number>-<short-description>`, for example `feature/issue-38-invoice-product-search`.
 - When creating a pull request for an issue, always link the pull request to that issue on GitHub.
+- Always squash-merge pull requests. When using the GitHub CLI, run `gh pr merge --squash`.
+- Keep the local issue branch after merging its pull request. Omit `--delete-branch` when running `gh pr merge`.
 - Create commits only when I explicitly ask you to commit.
 - An explicit commit request authorizes staging the requested changes and creating the commit. Proceed without asking me separately for confirmation.
 - Use the repository root as the working directory for the commit workflow.
