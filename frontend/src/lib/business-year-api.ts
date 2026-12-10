@@ -14,8 +14,26 @@ const currentBusinessYearQuery = `
     }
 `
 
+const createBusinessYearMutation = `
+    mutation CreateBusinessYear($businessYear: CreateBusinessYearInput!) {
+        createBusinessYear(businessYear: $businessYear) { code description year derivedFrom }
+    }
+`
+
 async function request<T>(query: string, variables?: Record<string, unknown>, signal?: AbortSignal) {
     return postGraphql<T>(query, variables, signal)
+}
+
+export async function createBusinessYear(businessYear: {
+    code: string
+    description: string
+    year: number
+    derivedFrom: string
+}): Promise<BusinessYear> {
+    const result = await request<{ data: { createBusinessYear: BusinessYear } }>(
+        createBusinessYearMutation, { businessYear },
+    )
+    return result.data.createBusinessYear
 }
 
 export async function fetchBusinessYear(

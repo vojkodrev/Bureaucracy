@@ -68,6 +68,15 @@ Keycloak listens on HTTPS port 8180 by default. The initial start imports the
 overwrite an existing realm; later configuration changes should be made through
 the Admin Console or an explicit migration process.
 
+The application uses these realm roles.
+
+- `bureaucracy-admin` has full access, including creating business years.
+- `bureaucracy-billing` has the existing billing and storage access and can select a business year. Business year creation requires the admin role.
+- `bureaucracy-storage` has the existing limited storage and inventory access.
+
+For an existing realm, assign `bureaucracy-billing` to billing users and remove
+their `bureaucracy-admin` assignment if they should have billing permissions.
+
 This setup uses Keycloak's local cache because it is intended to run as one
 node. That disables JGroups cluster discovery and its startup join retries. If
 the deployment is expanded to multiple Keycloak nodes, remove `cache=local`

@@ -12,6 +12,10 @@
         "description": "May manage Bureaucracy storage and inventory"
       },
       {
+        "name": "bureaucracy-billing",
+        "description": "May manage Bureaucracy billing and select business years"
+      },
+      {
         "name": "bureaucracy-admin",
         "description": "May administer the Bureaucracy application"
       }
