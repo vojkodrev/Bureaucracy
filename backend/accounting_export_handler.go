@@ -153,20 +153,25 @@ func accountingExportFilename(year, month int) string {
 	return fmt.Sprintf("izvoz-%04d-%02d.txt", year, month)
 }
 
+var accountingExportLineBreaks = strings.NewReplacer(
+	"\r\n", " ", "\r", " ", "\n", " ", "\v", " ", "\f", " ", "\u0085", " ", "\u2028", " ", "\u2029", " ",
+)
+
 func generateAccountingExport(rows []AccountingExportRow) []byte {
 	var output bytes.Buffer
 	previousInvoiceNumber := ""
 	for _, row := range rows {
 		invoiceNumber := nullString(row.InvoiceNumber)
 		if invoiceNumber != previousInvoiceNumber {
-			fmt.Fprintf(&output, "R%-8s%-8s%-8s%-10s%10s%10s%10s%-20s%-50s\r\n",
-				nullDate(row.IssueDate), nullDate(row.ServiceDate), nullDate(row.DueDate), invoiceNumber,
+			fmt.Fprintf(&output, "R%-8s%-8s%-8s%-10.10s%10s%10s%10s%-20.20s%-50s\r\n",
+				nullDate(row.IssueDate), nullDate(row.ServiceDate), nullDate(row.DueDate),
+				accountingExportLineBreaks.Replace(invoiceNumber),
 				nullAmount(row.InvoiceGross), nullAmount(row.InvoiceTax), nullAmount(row.InvoiceNet),
-				nullString(row.CustomerTaxID), nullString(row.CustomerName))
+				nullString(row.CustomerTaxID), accountingExportLineBreaks.Replace(nullString(row.CustomerName)))
 		}
 		fmt.Fprintf(&output, "A%-6s%38s%10s%10s%-50s\r\n",
 			accountingAccount(nullString(row.ProductCode)), nullAmount(row.ItemGross),
-			nullAmount(row.ItemTax), nullAmount(row.ItemNet), nullString(row.ItemDescription))
+			nullAmount(row.ItemTax), nullAmount(row.ItemNet), accountingExportLineBreaks.Replace(nullString(row.ItemDescription)))
 		previousInvoiceNumber = invoiceNumber
 	}
 	return output.Bytes()
