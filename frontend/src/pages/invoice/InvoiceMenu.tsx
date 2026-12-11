@@ -50,6 +50,7 @@ type InvoiceMenuProps = {
     onConvertToDeliveryNote: () => void
     onConvertToGoodsReceipt: () => void
     onConvertToPriceQuote: () => void
+    onConvertToBankStatement: () => void
     onTaxConfirm: () => void
 }
 
@@ -60,7 +61,7 @@ function InvoiceMenu(props: InvoiceMenuProps) {
         canTaxConfirm, isTaxConfirming, onSave, onSaveClosingText, onPrint, onEmail,
         onExportXml, onExportHalcom, onRevert, onDuplicate,
         onConvertToCreditNote, onConvertToDeliveryNote, onConvertToGoodsReceipt, onTaxConfirm,
-        onConvertToPriceQuote, canDelete, onDelete,
+        onConvertToPriceQuote, onConvertToBankStatement, canDelete, onDelete,
     } = props
     return (
         <Menubar className="w-fit">
@@ -127,6 +128,9 @@ function InvoiceMenu(props: InvoiceMenuProps) {
                     </MenubarItem>
                     <MenubarItem onClick={onConvertToGoodsReceipt}>
                         <PackageCheck />Goods receipt
+                    </MenubarItem>
+                    <MenubarItem onClick={onConvertToBankStatement}>
+                        <Landmark />Bank statement
                     </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>

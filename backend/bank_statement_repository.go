@@ -98,8 +98,10 @@ func (repository *BankStatementRepository) NumberByDate(ctx context.Context, bus
 		comparison, ordering = "<", "DESC"
 	case "NEXT":
 		comparison, ordering = ">", "ASC"
+	case "EXACT":
+		comparison, ordering = "=", "DESC"
 	default:
-		return nil, fmt.Errorf("direction must be PREVIOUS or NEXT")
+		return nil, fmt.Errorf("direction must be PREVIOUS, NEXT, or EXACT")
 	}
 	databaseName := fmt.Sprintf("BIRO%s1", businessYear)
 	var number int
