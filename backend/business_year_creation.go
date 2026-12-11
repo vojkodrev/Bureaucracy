@@ -6,6 +6,7 @@ import (
 	"database/sql/driver"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 	"unicode/utf16"
@@ -82,11 +83,25 @@ func (repository *BusinessYearRepository) Create(ctx context.Context, code, desc
 		return nil, fmt.Errorf("source business year %s must have exactly one registration", derivedFrom)
 	}
 
+	if strings.ContainsAny(repository.tempFolder, "*?") {
+		return nil, fmt.Errorf("business year temporary folder must not contain wildcard characters")
+	}
 	copies, err := repository.businessYearDatabaseCopies(ctx, conn, code, derivedFrom)
 	if err != nil {
 		return nil, err
 	}
-	for _, copy := range copies {
+	backupsAttempted := 0
+	defer func() {
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+		defer cancel()
+		for _, copy := range copies[:backupsAttempted] {
+			if err := copy.removeBackup(cleanupCtx, repository.database); err != nil {
+				slog.Error("business year backup cleanup failed", "error", err)
+			}
+		}
+	}()
+	for index, copy := range copies {
+		backupsAttempted = index + 1
 		if err := copy.backUp(ctx, conn); err != nil {
 			return nil, err
 		}
@@ -177,6 +192,20 @@ func (copy businessYearDatabaseCopy) backUp(ctx context.Context, conn *sql.Conn)
 		sql.Named("dataPath", copy.dataPath), sql.Named("logPath", copy.logPath), sql.Named("backupPath", copy.backupPath))
 	if err != nil {
 		return fmt.Errorf("back up %s to %s: %w", copy.source, copy.backupPath, err)
+	}
+	return nil
+}
+
+func (copy businessYearDatabaseCopy) removeBackup(ctx context.Context, database *sql.DB) error {
+	_, err := database.ExecContext(ctx, `
+		IF EXISTS (SELECT 1 FROM sys.dm_os_file_exists(@backupPath) WHERE file_exists = 1)
+		BEGIN
+			EXEC master.sys.xp_delete_files @backupPath;
+			IF EXISTS (SELECT 1 FROM sys.dm_os_file_exists(@backupPath) WHERE file_exists = 1)
+				THROW 50000, 'The temporary backup file still exists after cleanup.', 1;
+		END;`, sql.Named("backupPath", copy.backupPath))
+	if err != nil {
+		return fmt.Errorf("remove temporary backup %s: %w", copy.backupPath, err)
 	}
 	return nil
 }

@@ -58,27 +58,37 @@ func (repository *BusinessYearRepository) GetByCalendarYear(
 		return nil, fmt.Errorf("calendar year must be between 1 and 9999")
 	}
 
-	businessYear := &BusinessYear{}
-	err := repository.database.QueryRowContext(ctx, `
-		SELECT TOP (1)
+	rows, err := repository.database.QueryContext(ctx, `
+		SELECT TOP (2)
 			Oznaka,
 			Opis,
 			LetoPoslovanja,
 			IzhajaIz
 		FROM [Birokrat].[dbo].[PoslovnaLeta]
-		WHERE LetoPoslovanja = @year
-		ORDER BY Oznaka DESC`,
+		WHERE LetoPoslovanja = @year`,
 		sql.Named("year", year),
-	).Scan(
-		&businessYear.Code,
-		&businessYear.Description,
-		&businessYear.Year,
-		&businessYear.DerivedFrom,
 	)
-	if err == sql.ErrNoRows {
-		return nil, nil
-	}
 	if err != nil {
+		return nil, fmt.Errorf("get business year by calendar year: %w", err)
+	}
+	defer rows.Close()
+
+	var businessYear *BusinessYear
+	for rows.Next() {
+		if businessYear != nil {
+			return nil, fmt.Errorf("multiple business years found for calendar year %d", year)
+		}
+		businessYear = &BusinessYear{}
+		if err := rows.Scan(
+			&businessYear.Code,
+			&businessYear.Description,
+			&businessYear.Year,
+			&businessYear.DerivedFrom,
+		); err != nil {
+			return nil, fmt.Errorf("get business year by calendar year: %w", err)
+		}
+	}
+	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("get business year by calendar year: %w", err)
 	}
 	return businessYear, nil
