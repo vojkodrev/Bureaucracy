@@ -13,6 +13,7 @@ import { useCustomerDuplicate } from './hooks/useCustomerDuplicate'
 import { useCustomerLoader } from './hooks/useCustomerLoader'
 import { useCustomerRevert } from './hooks/useCustomerRevert'
 import { useCustomerSave } from './hooks/useCustomerSave'
+import { useCustomerSaveAction } from './hooks/useCustomerSaveAction'
 import { useUnsavedCustomerGuard } from './hooks/useUnsavedCustomerGuard'
 
 function CustomerPage() {
@@ -48,10 +49,7 @@ function CustomerPage() {
         reload: loader.reload, replaceCleanDraft,
     })
 
-    const canSave = save.canSave && !deletion.dialogOpen && !deletion.isDeleting
-    const requestSave = () => {
-        if (canSave) void save.saveCustomer()
-    }
+    const { canSave, requestSave } = useCustomerSaveAction(save, deletion)
     useKeyboardShortcuts({ onSave: requestSave })
 
     const errors = [
