@@ -3,6 +3,7 @@ scalar Time
 enum BankStatementDateDirection {
   PREVIOUS
   NEXT
+  EXACT
 }
 
 type BusinessYear {

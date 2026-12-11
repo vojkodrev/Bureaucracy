@@ -27,6 +27,7 @@ import Products from './Products'
 import SaveBeforeConversionAlert from './SaveBeforeConversionAlert'
 import UnsavedInvoiceAlerts from './UnsavedInvoiceAlerts'
 import TaxConfirmationAlert from './TaxConfirmationAlert'
+import { useInvoiceBankStatementConversion } from './hooks/useInvoiceBankStatementConversion'
 import { useInvoiceCreditNoteConversion } from './hooks/useInvoiceCreditNoteConversion'
 import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
 import { useRecordDelete } from '@/hooks/useRecordDelete'
@@ -74,6 +75,9 @@ function InvoicePage() {
     })
     const priceQuoteConversion = useInvoicePriceQuoteConversion({
         draft, navigate, allowNavigation: guard.allowNavigation,
+    })
+    const bankStatementConversion = useInvoiceBankStatementConversion({
+        draft, total: draftState.totalIncludingVat, navigate, allowNavigation: guard.allowNavigation,
     })
 
     const taxConfirmation = useInvoiceTaxConfirmation({
@@ -164,6 +168,7 @@ function InvoicePage() {
         ['tax-confirmation', 'Invoice could not be tax confirmed', 'The invoice was not confirmed by FURS.', taxConfirmation.error],
         ['convert', 'Invoice could not be converted', 'The delivery note draft could not be prepared.', deliveryNoteConversion.error],
         ['convert-price-quote', 'Invoice could not be converted', 'The price quote draft could not be prepared.', priceQuoteConversion.error],
+        ['convert-bank-statement', 'Invoice could not be converted', 'The bank statement draft could not be prepared.', bankStatementConversion.error],
         [
             'convert-credit-note',
             'Invoice could not be converted',
@@ -208,6 +213,7 @@ function InvoicePage() {
                 onConvertToCreditNote={() => requestConversion(creditNoteConversion.convertToCreditNote)}
                 onConvertToGoodsReceipt={() => requestConversion(() => setGoodsReceiptDialogOpen(true))}
                 onConvertToPriceQuote={() => requestConversion(priceQuoteConversion.convertToPriceQuote)}
+                onConvertToBankStatement={() => requestConversion(bankStatementConversion.convertToBankStatement)}
                 onDuplicate={() => { void duplicate.duplicate() }}
                 onDelete={deletion.requestDelete} />
             <Button type="button" variant="outline" size="icon" aria-label="Previous invoice"

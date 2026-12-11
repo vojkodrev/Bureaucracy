@@ -74,7 +74,7 @@ export async function fetchBankStatementExists(statementNumber: number): Promise
 
 export async function fetchBankStatementNumberByDate(
     statementDate: Date,
-    direction: "PREVIOUS" | "NEXT",
+    direction: "PREVIOUS" | "NEXT" | "EXACT",
     signal?: AbortSignal,
 ): Promise<number | null> {
     const result = await postGraphql<{

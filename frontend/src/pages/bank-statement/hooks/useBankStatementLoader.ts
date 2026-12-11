@@ -1,8 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useLocation, useNavigationType } from "react-router-dom";
 import { dateFromSearchValue } from "@/lib/dates";
 import { toast } from "@/lib/toast";
 import { fetchBankStatement, fetchLatestBankStatementNumber } from "../bank-statement-api";
-import type { BankStatementDraft } from "./useBankStatementDraft";
+import { emptyBankStatementDraft } from "./useBankStatementDraft";
+import type { BankStatementConversion, BankStatementDraft } from "./useBankStatementDraft";
 
 export type BankStatementRequestErrors = Partial<Record<"nextStatementNumber", string>>;
 
@@ -31,12 +33,16 @@ export function useBankStatementLoader({
     setCleanField,
     disallowNavigation,
 }: Options) {
+    const { state } = useLocation();
+    const navigationType = useNavigationType();
     const pendingRevertRef = useRef(false);
     const [statementId, setStatementId] = useState<number | null>(null);
     const [reloadVersion, setReloadVersion] = useState(0);
     const [requestErrors, setRequestErrors] = useState<BankStatementRequestErrors>({});
-    const replaceLoadedDraft = useEffectEvent(replaceDraft);
-    const markLoadedDraftClean = useEffectEvent(markClean);
+    const applyLoadedDraft = useEffectEvent((draft: BankStatementDraft, handoff: BankStatementConversion | null) => {
+        markClean(draft);
+        replaceDraft(handoff ? { ...draft, entries: [...draft.entries, handoff.entry] } : draft);
+    });
     const setLoadedCleanField = useEffectEvent(setCleanField);
     const finishNavigation = useEffectEvent(disallowNavigation);
     const requestKey = `${routeStatementNumber ?? ""}:${reloadVersion}`;
@@ -46,12 +52,19 @@ export function useBankStatementLoader({
     });
     const isLoading = routeStatementNumber !== null && loadResult.requestKey !== requestKey;
     const error = loadResult.requestKey === requestKey ? loadResult.error : null;
+    const handoff = navigationType === "PUSH" && reloadVersion === 0
+        ? (state as { bankStatementConversion?: BankStatementConversion } | null)?.bankStatementConversion ?? null
+        : null;
 
     useEffect(() => {
         if (routeStatementNumber === null) return;
         const controller = new AbortController();
         void fetchBankStatement(routeStatementNumber, controller.signal)
             .then((statement) => {
+                if (controller.signal.aborted) return;
+                if (handoff && statement.statementDate?.slice(0, 10) !== handoff.serviceDate) {
+                    throw new Error("This bank statement’s date changed. Return to the invoice and convert it again.");
+                }
                 const draft: BankStatementDraft = {
                     statementNumber: String(statement.statementNumber ?? ""),
                     statementDate: fromApiDate(statement.statementDate),
@@ -59,8 +72,7 @@ export function useBankStatementLoader({
                     entries: statement.entries,
                 };
                 setStatementId(statement.id);
-                replaceLoadedDraft(draft);
-                markLoadedDraftClean(draft);
+                applyLoadedDraft(draft, handoff);
                 finishNavigation();
                 setLoadResult({ requestKey, error: null });
                 if (pendingRevertRef.current) {
@@ -73,7 +85,7 @@ export function useBankStatementLoader({
                 }
             })
             .catch((requestError: unknown) => {
-                if (wasAborted(requestError)) return;
+                if (controller.signal.aborted || wasAborted(requestError)) return;
                 pendingRevertRef.current = false;
                 setLoadResult({
                     requestKey,
@@ -81,28 +93,24 @@ export function useBankStatementLoader({
                 });
             });
         return () => controller.abort();
-    }, [requestKey, routeStatementNumber]);
+    }, [handoff, requestKey, routeStatementNumber]);
 
     useEffect(() => {
         if (routeStatementNumber !== null) return;
         finishNavigation();
-        const initialDraft: BankStatementDraft = {
-            statementNumber: "",
-            statementDate: new Date(),
-            bankAccount: "",
-            entries: [],
-        };
+        const initialDraft = emptyBankStatementDraft();
+        if (handoff) initialDraft.statementDate = dateFromSearchValue(handoff.serviceDate);
         setStatementId(null);
-        replaceLoadedDraft(initialDraft);
-        markLoadedDraftClean(initialDraft);
+        applyLoadedDraft(initialDraft, handoff);
         setRequestErrors({});
         const controller = new AbortController();
         void fetchLatestBankStatementNumber(controller.signal)
             .then((latest) => {
+                if (controller.signal.aborted) return;
                 setLoadedCleanField("statementNumber", String((latest ?? 0) + 1));
             })
             .catch((requestError: unknown) => {
-                if (!wasAborted(requestError)) {
+                if (!controller.signal.aborted && !wasAborted(requestError)) {
                     setRequestErrors({
                         nextStatementNumber: errorMessage(
                             requestError,
@@ -112,7 +120,7 @@ export function useBankStatementLoader({
                 }
             });
         return () => controller.abort();
-    }, [routeStatementNumber]);
+    }, [handoff, routeStatementNumber]);
 
     const reload = () => {
         pendingRevertRef.current = true;
