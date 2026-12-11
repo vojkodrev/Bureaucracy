@@ -3,8 +3,6 @@ import type { InvoiceItem } from '@/lib/invoice-types'
 import { fetchInvoiceExists } from '../invoice/invoice-api'
 import type { DeliveryNoteDraft } from './hooks/useDeliveryNoteDraft'
 
-const storageKey = 'deliveryNoteToInvoice'
-
 export function invoiceNumberFromDeliveryNote(number: string): string {
     const trimmedNumber = number.trim()
     if (trimmedNumber.toLowerCase() === 'new') return ''
@@ -26,7 +24,7 @@ export async function findExistingInvoice(
     return null
 }
 
-export type StoredDeliveryNote = {
+export type DeliveryNoteForInvoice = {
     invoiceNumber?: string
     deliveryNoteNumber: string
     deliveryDate?: string
@@ -41,11 +39,11 @@ export type StoredDeliveryNote = {
     items: InvoiceItem[]
 }
 
-export function storeDeliveryNoteForInvoice(
+export function deliveryNoteForInvoice(
     draft: DeliveryNoteDraft,
     businessYear: number | null,
     invoiceNumber: string,
-) {
+): DeliveryNoteForInvoice {
     if (businessYear == null) {
         throw new Error('The delivery note business year is not available')
     }
@@ -53,7 +51,7 @@ export function storeDeliveryNoteForInvoice(
     const normalizedNumber = /^\d+$/.test(number)
         ? number.replace(/^0+(?=\d)/, '')
         : number
-    const storedNote: StoredDeliveryNote = {
+    return {
         invoiceNumber,
         deliveryNoteNumber: `${normalizedNumber}/${businessYear}`,
         deliveryDate: draft.deliveryDate && dateForInput(draft.deliveryDate),
@@ -66,17 +64,5 @@ export function storeDeliveryNoteForInvoice(
         introductoryText: draft.introductoryText,
         closingText: draft.closingText,
         items: draft.items,
-    }
-    localStorage.setItem(storageKey, JSON.stringify(storedNote))
-}
-
-export function takeDeliveryNoteForInvoice(): StoredDeliveryNote | null {
-    const value = localStorage.getItem(storageKey)
-    if (!value) return null
-    localStorage.removeItem(storageKey)
-    try {
-        return JSON.parse(value) as StoredDeliveryNote
-    } catch {
-        return null
     }
 }

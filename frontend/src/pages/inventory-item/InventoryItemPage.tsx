@@ -1,4 +1,4 @@
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import DuplicateIdentifierAlert from "@/components/DuplicateIdentifierAlert";
 import {
     AlertDialog,
@@ -28,7 +28,6 @@ import { postDeleteInventoryItem } from "./inventory-item-api";
 
 export default function InventoryItemPage() {
     const { inventoryItemCode: routeInventoryItemCode } = useParams();
-    const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const draftState = useInventoryItemDraft();
     const { draft, setDraft, setField } = draftState;
@@ -37,8 +36,6 @@ export default function InventoryItemPage() {
     );
     const loader = useInventoryItemLoader({
         routeInventoryItemCode,
-        defaultName: searchParams.get("name") ?? "",
-        defaultUnit: searchParams.get("unit") ?? "",
         replaceDraft: setDraft,
         markClean: draftState.markClean,
         disallowNavigation: guard.disallowNavigation,

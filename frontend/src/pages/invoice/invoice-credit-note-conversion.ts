@@ -1,9 +1,7 @@
 import type { InvoiceItem } from '@/lib/invoice-types'
 import type { InvoiceDraft } from './hooks/useInvoiceDraft'
 
-const storageKey = 'invoiceToCreditNote'
-
-type StoredInvoice = {
+export type InvoiceForCreditNote = {
     customerId: string
     customerName: string
     customerAddress: string
@@ -15,13 +13,13 @@ type StoredInvoice = {
     items: InvoiceItem[]
 }
 
-export function storeInvoiceForCreditNote(draft: InvoiceDraft) {
+export function invoiceForCreditNote(draft: InvoiceDraft): InvoiceForCreditNote {
     const invoiceNumber = draft.invoiceNumber.trim()
     if (!invoiceNumber) {
         throw new Error('Enter an invoice number before converting it')
     }
 
-    const storedInvoice: StoredInvoice = {
+    return {
         customerId: draft.customerId,
         customerName: draft.customerName,
         customerAddress: draft.customerAddress,
@@ -37,17 +35,5 @@ export function storeInvoiceForCreditNote(draft: InvoiceDraft) {
             grossAmount: item.grossAmount == null ? null : -item.grossAmount,
             originalInvoiceNumber: invoiceNumber,
         })),
-    }
-    localStorage.setItem(storageKey, JSON.stringify(storedInvoice))
-}
-
-export function takeInvoiceForCreditNote(): StoredInvoice | null {
-    const value = localStorage.getItem(storageKey)
-    if (!value) return null
-    localStorage.removeItem(storageKey)
-    try {
-        return JSON.parse(value) as StoredInvoice
-    } catch {
-        return null
     }
 }

@@ -3,7 +3,7 @@ import type { NavigateFunction } from 'react-router-dom'
 import { getSelectedBusinessYear, setSelectedBusinessYear } from '@/lib/business-year'
 import { fetchCurrentBusinessYear } from '@/lib/business-year-api'
 import {
-    findExistingInvoice, invoiceNumberFromDeliveryNote, storeDeliveryNoteForInvoice,
+    deliveryNoteForInvoice, findExistingInvoice, invoiceNumberFromDeliveryNote,
 } from '../delivery-note-invoice-conversion'
 import type { DeliveryNoteDraft } from './useDeliveryNoteDraft'
 
@@ -30,13 +30,13 @@ export function useDeliveryNoteInvoiceConversion({
 
     const convert = (businessYearCode: string, invoiceNumber: string) => {
         try {
-            storeDeliveryNoteForInvoice(draft, businessYear, invoiceNumber)
+            const deliveryNoteConversion = deliveryNoteForInvoice(draft, businessYear, invoiceNumber)
             setError(null)
             if (businessYearCode !== getSelectedBusinessYear()) {
                 setSelectedBusinessYear(businessYearCode)
             }
             allowNavigation()
-            navigate('/invoice')
+            navigate('/invoice', { state: { deliveryNoteConversion } })
         } catch (conversionError: unknown) {
             setError(conversionError instanceof Error
                 ? conversionError.message : 'Preparing the invoice draft failed')

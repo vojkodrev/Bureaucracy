@@ -5,7 +5,7 @@ import { fetchBusinessYearCode, fetchCurrentBusinessYear } from '@/lib/business-
 import {
     deliveryNoteNumberFromInvoiceReference,
     findExistingDeliveryNote,
-    storeInvoiceForDeliveryNote,
+    invoiceForDeliveryNote,
 } from '../invoice-delivery-note-conversion'
 import type { InvoiceDraft } from './useInvoiceDraft'
 
@@ -29,13 +29,13 @@ export function useInvoiceDeliveryNoteConversion({ draft, navigate, allowNavigat
 
     const convert = (businessYearCode: string, deliveryNoteNumber: string, useToday = false) => {
         try {
-            storeInvoiceForDeliveryNote(draft, deliveryNoteNumber, useToday)
+            const invoiceConversion = invoiceForDeliveryNote(draft, deliveryNoteNumber, useToday)
             setError(null)
             if (businessYearCode !== getSelectedBusinessYear()) {
                 setSelectedBusinessYear(businessYearCode)
             }
             allowNavigation()
-            navigate('/delivery-note')
+            navigate('/delivery-note', { state: { invoiceConversion } })
         } catch (conversionError: unknown) {
             setError(conversionError instanceof Error
                 ? conversionError.message : 'Preparing the delivery note draft failed')

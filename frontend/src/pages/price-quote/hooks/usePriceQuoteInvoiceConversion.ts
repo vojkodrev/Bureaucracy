@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import { storePriceQuoteForInvoice } from '../price-quote-invoice-conversion'
-import type { PriceQuoteDraft } from './usePriceQuoteDraft'
+import type { PriceQuoteConversionDraft, PriceQuoteDraft } from './usePriceQuoteDraft'
 
 type Options = {
     draft: PriceQuoteDraft
@@ -14,10 +13,21 @@ export function usePriceQuoteInvoiceConversion({ draft, navigate, allowNavigatio
 
     const convertToInvoice = () => {
         try {
-            storePriceQuoteForInvoice(draft)
+            const priceQuoteConversion: PriceQuoteConversionDraft = {
+                customerId: draft.customerId,
+                customerName: draft.customerName,
+                customerAddress: draft.customerAddress,
+                customerPostalCode: draft.customerPostalCode,
+                customerCity: draft.customerCity,
+                customerCountry: draft.customerCountry,
+                purchaseOrderNumber: draft.purchaseOrderNumber,
+                introductoryText: draft.introductoryText,
+                closingText: draft.closingText,
+                items: draft.items,
+            }
             setError(null)
             allowNavigation()
-            navigate('/invoice')
+            navigate('/invoice', { state: { priceQuoteConversion } })
         } catch (conversionError: unknown) {
             setError(conversionError instanceof Error
                 ? conversionError.message : 'Preparing the invoice draft failed')

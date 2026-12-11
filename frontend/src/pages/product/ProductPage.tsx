@@ -84,11 +84,9 @@ function ProductPage() {
                 onDelete={deletion.requestDelete}
                 canCreateInventoryItem={loader.productId != null && !loader.isLoading}
                 onCreateInventoryItem={() => {
-                    const params = new URLSearchParams({
-                        name: draft.name,
-                        unit: draft.unit,
+                    void navigate('/inventory-item', {
+                        state: { productConversion: { name: draft.name, unit: draft.unit } },
                     })
-                    void navigate(`/inventory-item?${params.toString()}`)
                 }}
             />
             <AlertDialog open={deletion.dialogOpen} onOpenChange={deletion.onDialogOpenChange}>

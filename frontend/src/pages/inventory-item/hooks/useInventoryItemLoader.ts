@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useConversionState } from "@/hooks/useConversionState";
 import { toast } from "@/lib/toast";
 import {
     fetchInventoryItem,
@@ -11,8 +12,6 @@ import {
 
 type Options = {
     routeInventoryItemCode?: string;
-    defaultName: string;
-    defaultUnit: string;
     replaceDraft: (draft: InventoryItemDraft) => void;
     markClean: (draft: InventoryItemDraft) => void;
     disallowNavigation: () => void;
@@ -23,12 +22,13 @@ const wasAborted = (error: unknown) =>
 
 export function useInventoryItemLoader({
     routeInventoryItemCode,
-    defaultName,
-    defaultUnit,
     replaceDraft,
     markClean,
     disallowNavigation,
 }: Options) {
+    const productConversion = useConversionState<{
+        productConversion?: Pick<InventoryItemDraft, "name" | "unit">;
+    }>()?.productConversion;
     const preserveDuplicateRef = useRef(false);
     const announcedProductDraft = useRef(false);
     const [itemId, setItemId] = useState<number | null>(null);
@@ -36,12 +36,7 @@ export function useInventoryItemLoader({
     const replaceLoadedDraft = useEffectEvent(replaceDraft);
     const markLoadedDraftClean = useEffectEvent(markClean);
     const finishNavigation = useEffectEvent(disallowNavigation);
-    const requestKey = [
-        routeInventoryItemCode ?? "",
-        defaultName,
-        defaultUnit,
-        reloadVersion,
-    ].join(":");
+    const requestKey = `${routeInventoryItemCode ?? ""}:${reloadVersion}`;
     const [loadResult, setLoadResult] = useState({
         requestKey: "__initial__",
         error: null as string | null,
@@ -74,7 +69,7 @@ export function useInventoryItemLoader({
                 });
             });
         return () => controller.abort();
-    }, [requestKey, routeInventoryItemCode, defaultName, defaultUnit]);
+    }, [requestKey, routeInventoryItemCode]);
 
     useEffect(() => {
         if (routeInventoryItemCode) return;
@@ -85,10 +80,11 @@ export function useInventoryItemLoader({
             return;
         }
         const emptyDraft = inventoryItemDraft();
+        const { name = "", unit = "" } = productConversion ?? {};
         const handoffDraft = {
             ...emptyDraft,
-            name: defaultName,
-            unit: defaultUnit,
+            name,
+            unit,
         };
         setItemId(null);
         replaceLoadedDraft(handoffDraft);
@@ -99,6 +95,7 @@ export function useInventoryItemLoader({
         const controller = new AbortController();
         void fetchNextInventoryItemCode(controller.signal)
             .then((inventoryItemCode) => {
+                if (controller.signal.aborted) return;
                 const codeOnlyDraft = { ...emptyDraft, inventoryItemCode };
                 const initialDraft = {
                     ...handoffDraft,
@@ -106,9 +103,9 @@ export function useInventoryItemLoader({
                 };
                 replaceLoadedDraft(initialDraft);
                 markLoadedDraftClean(
-                    defaultName || defaultUnit ? codeOnlyDraft : initialDraft,
+                    name || unit ? codeOnlyDraft : initialDraft,
                 );
-                if ((defaultName || defaultUnit) &&
+                if ((name || unit) &&
                     !announcedProductDraft.current) {
                     announcedProductDraft.current = true;
                     toast.add({
@@ -124,7 +121,7 @@ export function useInventoryItemLoader({
                 if (!wasAborted(requestError)) console.error(requestError);
             });
         return () => controller.abort();
-    }, [requestKey, routeInventoryItemCode, defaultName, defaultUnit]);
+    }, [productConversion, requestKey, routeInventoryItemCode]);
 
     return {
         itemId,

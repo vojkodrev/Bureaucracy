@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
+import { useConversionState } from '@/hooks/useConversionState'
 import { fetchBusinessYear } from '@/lib/business-year-api'
 import { dateFromSearchValue } from '@/lib/dates'
 import { cityWithoutPostalCode } from '@/lib/postal-address'
@@ -8,9 +9,7 @@ import {
     fetchTextTemplate,
     TextTemplateDocumentType,
 } from '@/lib/text-template-api'
-import {
-    takeInvoiceForCreditNote,
-} from '@/pages/invoice/invoice-credit-note-conversion'
+import type { InvoiceForCreditNote } from '@/pages/invoice/invoice-credit-note-conversion'
 import {
     fetchCreditNote,
     fetchNextCreditNoteNumber,
@@ -53,6 +52,7 @@ type CreditNoteRequestErrors = Partial<Record<
 >>
 
 export function useCreditNoteLoader(options: Options) {
+    const conversion = useConversionState<{ invoiceConversion?: InvoiceForCreditNote }>()
     const [creditNoteId, setCreditNoteId] = useState<number | null>(null)
     const [businessYear, setBusinessYear] = useState<number | null>(null)
     const [error, setError] = useState<string | null>(null)
@@ -61,6 +61,7 @@ export function useCreditNoteLoader(options: Options) {
     const [requestErrors, setRequestErrors] = useState<CreditNoteRequestErrors>({})
     const [isLoading, setIsLoading] = useState(Boolean(options.routeNumber))
     const [reloadVersion, setReloadVersion] = useState(0)
+    const invoice = reloadVersion === 0 ? conversion?.invoiceConversion : undefined
     const replaceDraft = useEffectEvent(options.replaceDraft)
     const markClean = useEffectEvent(options.markClean)
     const clearCleanDraft = useEffectEvent(options.clearCleanDraft)
@@ -154,13 +155,13 @@ export function useCreditNoteLoader(options: Options) {
                 templatePromise,
             ])
                 .then(([creditNoteNumber, template]) => {
+                    if (controller.signal.aborted) return
                     const nextDraft = {
                         ...initialDraft,
                         creditNoteNumber,
                         introductoryText: template.introductoryText ?? '',
                         closingText: template.closingText ?? '',
                     }
-                    const invoice = takeInvoiceForCreditNote()
                     const convertedDraft: CreditNoteDraft = invoice ? {
                         ...nextDraft,
                         customerId: invoice.customerId,
@@ -206,7 +207,7 @@ export function useCreditNoteLoader(options: Options) {
                 })
         }
         return () => controller.abort()
-    }, [options.routeNumber, reloadVersion])
+    }, [invoice, options.routeNumber, reloadVersion])
 
     useEffect(() => {
         const controller = new AbortController()
