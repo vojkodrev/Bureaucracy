@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
+import { useRecordDelete } from '@/hooks/useRecordDelete'
 import { postGraphql } from '@/lib/graphql'
 import { useBlocker, useNavigate, useParams } from 'react-router-dom'
 import CountryComboboxField from '@/components/CountryComboboxField'
 import DuplicateIdentifierAlert from '@/components/DuplicateIdentifierAlert'
 import ErrorAlert from '@/components/ErrorAlert'
+import {
+    AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+    AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -98,12 +104,22 @@ async function fetchNextCustomerId(signal?: AbortSignal): Promise<string> {
     return nextPaddedNumber(result.data?.searchCustomers.customers[0]?.customerId, 4)
 }
 
+async function postDeleteCustomer(businessYear: string, customerId: number) {
+    const result = await postGraphql<{ data?: { deleteCustomer: boolean } }>(`
+        mutation DeleteCustomer($businessYear: String!, $customerId: Int!) {
+            deleteCustomer(businessYear: $businessYear, customerId: $customerId)
+        }
+    `, { businessYear, customerId })
+    if (!result.data?.deleteCustomer) throw new Error('Deleting customer failed')
+}
+
 function CustomerPage() {
     const { customerId: routeCustomerId } = useParams()
     const navigate = useNavigate()
     const allowNextNavigationRef = useRef(false)
     const preserveDuplicateRef = useRef(false)
-    const [customerRecordId, setCustomerRecordId] = useState<number | null>(null)
+    const [customerRecord, setCustomerRecord] = useState<{ id: number; businessYear: string } | null>(null)
+    const customerRecordId = customerRecord?.id ?? null
     const [draft, setDraft] = useState<CustomerDraft>(() => customerDraft())
     const [cleanDraft, setCleanDraft] = useState(JSON.stringify(customerDraft()))
     const [reloadVersion, setReloadVersion] = useState(0)
@@ -118,13 +134,22 @@ function CustomerPage() {
     const [loadResult, setLoadResult] = useState<LoadResult>({ requestKey: '__initial__', error: null })
     const isLoading = Boolean(routeCustomerId) && loadResult.requestKey !== requestKey
     const loadError = loadResult.requestKey === requestKey ? loadResult.error : null
+    const deletion = useRecordDelete({
+        recordCode: routeCustomerId, recordId: customerRecordId,
+        recordName: 'Customer', searchPath: '/customers/search',
+        deleteRecord: (id) => postDeleteCustomer(customerRecord?.businessYear ?? '', id),
+        disabled: isLoading || Boolean(loadError) || isSaving || isDuplicating,
+        allowNavigation: () => { allowNextNavigationRef.current = true },
+        navigate,
+    })
     const hasUnsavedChanges = JSON.stringify(draft) !== cleanDraft
     const taxNumber = draft.taxNumber.trim()
     const invalidTaxNumber = !/^[A-Z0-9]{1,20}$/.test(taxNumber)
     const canSave = Boolean(draft.customerId.trim() && draft.name.trim()) &&
         !invalidTaxNumber &&
         isOptionalIntegerInRange(draft.paymentTerm, 0, 32767) &&
-        isOptionalNumberInRange(draft.discount, 0, 100) && !isLoading && !loadError && !isDuplicating
+        isOptionalNumberInRange(draft.discount, 0, 100) && !isLoading && !loadError && !isDuplicating &&
+        !deletion.dialogOpen && !deletion.isDeleting
     const blocker = useBlocker(({ currentLocation, nextLocation }) =>
         !allowNextNavigationRef.current && hasUnsavedChanges &&
         (currentLocation.pathname !== nextLocation.pathname ||
@@ -140,7 +165,7 @@ function CustomerPage() {
                 return
             }
             const emptyDraft = customerDraft()
-            setCustomerRecordId(null)
+            setCustomerRecord(null)
             setDraft(emptyDraft)
             setCleanDraft(JSON.stringify(emptyDraft))
             setSaveError(null)
@@ -158,12 +183,13 @@ function CustomerPage() {
         }
 
         const abortController = new AbortController()
+        const businessYear = getSelectedBusinessYear()
         void postGraphql<CustomerResponse>(customerQuery, {
-            businessYear: getSelectedBusinessYear(), customerId: routeCustomerId,
+            businessYear, customerId: routeCustomerId,
         }, abortController.signal).then((result) => {
             if (!result.data?.customer) throw new Error(`Customer ${routeCustomerId} was not found`)
             const loadedDraft = customerDraft(result.data.customer)
-            setCustomerRecordId(result.data.customer.id)
+            setCustomerRecord({ id: result.data.customer.id, businessYear })
             setDraft(loadedDraft)
             setCleanDraft(JSON.stringify(loadedDraft))
             setLoadResult({ requestKey, error: null })
@@ -182,13 +208,14 @@ function CustomerPage() {
     const saveCustomer = async () => {
         if (!canSave || isSaving) return
         const isCreating = customerRecordId == null
+        const businessYear = getSelectedBusinessYear()
         setIsSaving(true)
         setSaveError(null)
         setDuplicateError(null)
         try {
             if (isCreating) {
                 const result = await postGraphql<CustomerResponse>(customerQuery, {
-                    businessYear: getSelectedBusinessYear(), customerId: draft.customerId.trim(),
+                    businessYear, customerId: draft.customerId.trim(),
                 })
                 if (result.data?.customer) {
                     setDuplicateIdWarning(true)
@@ -196,7 +223,7 @@ function CustomerPage() {
                 }
             }
             const result = await postGraphql<SaveCustomerResponse>(saveCustomerMutation, {
-                businessYear: getSelectedBusinessYear(),
+                businessYear,
                 customer: {
                     id: customerRecordId, customerId: draft.customerId.trim(),
                     name: emptyToNull(draft.name), address: emptyToNull(draft.address),
@@ -212,7 +239,7 @@ function CustomerPage() {
             if (!result.data?.saveCustomer) throw new Error('Saving customer returned no customer')
             const savedCustomer = result.data.saveCustomer
             const savedDraft = customerDraft(savedCustomer)
-            setCustomerRecordId(savedCustomer.id)
+            setCustomerRecord({ id: savedCustomer.id, businessYear })
             setDraft(savedDraft)
             setCleanDraft(JSON.stringify(savedDraft))
             toast.add({
@@ -260,7 +287,7 @@ function CustomerPage() {
         setDuplicateError(null)
         try {
             const nextCustomerId = await fetchNextCustomerId()
-            setCustomerRecordId(null)
+            setCustomerRecord(null)
             setDraft((current) => ({ ...current, customerId: nextCustomerId }))
             preserveDuplicateRef.current = true
             allowNextNavigationRef.current = true
@@ -300,7 +327,7 @@ function CustomerPage() {
 
     return (
         <div className="max-w-5xl p-4">
-            {(loadError || saveError || duplicateError) && (
+            {(loadError || saveError || duplicateError || deletion.error) && (
                 <div className="mb-6 space-y-2">
                     {loadError && (
                         <ErrorAlert
@@ -323,18 +350,45 @@ function CustomerPage() {
                             error={duplicateError}
                         />
                     )}
+                    {deletion.error && (
+                        <ErrorAlert
+                            title="Customer could not be deleted"
+                            description={`The request to delete customer ${routeCustomerId} failed.`}
+                            error={deletion.error}
+                        />
+                    )}
                 </div>
             )}
             <CustomerMenu
                 canSave={canSave}
-                canRevert={hasUnsavedChanges && !isDuplicating}
-                canDuplicate={customerRecordId != null && !isLoading && !isSaving}
+                canRevert={hasUnsavedChanges && !isDuplicating && !deletion.isDeleting}
+                canDuplicate={customerRecordId != null && !isLoading && !isSaving && !deletion.isDeleting}
+                canDelete={deletion.canDelete}
                 isSaving={isSaving}
                 isDuplicating={isDuplicating}
                 onSave={() => void saveCustomer()}
                 onRevert={() => setConfirmingRevert(true)}
                 onDuplicate={duplicateCustomer}
+                onDelete={deletion.requestDelete}
             />
+            <AlertDialog open={deletion.dialogOpen} onOpenChange={deletion.onDialogOpenChange}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Delete customer {routeCustomerId}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This permanently deletes the saved customer.
+                            {hasUnsavedChanges && ' Your unsaved changes will also be lost.'}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={deletion.isDeleting}>Cancel</AlertDialogCancel>
+                        <Button type="button" variant="destructive" disabled={!deletion.canDelete}
+                            onClick={() => { void deletion.confirmDelete() }}>
+                            {deletion.isDeleting ? 'Deleting…' : 'Delete customer'}
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             <DuplicateIdentifierAlert open={duplicateIdWarning}
                 recordName="customer" identifierLabel="Customer ID"
                 identifier={draft.customerId.trim()} onOpenChange={setDuplicateIdWarning} />

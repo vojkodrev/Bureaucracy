@@ -845,6 +845,7 @@ type Mutation {
   deleteGoodsReceipt(businessYear: String!, goodsReceiptId: Int!): Boolean!
   saveBankStatement(businessYear: String!, statement: BankStatementInput!): BankStatement!
   saveCustomer(businessYear: String!, customer: CustomerInput!): Customer!
+  deleteCustomer(businessYear: String!, customerId: Int!): Boolean!
   updateCustomerEmail(businessYear: String!, customerId: String!, email: String!): Customer!
   saveInvoice(businessYear: String!, invoice: InvoiceInput!): Invoice!
   saveInvoiceClosingText(businessYear: String!, invoiceId: Int!, closingText: String): Boolean!
