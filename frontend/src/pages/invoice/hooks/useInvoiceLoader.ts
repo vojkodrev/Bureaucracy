@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useConversionState } from '@/hooks/useConversionState'
 import { toast } from '@/lib/toast'
 import { dateFromSearchValue } from '@/lib/dates'
 import type { Invoice } from '@/lib/invoice-types'
@@ -9,8 +10,8 @@ import {
     fetchTextTemplate,
     TextTemplateDocumentType,
 } from '@/lib/text-template-api'
-import { takeDeliveryNoteForInvoice } from '@/pages/delivery-note/delivery-note-invoice-conversion'
-import { takePriceQuoteForInvoice } from '@/pages/price-quote/price-quote-invoice-conversion'
+import type { DeliveryNoteForInvoice } from '@/pages/delivery-note/delivery-note-invoice-conversion'
+import type { PriceQuoteConversionDraft } from '@/pages/price-quote/hooks/usePriceQuoteDraft'
 import {
     calculateInvoiceDueDate, fetchInvoice, fetchNextInvoiceNumber,
 } from '../invoice-api'
@@ -66,6 +67,12 @@ type Options = {
 export function useInvoiceLoader({
     routeInvoiceNumber, replaceDraft, markClean, clearCleanDraft, disallowNavigation,
 }: Options) {
+    const conversion = useConversionState<{
+        deliveryNoteConversion?: DeliveryNoteForInvoice
+        priceQuoteConversion?: PriceQuoteConversionDraft
+    }>()
+    const deliveryNote = conversion?.deliveryNoteConversion
+    const priceQuote = deliveryNote ? undefined : conversion?.priceQuoteConversion
     const preserveDuplicateRef = useRef(false)
     const pendingRevertRef = useRef(false)
     const [invoiceId, setInvoiceId] = useState<number | null>(null)
@@ -185,8 +192,6 @@ export function useInvoiceLoader({
                     introductoryText: template.introductoryText ?? '',
                     closingText: template.closingText ?? '',
                 }
-                const deliveryNote = takeDeliveryNoteForInvoice()
-                const priceQuote = deliveryNote ? null : takePriceQuoteForInvoice()
                 const dueDate = deliveryNote
                     ? await calculateInvoiceDueDate(deliveryNote.customerId, today, controller.signal)
                         .catch((requestError: unknown) => {
@@ -240,7 +245,7 @@ export function useInvoiceLoader({
                 }))
             })
         return () => controller.abort()
-    }, [routeInvoiceNumber])
+    }, [deliveryNote, priceQuote, routeInvoiceNumber])
 
     useEffect(() => {
         const controller = new AbortController()

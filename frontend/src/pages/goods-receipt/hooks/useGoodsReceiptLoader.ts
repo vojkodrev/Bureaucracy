@@ -1,15 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useConversionState } from "@/hooks/useConversionState";
 import { dateFromSearchValue } from "@/lib/dates";
-import {
-    clearGoodsReceiptHandoff,
-    readGoodsReceiptHandoff,
-} from "../goods-receipt-handoff";
 import {
     fetchGoodsReceipt,
     fetchNextGoodsReceiptNumber,
 } from "../goods-receipt-api";
 import {
     goodsReceiptDraft,
+    type GoodsReceiptConversion,
     type GoodsReceiptDraft,
 } from "./useGoodsReceiptDraft";
 
@@ -21,9 +19,13 @@ export function useGoodsReceiptLoader(
     disallowNavigation: () => void,
     markUnsaved: () => void,
 ) {
+    const conversion = useConversionState<{ goodsReceiptConversion?: GoodsReceiptConversion }>()?.goodsReceiptConversion;
     const preserveDuplicateRef = useRef(false);
     const [receiptId, setReceiptId] = useState<number | null>(null);
     const [reloadVersion, setReloadVersion] = useState(0);
+    const handoff = reloadVersion === 0 && conversion?.receiptNumber === (routeReceiptNumber ?? null)
+        ? conversion
+        : undefined;
     const [result, setResult] = useState({
         key: "__initial__",
         error: null as string | null,
@@ -37,14 +39,12 @@ export function useGoodsReceiptLoader(
 
     useEffect(() => {
         const controller = new AbortController();
-        const handoff = readGoodsReceiptHandoff(routeReceiptNumber);
         const applyHandoff = (draft: GoodsReceiptDraft) => {
             if (!handoff) {
                 replace(draft);
                 clean(draft);
                 return;
             }
-            clearGoodsReceiptHandoff();
             replace({
                 ...draft,
                 receiptDate: !routeReceiptNumber && handoff.receiptDate
@@ -109,7 +109,7 @@ export function useGoodsReceiptLoader(
                 });
             });
         return () => controller.abort();
-    }, [key, routeReceiptNumber, defaultReceivedBy]);
+    }, [key, routeReceiptNumber, defaultReceivedBy, handoff]);
 
     return {
         receiptId,

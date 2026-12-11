@@ -22,7 +22,7 @@ import {
 import { dateForInput } from '@/lib/dates'
 import { numberOrNull } from '@/lib/numbers'
 import { fetchGoodsReceipt } from './goods-receipt-api'
-import { storeGoodsReceiptHandoff } from './goods-receipt-handoff'
+import type { GoodsReceiptConversion } from './hooks/useGoodsReceiptDraft'
 import { fetchInventoryItem } from '../inventory-item/inventory-item-api'
 
 type ConversionProduct = {
@@ -140,13 +140,15 @@ export default function GoodsReceiptConversionDialog({ source, conversionDate, i
             ])
             if (controller.signal.aborted) return
 
-            storeGoodsReceiptHandoff({
+            const goodsReceiptConversion: GoodsReceiptConversion = {
                 receiptNumber: receipt?.receiptNumber ?? null,
                 receiptDate: receiptDate || null,
                 items: receiptItems,
-            })
+            }
             allowNavigation()
-            navigate(receipt ? `/goods-receipt/${encodeURIComponent(receipt.receiptNumber)}` : '/goods-receipt')
+            navigate(receipt ? `/goods-receipt/${encodeURIComponent(receipt.receiptNumber)}` : '/goods-receipt', {
+                state: { goodsReceiptConversion },
+            })
         } catch (cause) {
             if (!controller.signal.aborted) {
                 setError(cause instanceof Error ? cause.message : 'Preparing the goods receipt failed.')

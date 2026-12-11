@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useConversionState } from '@/hooks/useConversionState'
 import { fetchBusinessYear } from '@/lib/business-year-api'
 import { dateFromSearchValue } from '@/lib/dates'
 import { cityWithoutPostalCode } from '@/lib/postal-address'
@@ -8,7 +9,7 @@ import {
     fetchTextTemplate,
     TextTemplateDocumentType,
 } from '@/lib/text-template-api'
-import { takeInvoiceForDeliveryNote } from '@/pages/invoice/invoice-delivery-note-conversion'
+import type { InvoiceForDeliveryNote } from '@/pages/invoice/invoice-delivery-note-conversion'
 import {
     fetchDeliveryNote,
     fetchNextDeliveryNoteNumber,
@@ -65,6 +66,7 @@ type Options = {
 }
 
 export function useDeliveryNoteLoader(options: Options) {
+    const invoice = useConversionState<{ invoiceConversion?: InvoiceForDeliveryNote }>()?.invoiceConversion
     const preserveDuplicate = useRef(false)
     const pendingRevert = useRef(false)
     const [deliveryNoteId, setDeliveryNoteId] = useState<number | null>(null)
@@ -194,13 +196,13 @@ export function useDeliveryNoteLoader(options: Options) {
             fetchNextDeliveryNoteNumber(controller.signal),
             templatePromise,
         ]).then(([number, template]) => {
+            if (controller.signal.aborted) return
             const nextDraft = {
                 ...initialDraft,
                 deliveryNoteNumber: number,
                 introductoryText: template.introductoryText ?? '',
                 closingText: template.closingText ?? '',
             }
-            const invoice = takeInvoiceForDeliveryNote()
             const serviceDate = dateFromValue(invoice?.serviceDate)
             const convertedDraft: DeliveryNoteDraft = invoice ? {
                 ...nextDraft,
@@ -240,7 +242,7 @@ export function useDeliveryNoteLoader(options: Options) {
             }
         })
         return () => controller.abort()
-    }, [options.routeNumber])
+    }, [invoice, options.routeNumber])
 
     useEffect(() => {
         const controller = new AbortController()
