@@ -43,8 +43,7 @@ export function useBankStatementSave({
         draft.statementNumber !== "" && !isLoading && !loadError;
 
     const performSave = async () => {
-        setNumberWarning(null);
-        setSaveError(null);
+        const isCreating = statementId == null;
         try {
             const saved = await postSaveBankStatement({
                 id: statementId,
@@ -66,7 +65,7 @@ export function useBankStatementSave({
             });
             toast.add({
                 title: "Bank statement saved",
-                description: `Statement ${saved.statementNumber} was saved successfully.`,
+                description: `Statement ${saved.statementNumber} was ${isCreating ? "created" : "updated"} successfully.`,
                 type: "success",
             });
             markClean(draft);
@@ -86,6 +85,7 @@ export function useBankStatementSave({
         if (!canSave || saveInProgress.current) return false;
         saveInProgress.current = true;
         setIsSaving(true);
+        setSaveError(null);
         setLatestNumberError(null);
         try {
             const value = Number(draft.statementNumber);
@@ -120,7 +120,9 @@ export function useBankStatementSave({
     const confirmSave = async () => {
         if (!canSave || saveInProgress.current) return false;
         saveInProgress.current = true;
+        setNumberWarning(null);
         setIsSaving(true);
+        setSaveError(null);
         try { return await performSave(); }
         finally {
             saveInProgress.current = false;
