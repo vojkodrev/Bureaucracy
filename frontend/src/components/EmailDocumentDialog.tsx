@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { postGraphql } from '@/lib/graphql'
-import { FileText, Paperclip, Trash2 } from 'lucide-react'
+import { FileText, MinusIcon, Paperclip, Trash2 } from 'lucide-react'
 import ErrorAlert from '@/components/ErrorAlert'
 import SaveCustomerEmailAlert from '@/components/SaveCustomerEmailAlert'
 import { Button } from '@/components/ui/button'
@@ -65,11 +65,13 @@ function EmailDocumentDialog({
     const [attachments, setAttachments] = useState<File[]>([])
     const [loading, setLoading] = useState(false)
     const [sending, setSending] = useState(false)
+    const [minimized, setMinimized] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [customerEmailToSave, setCustomerEmailToSave] = useState<string | null>(null)
+    const draftActive = open || minimized
 
     useEffect(() => {
-        if (!open) return
+        if (!draftActive) return
         const controller = new AbortController()
         setStoredRecipient('')
         setRecipient(defaultRecipient)
@@ -77,6 +79,7 @@ function EmailDocumentDialog({
         setSubject(defaultSubject)
         setMessage(defaultMessage)
         setError(null); setAttachments([])
+        if (pickerRef.current) pickerRef.current.value = ''
         if (!customerId.trim()) { setStoredRecipient(defaultRecipient); setLoading(false); return }
         setLoading(true)
         void postGraphql<CustomerEmailResponse>(customerEmailQuery, {
@@ -98,7 +101,12 @@ function EmailDocumentDialog({
             })
             .finally(() => { if (!controller.signal.aborted) setLoading(false) })
         return () => controller.abort()
-    }, [businessYear, customerId, defaultMessage, defaultRecipient, defaultSubject, open])
+    }, [businessYear, customerId, defaultMessage, defaultRecipient, defaultSubject, draftActive])
+
+    const close = () => {
+        setMinimized(false)
+        onOpenChange(false)
+    }
 
     const addAttachments = (files: FileList | null) => {
         if (!files) return
@@ -120,7 +128,7 @@ function EmailDocumentDialog({
         try {
             await onSend({ recipient: recipient.trim(), bcc: bcc.trim(),
                 subject: subject.trim(), message: message.trim(), attachments })
-            onOpenChange(false)
+            close()
             if (allowCustomerEmailSave && customerId.trim() &&
                 recipient.trim().toLowerCase() !== storedRecipient.trim().toLowerCase()) {
                 setCustomerEmailToSave(recipient.trim())
@@ -132,9 +140,28 @@ function EmailDocumentDialog({
 
     return (
         <>
-        <Dialog open={open} onOpenChange={(next) => { if (!sending) onOpenChange(next) }}>
-            <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
+        <Dialog open={open} onOpenChange={(next) => {
+            if (sending) return
+            if (next) onOpenChange(true)
+            else close()
+        }}>
+            <DialogContent keepMounted={draftActive} className="sm:max-w-lg">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="absolute top-2 right-10"
+                    aria-label="Minimize email dialog"
+                    title="Minimize email dialog"
+                    disabled={sending}
+                    onClick={() => {
+                        setMinimized(true)
+                        onOpenChange(false)
+                    }}
+                >
+                    <MinusIcon />
+                </Button>
+                <DialogHeader className="pr-14">
                     <DialogTitle>Email {documentName}</DialogTitle>
                     <DialogDescription>
                         The generated {documentName} {generatedFileType} is always included.
@@ -244,7 +271,7 @@ function EmailDocumentDialog({
                         type="button"
                         variant="outline"
                         disabled={sending}
-                        onClick={() => onOpenChange(false)}
+                        onClick={close}
                     >
                         Cancel
                     </Button>
