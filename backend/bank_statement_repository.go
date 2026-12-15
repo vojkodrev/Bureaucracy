@@ -325,11 +325,29 @@ func (repository *BankStatementRepository) Save(ctx context.Context, businessYea
 	}
 
 	statementID := 0
+	if input.ID != nil && *input.ID > 0 {
+		statementID = *input.ID
+	}
+	var duplicateDate bool
+	if err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT CASE WHEN EXISTS (
+			SELECT 1
+			FROM [%s].[dbo].[BankaZRSaldo] WITH (UPDLOCK, HOLDLOCK)
+			WHERE CAST(Datum AS date) = CAST(@date AS date)
+			  AND ISNULL(Deleted, 0) = 0
+			  AND (@id = 0 OR RecNo <> @id)
+		) THEN 1 ELSE 0 END`, databaseName),
+		sql.Named("date", input.StatementDate), sql.Named("id", statementID)).Scan(&duplicateDate); err != nil {
+		return nil, fmt.Errorf("check bank statement date: %w", err)
+	}
+	if duplicateDate {
+		return nil, fmt.Errorf("a bank statement for %s already exists", input.StatementDate.Format(time.DateOnly))
+	}
+
 	var oldDate *time.Time
 	var oldAccount *string
 	oldInvoiceNumbers := make([]string, 0)
-	if input.ID != nil && *input.ID > 0 {
-		statementID = *input.ID
+	if statementID > 0 {
 		if err = tx.QueryRowContext(ctx, fmt.Sprintf(`SELECT Datum, Racun FROM [%s].[dbo].[BankaZRSaldo] WHERE RecNo=@id`, databaseName), sql.Named("id", statementID)).Scan(&oldDate, &oldAccount); err != nil {
 			return nil, fmt.Errorf("find bank statement for update: %w", err)
 		}
