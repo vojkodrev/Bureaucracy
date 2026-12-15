@@ -37,16 +37,12 @@ func summarizeInvoicesByCustomer(invoicePage *InvoicePage, now time.Time) *Invoi
 		}
 
 		summary.Invoices = append(summary.Invoices, invoice)
-		amount := float64OrZero(invoice.Amount)
-		amountAfterCredits := max(0, lib.RoundCurrency(amount+invoice.CreditedAmount))
-		summary.TotalInvoiced += amount
-		if invoice.PaymentDate != nil {
-			summary.TotalPaid += amountAfterCredits
-		} else {
-			summary.TotalOutstanding += amountAfterCredits
-			if dueDate := effectiveInvoiceDueDate(invoice); dueDate != nil && dueDate.Before(now) {
-				summary.TotalOverdue += amountAfterCredits
-			}
+		paid, outstanding := invoicePaymentAmounts(invoice)
+		summary.TotalInvoiced += float64OrZero(invoice.Amount)
+		summary.TotalPaid += paid
+		summary.TotalOutstanding += outstanding
+		if invoiceDueDatePassed(invoice, now) {
+			summary.TotalOverdue += outstanding
 		}
 	}
 
@@ -68,6 +64,17 @@ func invoiceAmountAfterCredits(invoice *Invoice) float64 {
 		return 0
 	}
 	return max(0, lib.RoundCurrency(float64OrZero(invoice.Amount)+invoice.CreditedAmount))
+}
+
+func invoicePaymentAmounts(invoice *Invoice) (paid float64, outstanding float64) {
+	amount := invoiceAmountAfterCredits(invoice)
+	paid = min(amount, max(0, lib.RoundCurrency(float64OrZero(invoice.PaidAmount))))
+	return paid, lib.RoundCurrency(amount - paid)
+}
+
+func invoiceDueDatePassed(invoice *Invoice, now time.Time) bool {
+	dueDate := effectiveInvoiceDueDate(invoice)
+	return dueDate != nil && dueDate.Format(time.DateOnly) < now.Format(time.DateOnly)
 }
 
 func optionalStringEqual(left *string, right *string) bool {

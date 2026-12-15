@@ -63,8 +63,11 @@ func (generator *InvoiceReminderGenerator) Generate(ctx context.Context, invoice
 	now := time.Now()
 	grouped := make(map[string][]*Invoice)
 	for _, invoice := range invoicePage.Invoices {
-		dueDate := effectiveInvoiceDueDate(invoice)
-		if invoice == nil || invoice.PaymentDate != nil || dueDate == nil || !dueDate.Before(now) {
+		if !invoiceDueDatePassed(invoice, now) {
+			continue
+		}
+		_, outstanding := invoicePaymentAmounts(invoice)
+		if outstanding == 0 {
 			continue
 		}
 		key := trimmedString(invoice.CustomerCode) + "\x00" + trimmedString(invoice.CustomerName)
@@ -82,12 +85,12 @@ func (generator *InvoiceReminderGenerator) Generate(ctx context.Context, invoice
 		rows := make([]invoiceReminderRow, 0, len(invoices))
 		var total float64
 		for _, invoice := range invoices {
-			amount := invoiceAmountAfterCredits(invoice)
-			total += amount
+			_, outstanding := invoicePaymentAmounts(invoice)
+			total += outstanding
 			rows = append(rows, invoiceReminderRow{
 				InvoiceNumber: invoice.InvoiceNumber + "/" + fmt.Sprint(businessYear),
 				IssueDate:     formatDocumentDate(invoice.IssueDate), DueDate: formatDocumentDate(effectiveInvoiceDueDate(invoice)),
-				Amount:        formatMoneyAmount(amount),
+				Amount:        formatMoneyAmount(outstanding),
 				InvoiceAmount: formatMoneyAmount(float64OrZero(invoice.Amount)),
 				CreditAmount:  formatMoneyAmount(invoice.CreditedAmount),
 				HasCredits:    invoice.CreditedAmount != 0,
