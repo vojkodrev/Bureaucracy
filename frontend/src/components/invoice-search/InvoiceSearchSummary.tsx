@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { format } from 'date-fns'
 import {
     Table,
     TableBody,
@@ -10,7 +11,7 @@ import {
 import { formatCurrency } from '@/lib/formatters'
 import type { Invoice } from '@/lib/invoice-types'
 import type { PaymentStatus } from './types'
-import { sumCurrency } from '@/lib/numbers'
+import { currencyCents } from '@/lib/numbers'
 
 type InvoiceSearchSummaryProps = {
     invoices: Invoice[]
@@ -19,21 +20,32 @@ type InvoiceSearchSummaryProps = {
 
 function InvoiceSearchSummary({ invoices, paymentStatus }: InvoiceSearchSummaryProps) {
     const summary = useMemo(() => {
-        const total = sumCurrency(invoices.map((invoice) => invoice.amount))
-        const unpaidInvoices = invoices.filter((invoice) => !invoice.paymentDate)
-        const pastDueInvoices = unpaidInvoices.filter(
-            (invoice) => {
-                const effectiveDueDate = invoice.dueDate ?? invoice.issueDate
-                return effectiveDueDate && new Date(effectiveDueDate) < new Date()
-            },
-        )
-        const paidInvoices = invoices.filter((invoice) => invoice.paymentDate)
+        const today = format(new Date(), 'yyyy-MM-dd')
+        let total = 0
+        let unpaid = 0
+        let pastDue = 0
+        let paid = 0
+
+        for (const invoice of invoices) {
+            const amount = invoice.amount ?? 0
+            const amountAfterCredits = Math.max(0, currencyCents(amount + (invoice.creditedAmount ?? 0)))
+            const paidAmount = Math.min(amountAfterCredits, Math.max(0, currencyCents(invoice.paidAmount ?? 0)))
+            const outstanding = amountAfterCredits - paidAmount
+            const effectiveDueDate = invoice.dueDate ?? invoice.issueDate
+
+            total += currencyCents(amount)
+            unpaid += outstanding
+            paid += paidAmount
+            if (effectiveDueDate && effectiveDueDate.slice(0, 10) < today) {
+                pastDue += outstanding
+            }
+        }
 
         return {
-            total,
-            unpaid: sumCurrency(unpaidInvoices.map((invoice) => invoice.amount)),
-            pastDue: sumCurrency(pastDueInvoices.map((invoice) => invoice.amount)),
-            paid: sumCurrency(paidInvoices.map((invoice) => invoice.amount)),
+            total: total / 100,
+            unpaid: unpaid / 100,
+            pastDue: pastDue / 100,
+            paid: paid / 100,
         }
     }, [invoices])
 

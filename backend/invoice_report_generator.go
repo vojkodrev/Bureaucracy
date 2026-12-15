@@ -124,15 +124,12 @@ func calculateInvoiceReportTotals(invoices []*Invoice, now time.Time) invoiceRep
 		if invoice == nil {
 			continue
 		}
-		amount := invoiceAmountAfterCredits(invoice)
-		totals.Total += amount
-		if invoice.PaymentDate != nil {
-			totals.Paid += amount
-			continue
-		}
-		totals.Unpaid += amount
-		if dueDate := effectiveInvoiceDueDate(invoice); dueDate != nil && dueDate.Before(now) {
-			totals.PastDue += amount
+		paid, outstanding := invoicePaymentAmounts(invoice)
+		totals.Total += invoiceAmountAfterCredits(invoice)
+		totals.Paid += paid
+		totals.Unpaid += outstanding
+		if invoiceDueDatePassed(invoice, now) {
+			totals.PastDue += outstanding
 		}
 	}
 	return totals
