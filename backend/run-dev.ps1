@@ -18,7 +18,8 @@ if ([string]::IsNullOrEmpty($env:APP_ENV)) {
 
 Push-Location $PSScriptRoot
 try {
-    & go run . @RemainingArgs
+    $watchFiles = '[.](go|html|css|webp|graphqls|wsdl|csv|sql)$|^(go[.](mod|sum)|[.]env)$'
+    & go run github.com/bokwoon95/wgo@v0.7.2 run -file $watchFiles -xdir '^[.]bin$' . @RemainingArgs
     exit $LASTEXITCODE
 }
 finally {
