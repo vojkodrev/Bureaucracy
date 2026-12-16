@@ -4,6 +4,7 @@ import { formatCurrency } from '@/lib/formatters'
 import { roundCurrency } from '@/lib/numbers'
 import { format } from 'date-fns'
 import { TriangleAlertIcon } from 'lucide-react'
+import TaxConfirmationExchangeDialog from './TaxConfirmationExchangeDialog'
 
 type InvoiceSummaryProps = {
     total: number
@@ -54,7 +55,14 @@ function InvoiceSummary({ total, storedTotal, creditedAmount, paidAmount, paymen
                         </TableRow>
                         <TableRow><TableCell>Balance due</TableCell><TableCell className="text-right font-semibold">{formatCurrency(balanceDue)}</TableCell></TableRow>
                         {zoi && <TableRow><TableCell>ZOI</TableCell><TableCell className="break-all text-right font-medium">{zoi}</TableCell></TableRow>}
-                        {eor && <TableRow><TableCell>EOR</TableCell><TableCell className="break-all text-right font-medium">{eor}</TableCell></TableRow>}
+                        {eor && (
+                            <TableRow>
+                                <TableCell>EOR</TableCell>
+                                <TableCell className="text-right">
+                                    <TaxConfirmationExchangeDialog key={eor} eor={eor} />
+                                </TableCell>
+                            </TableRow>
+                        )}
                     </TableBody>
                 </Table>
             </CardContent>

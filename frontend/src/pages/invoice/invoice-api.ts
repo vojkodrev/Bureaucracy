@@ -154,6 +154,20 @@ export async function downloadInvoiceHalcom(invoiceNumber: string, businessYear:
 
 export type InvoiceTaxConfirmation = { zoi: string; eor: string }
 
+export type InvoiceTaxConfirmationExchange = { request: string; response: string }
+
+export async function fetchInvoiceTaxConfirmationExchange(eor: string, signal: AbortSignal) {
+    const result = await postGraphql<{ data: { invoiceTaxConfirmationExchange: InvoiceTaxConfirmationExchange | null } }>(`
+        query InvoiceTaxConfirmationExchange($eor: String!) {
+            invoiceTaxConfirmationExchange(eor: $eor) {
+                request
+                response
+            }
+        }
+    `, { eor }, signal)
+    return result.data.invoiceTaxConfirmationExchange
+}
+
 export async function confirmInvoiceTax(invoiceNumber: string, businessYear: string): Promise<InvoiceTaxConfirmation> {
     const url = new URL(graphqlUrl)
     url.pathname = `/api/invoices/${encodeURIComponent(invoiceNumber)}/tax-confirmation`

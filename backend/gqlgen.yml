@@ -57,6 +57,9 @@ models:
   Invoice:
     model:
       - bureaucracy/backend.Invoice
+  InvoiceTaxConfirmationExchange:
+    model:
+      - bureaucracy/backend.FURSSOAPExchange
   InvoicePage:
     model:
       - bureaucracy/backend.InvoicePage
