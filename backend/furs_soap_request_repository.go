@@ -3,7 +3,11 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/xml"
 	"fmt"
+	"strings"
+
+	"bureaucracy/backend/furs"
 )
 
 type FURSSOAPRequest struct {
@@ -17,8 +21,48 @@ type FURSSOAPRequest struct {
 
 type FURSSOAPRequestRepository struct{ database *sql.DB }
 
+type FURSSOAPExchange struct {
+	Request  string `json:"request"`
+	Response string `json:"response"`
+}
+
 func NewFURSSOAPRequestRepository(database *sql.DB) *FURSSOAPRequestRepository {
 	return &FURSSOAPRequestRepository{database: database}
+}
+
+func (repository *FURSSOAPRequestRepository) GetInvoiceConfirmation(ctx context.Context, eor string) (*FURSSOAPExchange, error) {
+	rows, err := repository.database.QueryContext(ctx, `SELECT requests.payload, requests.response_payload
+		FROM [Bureaucracy].[dbo].[invoice_details] details
+		INNER JOIN [Bureaucracy].[dbo].[furs_soap_requests] requests
+			ON requests.business_year_id = details.business_year_id AND requests.invoice_id = details.invoice_id
+		WHERE details.eor = @eor AND requests.soap_action = '/invoices' AND requests.response_payload IS NOT NULL
+		ORDER BY requests.id DESC`, sql.Named("eor", eor))
+	if err != nil {
+		return nil, fmt.Errorf("query FURS invoice confirmation: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var exchange FURSSOAPExchange
+		if err := rows.Scan(&exchange.Request, &exchange.Response); err != nil {
+			return nil, fmt.Errorf("read FURS invoice confirmation: %w", err)
+		}
+		var envelope struct {
+			Response furs.InvoiceResponse `xml:"Body>InvoiceResponse"`
+		}
+		if err := xml.Unmarshal([]byte(exchange.Response), &envelope); err != nil {
+			continue
+		}
+		response := envelope.Response
+		if response.Error == nil && response.UniqueInvoiceID != nil &&
+			strings.TrimSpace(string(*response.UniqueInvoiceID)) == eor {
+			return &exchange, nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read FURS invoice confirmations: %w", err)
+	}
+	return nil, nil
 }
 
 func (repository *FURSSOAPRequestRepository) Create(ctx context.Context, request FURSSOAPRequest) (int64, error) {

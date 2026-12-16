@@ -8,7 +8,9 @@ package main
 import (
 	"bureaucracy/backend/graph/model"
 	"context"
+	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/99designs/gqlgen/graphql"
@@ -254,6 +256,14 @@ func (r *queryResolver) Countries(ctx context.Context, businessYear string) ([]*
 // Invoice is the resolver for the invoice field.
 func (r *queryResolver) Invoice(ctx context.Context, businessYear string, invoiceNumber string) (*Invoice, error) {
 	return r.Invoices.GetByNumber(ctx, businessYear, invoiceNumber)
+}
+
+func (r *queryResolver) InvoiceTaxConfirmationExchange(ctx context.Context, eor string) (*FURSSOAPExchange, error) {
+	eor = strings.TrimSpace(eor)
+	if eor == "" || len(eor) > 50 {
+		return nil, errors.New("invalid EOR")
+	}
+	return r.FURSSOAPRequests.GetInvoiceConfirmation(ctx, eor)
 }
 
 // CreditNote is the resolver for the creditNote field.

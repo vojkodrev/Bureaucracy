@@ -185,6 +185,11 @@ type Invoice {
   items: [InvoiceItem!]!
 }
 
+type InvoiceTaxConfirmationExchange {
+  request: String!
+  response: String!
+}
+
 type InvoiceItem {
   id: Int!
   sequence: Int
@@ -673,6 +678,8 @@ type Query {
     businessYear: String!
     invoiceNumber: String!
   ): Invoice
+
+  invoiceTaxConfirmationExchange(eor: String!): InvoiceTaxConfirmationExchange
 
   creditNote(businessYear: String!, creditNoteNumber: String!): CreditNote
 
