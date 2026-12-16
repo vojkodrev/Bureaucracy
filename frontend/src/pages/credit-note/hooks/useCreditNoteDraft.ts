@@ -16,6 +16,7 @@ export type CreditNoteDraft = {
     dueDate?: Date
     introductoryText: string
     closingText: string
+    purchaseOrderNumber: string
     items: InvoiceItem[]
 }
 
@@ -32,6 +33,7 @@ export const emptyCreditNoteDraft = (): CreditNoteDraft => ({
     dueDate: undefined,
     introductoryText: '',
     closingText: '',
+    purchaseOrderNumber: '',
     items: [],
 })
 

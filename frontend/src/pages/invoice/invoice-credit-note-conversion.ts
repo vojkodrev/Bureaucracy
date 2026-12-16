@@ -10,6 +10,7 @@ export type InvoiceForCreditNote = {
     customerCountry: string
     introductoryText: string
     closingText: string
+    purchaseOrderNumber: string
     items: InvoiceItem[]
 }
 
@@ -28,6 +29,7 @@ export function invoiceForCreditNote(draft: InvoiceDraft): InvoiceForCreditNote 
         customerCountry: draft.customerCountry,
         introductoryText: draft.introductoryText,
         closingText: draft.closingText,
+        purchaseOrderNumber: draft.purchaseOrderNumber,
         items: draft.invoiceItems.map((item) => ({
             ...item,
             quantity: item.quantity == null ? null : -item.quantity,

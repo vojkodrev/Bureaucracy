@@ -9,10 +9,12 @@ type Props = {
     issueDate?: Date
     serviceDate?: Date
     dueDate?: Date
+    purchaseOrderNumber: string
     onNumberChange: (value: string) => void
     onIssueDateChange: (date?: Date) => void
     onServiceDateChange: (date?: Date) => void
     onDueDateChange: (date?: Date) => void
+    onPurchaseOrderNumberChange: (value: string) => void
 }
 
 export default function CreditNoteGeneralInformation(props: Props) {
@@ -62,6 +64,14 @@ export default function CreditNoteGeneralInformation(props: Props) {
                         date={props.dueDate}
                         onSelect={props.onDueDateChange}
                     />
+                    <Field>
+                        <FieldLabel htmlFor="credit-note-purchase-order-number">
+                            Purchase order number
+                        </FieldLabel>
+                        <Input id="credit-note-purchase-order-number" name="purchaseOrderNumber"
+                            value={props.purchaseOrderNumber}
+                            onChange={(event) => props.onPurchaseOrderNumberChange(event.target.value)} />
+                    </Field>
                 </FieldGroup>
             </CardContent>
         </Card>

@@ -77,6 +77,7 @@ type CreditNote struct {
 	NetTotal            *float64       `json:"netTotal"`
 	IntroductoryText    *string        `json:"introductoryText"`
 	ClosingText         *string        `json:"closingText"`
+	PurchaseOrderNumber *string        `json:"purchaseOrderNumber"`
 	Cancelled           *bool          `json:"cancelled"`
 	Items               []*InvoiceItem `json:"items"`
 }

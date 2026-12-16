@@ -234,10 +234,12 @@ export default function CreditNotePage() {
                     issueDate={draft.issueDate}
                     serviceDate={draft.serviceDate}
                     dueDate={draft.dueDate}
+                    purchaseOrderNumber={draft.purchaseOrderNumber}
                     onNumberChange={(value) => setField('creditNoteNumber', value)}
                     onIssueDateChange={(value) => setField('issueDate', value)}
                     onServiceDateChange={(value) => setField('serviceDate', value)}
                     onDueDateChange={(value) => setField('dueDate', value)}
+                    onPurchaseOrderNumberChange={(value) => setField('purchaseOrderNumber', value)}
                 />
             </div>
             <div className="mt-8 space-y-6">
