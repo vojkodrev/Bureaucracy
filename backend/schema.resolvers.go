@@ -262,7 +262,11 @@ func (r *queryResolver) CreditNote(ctx context.Context, businessYear string, cre
 }
 
 func (r *queryResolver) CustomerInvoiceProducts(ctx context.Context, businessYear string, customerID string) ([]*InvoiceItem, error) {
-	return r.Invoices.CustomerProducts(ctx, businessYear, customerID)
+	return r.Invoices.CustomerProductHistory(ctx, businessYear, customerID, model.DocumentTypeInvoice)
+}
+
+func (r *queryResolver) CustomerProductHistory(ctx context.Context, businessYear string, customerID string, documentType model.DocumentType) ([]*InvoiceItem, error) {
+	return r.Invoices.CustomerProductHistory(ctx, businessYear, customerID, documentType)
 }
 
 // SearchCreditNotes is the resolver for the searchCreditNotes field.

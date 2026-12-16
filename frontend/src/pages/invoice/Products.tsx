@@ -9,7 +9,8 @@ import { formatCurrency } from '@/lib/formatters'
 import type { InvoiceItem } from '@/lib/invoice-types'
 import { toast } from '@/lib/toast'
 import AddEditProductDialog from './AddEditProductDialog'
-import InvoiceProductHistoryDialog from './InvoiceProductHistoryDialog'
+import ProductHistoryDialog from './ProductHistoryDialog'
+import { documentTypeLabels, type DocumentType } from './product-history-api'
 import RemoveProductAlert from './RemoveProductAlert'
 
 const PRODUCT_ROW_CLIPBOARD_TYPE = 'bureaucracy/invoice-product-row'
@@ -58,7 +59,7 @@ type ProductsProps = {
     isLoading: boolean
     onItemsChange: (items: InvoiceItem[]) => void
     customerId?: string
-    documentName?: string
+    documentType?: DocumentType
     showOriginalInvoice?: boolean
 }
 
@@ -67,13 +68,14 @@ function Products({
     isLoading,
     onItemsChange,
     customerId,
-    documentName = 'invoice',
+    documentType = 'INVOICE',
     showOriginalInvoice = false,
 }: ProductsProps) {
     const [dialogOpen, setDialogOpen] = useState(false)
     const [historyDialogOpen, setHistoryDialogOpen] = useState(false)
     const [editingIndex, setEditingIndex] = useState<number | null>(null)
     const editingItem = editingIndex == null ? null : items[editingIndex] ?? null
+    const documentName = documentTypeLabels[documentType].toLowerCase()
 
     function appendItems(newItems: readonly InvoiceItem[]) {
         const lowestId = items.reduce((minimum, { id }) => Math.min(minimum, id), 0)
@@ -176,7 +178,7 @@ function Products({
                             size="sm"
                             disabled={isLoading || !customerId}
                             onClick={() => setHistoryDialogOpen(true)}
-                        ><History />Add from invoice history</Button>
+                        ><History />Add from history</Button>
                     )}
                 </div>
             </CardHeader>
@@ -242,9 +244,10 @@ function Products({
                 />
             )}
             {historyDialogOpen && !isLoading && customerId && (
-                <InvoiceProductHistoryDialog
-                    key={customerId}
+                <ProductHistoryDialog
+                    key={`${documentType}:${customerId}`}
                     customerId={customerId}
+                    destinationType={documentType}
                     onAdd={appendItems}
                     onClose={() => setHistoryDialogOpen(false)}
                 />

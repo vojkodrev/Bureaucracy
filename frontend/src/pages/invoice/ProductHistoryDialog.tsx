@@ -15,20 +15,24 @@ import { getSelectedBusinessYear } from '@/lib/business-year'
 import { fetchBusinessYearCodes } from '@/lib/business-year-api'
 import { formatCurrency } from '@/lib/formatters'
 import type { InvoiceItem } from '@/lib/invoice-types'
-import { fetchCustomerInvoiceProducts } from './invoice-api'
+import { documentTypeLabels, fetchCustomerProductHistory, type DocumentType } from './product-history-api'
 
 type Props = {
     customerId: string
+    destinationType: DocumentType
     onAdd: (items: InvoiceItem[]) => void
     onClose: () => void
 }
 
 type YearOption = { code: string; label: string }
-type HistoryRow = { key: string; year: string; item: InvoiceItem }
-type HistoryResult = { year: string; items: InvoiceItem[]; error?: string }
+type HistoryRow = { key: string; year: string; documentType: DocumentType; item: InvoiceItem }
+type HistoryResult = { year: string; documentType: DocumentType; items: InvoiceItem[]; error?: string }
 
-export default function InvoiceProductHistoryDialog({ customerId, onAdd, onClose }: Props) {
+const documentTypes = Object.keys(documentTypeLabels) as DocumentType[]
+
+export default function ProductHistoryDialog({ customerId, destinationType, onAdd, onClose }: Props) {
     const [businessYear, setBusinessYear] = useState(getSelectedBusinessYear)
+    const [documentType, setDocumentType] = useState(destinationType)
     const [years, setYears] = useState<YearOption[]>([])
     const [yearsError, setYearsError] = useState('')
     const [historyResult, setHistoryResult] = useState<HistoryResult | null>(null)
@@ -51,24 +55,27 @@ export default function InvoiceProductHistoryDialog({ customerId, onAdd, onClose
 
     useEffect(() => {
         const controller = new AbortController()
-        void fetchCustomerInvoiceProducts(businessYear, customerId, controller.signal).then((items) => {
-            if (!controller.signal.aborted) setHistoryResult({ year: businessYear, items })
+        void fetchCustomerProductHistory(businessYear, customerId, documentType, controller.signal).then((items) => {
+            if (!controller.signal.aborted) setHistoryResult({ year: businessYear, documentType, items })
         }).catch((error: unknown) => {
             if (controller.signal.aborted) return
             setHistoryResult({
                 year: businessYear,
+                documentType,
                 items: [],
-                error: error instanceof Error ? error.message : 'Loading invoice products failed.',
+                error: error instanceof Error ? error.message : 'Loading product history failed.',
             })
         })
         return () => controller.abort()
-    }, [businessYear, customerId])
+    }, [businessYear, customerId, documentType])
 
-    const history = historyResult?.year === businessYear ? historyResult : null
+    const history = historyResult?.year === businessYear && historyResult.documentType === documentType
+        ? historyResult : null
     const yearOption = years.find(({ code }) => code === businessYear) ?? { code: businessYear, label: businessYear }
     const available = (history?.items ?? []).map((item) => ({
-        key: `${businessYear}:${item.id}`,
+        key: `${businessYear}:${documentType}:${item.id}`,
         year: businessYear,
+        documentType,
         item,
     }))
     const selectedKeys = new Set(selected.map(({ key }) => key))
@@ -79,43 +86,70 @@ export default function InvoiceProductHistoryDialog({ customerId, onAdd, onClose
         setBusinessYear(option.code)
     }
 
+    function selectDocumentType(value: DocumentType | null) {
+        if (!value || value === documentType) return
+        setHistoryResult(null)
+        setDocumentType(value)
+    }
+
     return (
         <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
             <DialogContent className="sm:max-w-4xl">
                 <DialogHeader>
-                    <DialogTitle>Add from invoice history</DialogTitle>
-                    <DialogDescription>Choose products from this customer’s invoices.</DialogDescription>
+                    <DialogTitle>Add from product history</DialogTitle>
+                    <DialogDescription>Choose products from this customer’s past documents.</DialogDescription>
                 </DialogHeader>
-                <Field className="max-w-56">
-                    <FieldLabel htmlFor="invoice-history-year">Business year</FieldLabel>
-                    <Combobox
-                        items={years}
-                        value={yearOption}
-                        onValueChange={selectYear}
-                        itemToStringLabel={(option) => option.label}
-                        itemToStringValue={(option) => option.code}
-                        isItemEqualToValue={(option, value) => option.code === value.code}
-                        disabled={!years.length}
-                    >
-                        <ComboboxInput id="invoice-history-year" disabled={!years.length} />
-                        <ComboboxContent>
-                            <ComboboxEmpty>No business years found</ComboboxEmpty>
-                            <ComboboxList>
-                                {(option: YearOption) => (
-                                    <ComboboxItem key={option.code} value={option}>{option.label}</ComboboxItem>
-                                )}
-                            </ComboboxList>
-                        </ComboboxContent>
-                    </Combobox>
-                </Field>
+                <div className="grid gap-3 sm:max-w-md sm:grid-cols-2">
+                    <Field>
+                        <FieldLabel htmlFor="product-history-year">Business year</FieldLabel>
+                        <Combobox
+                            items={years}
+                            value={yearOption}
+                            onValueChange={selectYear}
+                            itemToStringLabel={(option) => option.label}
+                            itemToStringValue={(option) => option.code}
+                            isItemEqualToValue={(option, value) => option.code === value.code}
+                            disabled={!years.length}
+                        >
+                            <ComboboxInput id="product-history-year" disabled={!years.length} />
+                            <ComboboxContent>
+                                <ComboboxEmpty>No business years found</ComboboxEmpty>
+                                <ComboboxList>
+                                    {(option: YearOption) => (
+                                        <ComboboxItem key={option.code} value={option}>{option.label}</ComboboxItem>
+                                    )}
+                                </ComboboxList>
+                            </ComboboxContent>
+                        </Combobox>
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="product-history-document-type">Document type</FieldLabel>
+                        <Combobox
+                            items={documentTypes}
+                            value={documentType}
+                            onValueChange={selectDocumentType}
+                            itemToStringLabel={(type) => documentTypeLabels[type]}
+                        >
+                            <ComboboxInput id="product-history-document-type" />
+                            <ComboboxContent>
+                                <ComboboxEmpty>No document types found</ComboboxEmpty>
+                                <ComboboxList>
+                                    {(type: DocumentType) => (
+                                        <ComboboxItem key={type} value={type}>{documentTypeLabels[type]}</ComboboxItem>
+                                    )}
+                                </ComboboxList>
+                            </ComboboxContent>
+                        </Combobox>
+                    </Field>
+                </div>
                 {yearsError && <ErrorAlert title="Business years could not be loaded" description="" error={yearsError} />}
                 {history?.error && (
-                    <ErrorAlert title="Invoice products could not be loaded" description="" error={history.error} />
+                    <ErrorAlert title="Product history could not be loaded" description="" error={history.error} />
                 )}
                 <HistoryTable
-                    title="Customer’s invoice products"
+                    title="Customer’s product history"
                     rows={available}
-                    emptyMessage={!history ? 'Loading products…' : history.error ? 'Products unavailable.' : 'No products found for this year.'}
+                    emptyMessage={!history ? 'Loading products…' : history.error ? 'Products unavailable.' : 'No products found for this year and document type.'}
                     years={years}
                     action={(row) => (
                         <Button type="button" size="xs" variant="outline" disabled={selectedKeys.has(row.key)}
@@ -143,7 +177,7 @@ export default function InvoiceProductHistoryDialog({ customerId, onAdd, onClose
                     <Button type="button" disabled={!selected.length} onClick={() => {
                         onAdd(selected.map(({ item }) => item))
                         onClose()
-                    }}>Add to invoice</Button>
+                    }}>Add to {documentTypeLabels[destinationType].toLowerCase()}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -167,6 +201,7 @@ function HistoryTable({ title, rows, emptyMessage, years, action }: {
                             <TableHead>Product code</TableHead>
                             <TableHead className="w-full">Product name</TableHead>
                             <TableHead>Year</TableHead>
+                            <TableHead>Document type</TableHead>
                             <TableHead className="text-right">Unit price</TableHead>
                             <TableHead className="text-right">Quantity</TableHead>
                             <TableHead className="text-right">Discount</TableHead>
@@ -176,7 +211,7 @@ function HistoryTable({ title, rows, emptyMessage, years, action }: {
                     <TableBody>
                         {!rows.length && (
                             <TableRow>
-                                <TableCell colSpan={7} className="h-16 text-center text-muted-foreground">
+                                <TableCell colSpan={8} className="h-16 text-center text-muted-foreground">
                                     <span role="status">{emptyMessage}</span>
                                 </TableCell>
                             </TableRow>
@@ -186,6 +221,7 @@ function HistoryTable({ title, rows, emptyMessage, years, action }: {
                                 <TableCell>{row.item.productCode}</TableCell>
                                 <TableCell className="whitespace-normal">{row.item.productName ?? '—'}</TableCell>
                                 <TableCell>{years.find(({ code }) => code === row.year)?.label ?? row.year}</TableCell>
+                                <TableCell>{documentTypeLabels[row.documentType]}</TableCell>
                                 <TableCell className="text-right">{row.item.unitPrice == null ? '—' : formatCurrency(row.item.unitPrice)}</TableCell>
                                 <TableCell className="text-right">{row.item.quantity ?? '—'}</TableCell>
                                 <TableCell className="text-right">{row.item.discount == null ? '—' : `${row.item.discount}%`}</TableCell>

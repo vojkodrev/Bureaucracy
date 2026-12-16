@@ -258,7 +258,8 @@ export default function CreditNotePage() {
                     items={draft.items}
                     isLoading={loader.isLoading}
                     onItemsChange={draftState.setItems}
-                    documentName="credit note"
+                    customerId={draft.customerId.trim()}
+                    documentType="CREDIT_NOTE"
                     showOriginalInvoice
                 />
                 <Field>

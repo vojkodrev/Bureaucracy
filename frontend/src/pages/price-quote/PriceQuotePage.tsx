@@ -203,7 +203,8 @@ export default function PriceQuotePage() {
                     value={draft.introductoryText}
                     onChange={(event) => setField('introductoryText', event.target.value)} /></Field>
             <Products items={draft.items} isLoading={loader.isLoading}
-                onItemsChange={draftState.setItems} documentName="price quote" />
+                onItemsChange={draftState.setItems} customerId={draft.customerId.trim()}
+                documentType="PRICE_QUOTE" />
             <Field><FieldLabel htmlFor="price-quote-closing-text">Closing text</FieldLabel>
                 <Textarea id="price-quote-closing-text" name="closingText" value={draft.closingText}
                     onChange={(event) => setField('closingText', event.target.value)} /></Field>
