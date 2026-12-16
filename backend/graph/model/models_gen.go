@@ -264,6 +264,65 @@ func (e BankStatementDateDirection) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+type DocumentType string
+
+const (
+	DocumentTypeInvoice      DocumentType = "INVOICE"
+	DocumentTypePriceQuote   DocumentType = "PRICE_QUOTE"
+	DocumentTypeDeliveryNote DocumentType = "DELIVERY_NOTE"
+	DocumentTypeCreditNote   DocumentType = "CREDIT_NOTE"
+)
+
+var AllDocumentType = []DocumentType{
+	DocumentTypeInvoice,
+	DocumentTypePriceQuote,
+	DocumentTypeDeliveryNote,
+	DocumentTypeCreditNote,
+}
+
+func (e DocumentType) IsValid() bool {
+	switch e {
+	case DocumentTypeInvoice, DocumentTypePriceQuote, DocumentTypeDeliveryNote, DocumentTypeCreditNote:
+		return true
+	}
+	return false
+}
+
+func (e DocumentType) String() string {
+	return string(e)
+}
+
+func (e *DocumentType) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = DocumentType(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid DocumentType", str)
+	}
+	return nil
+}
+
+func (e DocumentType) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *DocumentType) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e DocumentType) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
 type TextTemplateDocumentType string
 
 const (

@@ -427,7 +427,8 @@ export default function DeliveryNotePage() {
                     items={draft.items}
                     isLoading={loader.isLoading}
                     onItemsChange={draftState.setItems}
-                    documentName="delivery note"
+                    customerId={draft.customerId.trim()}
+                    documentType="DELIVERY_NOTE"
                 />
                 <Field>
                     <FieldLabel htmlFor="delivery-note-closing-text">
