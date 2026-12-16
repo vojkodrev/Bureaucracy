@@ -669,6 +669,8 @@ type Query {
 
   creditNote(businessYear: String!, creditNoteNumber: String!): CreditNote
 
+  customerInvoiceProducts(businessYear: String!, customerId: String!): [InvoiceItem!]!
+
   searchCreditNotes(
     businessYear: String!
     creditNoteNumber: String

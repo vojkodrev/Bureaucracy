@@ -261,6 +261,10 @@ func (r *queryResolver) CreditNote(ctx context.Context, businessYear string, cre
 	return r.CreditNotes.GetByNumber(ctx, businessYear, creditNoteNumber)
 }
 
+func (r *queryResolver) CustomerInvoiceProducts(ctx context.Context, businessYear string, customerID string) ([]*InvoiceItem, error) {
+	return r.Invoices.CustomerProducts(ctx, businessYear, customerID)
+}
+
 // SearchCreditNotes is the resolver for the searchCreditNotes field.
 func (r *queryResolver) SearchCreditNotes(ctx context.Context, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, similarOriginalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) (*CreditNotePage, error) {
 	resultPage := 1

@@ -727,14 +727,7 @@ func (repository *InvoiceRepository) GetByNumber(
 	return invoice, nil
 }
 
-func (repository *InvoiceRepository) getItems(
-	ctx context.Context,
-	invoiceDatabaseName string,
-	productDatabaseName string,
-	invoiceNumber string,
-) ([]*InvoiceItem, error) {
-	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
-		SELECT
+const invoiceItemColumns = `
 			rs.RecNo,
 			rs.Zaporedje,
 			rs.Artikel,
@@ -749,15 +742,61 @@ func (repository *InvoiceRepository) getItems(
 			CAST(rs.Rabat AS float),
 			ROUND(rs.ZnesekBrezDavka *
 				(1 - COALESCE(CAST(rs.Rabat AS float), 0) / 100), 2),
-			rs.Znesek
+			rs.Znesek`
+
+func (repository *InvoiceRepository) getItems(
+	ctx context.Context,
+	invoiceDatabaseName string,
+	productDatabaseName string,
+	invoiceNumber string,
+) ([]*InvoiceItem, error) {
+	query := fmt.Sprintf(`
+		SELECT `+invoiceItemColumns+`
 		FROM [%s].[dbo].[RacuniSpecifikacija] rs
 		LEFT JOIN [%s].[dbo].[Artikel] a ON a.Artikel = rs.Artikel
 		LEFT JOIN [%s].[dbo].[PrometniDavek] pd ON pd.Sifra = rs.SifraDavka
 		WHERE rs.Stevilka = @invoiceNumber
 		  AND ISNULL(rs.Deleted, 0) = 0
-		ORDER BY rs.Zaporedje, rs.RecNo`, invoiceDatabaseName, productDatabaseName, productDatabaseName),
-		sql.Named("invoiceNumber", invoiceNumber),
-	)
+		ORDER BY rs.Zaporedje, rs.RecNo`, invoiceDatabaseName, productDatabaseName, productDatabaseName)
+	return repository.queryItems(ctx, query, sql.Named("invoiceNumber", invoiceNumber))
+}
+
+func (repository *InvoiceRepository) CustomerProducts(ctx context.Context, businessYear string, customerID string) ([]*InvoiceItem, error) {
+	if !businessYearPattern.MatchString(businessYear) {
+		return nil, fmt.Errorf("businessYear must contain only digits")
+	}
+	customerID = strings.TrimSpace(customerID)
+	if customerID == "" {
+		return nil, fmt.Errorf("customerId is required")
+	}
+
+	invoiceDatabaseName := fmt.Sprintf("BIRO%s5", businessYear)
+	productDatabaseName := fmt.Sprintf("BIRO%s3", businessYear)
+	query := fmt.Sprintf(`
+		WITH RankedItems AS (
+			SELECT rs.RecNo, rs.Zaporedje, LTRIM(RTRIM(rs.Artikel)) AS Artikel,
+				rs.SifraDavka, rs.ZnesekBrezDavka, rs.Kolicina, rs.Rabat, rs.Znesek,
+				ROW_NUMBER() OVER (
+					PARTITION BY LTRIM(RTRIM(rs.Artikel))
+					ORDER BY r.DatumIzstavitve DESC, r.Stevilka DESC, r.RecNo DESC, rs.Zaporedje, rs.RecNo
+				) AS ProductRank
+			FROM [%[1]s].[dbo].[Racuni] r
+			INNER JOIN [%[1]s].[dbo].[RacuniSpecifikacija] rs ON rs.Stevilka = r.Stevilka
+			WHERE r.SifraPartnerja = @customerID
+			  AND ISNULL(rs.Deleted, 0) = 0
+			  AND NULLIF(LTRIM(RTRIM(rs.Artikel)), '') IS NOT NULL
+		)
+		SELECT `+invoiceItemColumns+`
+		FROM RankedItems rs
+		LEFT JOIN [%[2]s].[dbo].[Artikel] a ON a.Artikel = rs.Artikel
+		LEFT JOIN [%[2]s].[dbo].[PrometniDavek] pd ON pd.Sifra = rs.SifraDavka
+		WHERE rs.ProductRank = 1
+		ORDER BY rs.Artikel`, invoiceDatabaseName, productDatabaseName)
+	return repository.queryItems(ctx, query, sql.Named("customerID", customerID))
+}
+
+func (repository *InvoiceRepository) queryItems(ctx context.Context, query string, args ...any) ([]*InvoiceItem, error) {
+	rows, err := repository.database.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("get invoice items: %w", err)
 	}
