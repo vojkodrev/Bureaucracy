@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check, Plus, Trash2 } from 'lucide-react'
 import ErrorAlert from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
 import {
@@ -25,7 +26,7 @@ type Props = {
 }
 
 type YearOption = { code: string; label: string }
-type HistoryRow = { key: string; year: string; documentType: DocumentType; item: InvoiceItem }
+type HistoryRow = { key: string; item: InvoiceItem }
 type HistoryResult = { year: string; documentType: DocumentType; items: InvoiceItem[]; error?: string }
 
 const documentTypes = Object.keys(documentTypeLabels) as DocumentType[]
@@ -74,8 +75,6 @@ export default function ProductHistoryDialog({ customerId, destinationType, onAd
     const yearOption = years.find(({ code }) => code === businessYear) ?? { code: businessYear, label: businessYear }
     const available = (history?.items ?? []).map((item) => ({
         key: `${businessYear}:${documentType}:${item.id}`,
-        year: businessYear,
-        documentType,
         item,
     }))
     const selectedKeys = new Set(selected.map(({ key }) => key))
@@ -150,12 +149,11 @@ export default function ProductHistoryDialog({ customerId, destinationType, onAd
                     title="Customer’s product history"
                     rows={available}
                     emptyMessage={!history ? 'Loading products…' : history.error ? 'Products unavailable.' : 'No products found for this year and document type.'}
-                    years={years}
                     action={(row) => (
-                        <Button type="button" size="xs" variant="outline" disabled={selectedKeys.has(row.key)}
+                        <Button type="button" size="icon-xs" variant="ghost" disabled={selectedKeys.has(row.key)}
                             aria-label={`${selectedKeys.has(row.key) ? 'Added' : 'Add'} ${row.item.productCode}`}
                             onClick={() => setSelected((rows) => rows.some(({ key }) => key === row.key) ? rows : [...rows, row])}>
-                            {selectedKeys.has(row.key) ? 'Added' : 'Add'}
+                            {selectedKeys.has(row.key) ? <Check /> : <Plus />}
                         </Button>
                     )}
                 />
@@ -163,12 +161,11 @@ export default function ProductHistoryDialog({ customerId, destinationType, onAd
                     title="Products to add"
                     rows={selected}
                     emptyMessage="No products selected."
-                    years={years}
                     action={(row) => (
-                        <Button type="button" size="xs" variant="outline"
+                        <Button type="button" size="icon-xs" variant="ghost"
                             aria-label={`Remove ${row.item.productCode}`}
                             onClick={() => setSelected((rows) => rows.filter(({ key }) => key !== row.key))}>
-                            Remove
+                            <Trash2 />
                         </Button>
                     )}
                 />
@@ -184,24 +181,21 @@ export default function ProductHistoryDialog({ customerId, destinationType, onAd
     )
 }
 
-function HistoryTable({ title, rows, emptyMessage, years, action }: {
+function HistoryTable({ title, rows, emptyMessage, action }: {
     title: string
     rows: HistoryRow[]
     emptyMessage: string
-    years: YearOption[]
     action: (row: HistoryRow) => React.ReactNode
 }) {
     return (
         <section className="min-w-0 space-y-2">
             <h3 className="font-medium">{title}</h3>
-            <div className="max-h-60 overflow-auto rounded-lg border [&>[data-slot=table-container]]:overflow-visible">
+            <div className="max-h-60 overflow-auto [&>[data-slot=table-container]]:overflow-visible">
                 <Table aria-label={title}>
                     <TableHeader className="sticky top-0 z-10 bg-popover">
                         <TableRow>
                             <TableHead>Product code</TableHead>
-                            <TableHead className="w-full">Product name</TableHead>
-                            <TableHead>Year</TableHead>
-                            <TableHead>Document type</TableHead>
+                            <TableHead className="w-full min-w-40">Product name</TableHead>
                             <TableHead className="text-right">Unit price</TableHead>
                             <TableHead className="text-right">Quantity</TableHead>
                             <TableHead className="text-right">Discount</TableHead>
@@ -211,7 +205,7 @@ function HistoryTable({ title, rows, emptyMessage, years, action }: {
                     <TableBody>
                         {!rows.length && (
                             <TableRow>
-                                <TableCell colSpan={8} className="h-16 text-center text-muted-foreground">
+                                <TableCell colSpan={6} className="h-16 text-center text-muted-foreground">
                                     <span role="status">{emptyMessage}</span>
                                 </TableCell>
                             </TableRow>
@@ -219,9 +213,7 @@ function HistoryTable({ title, rows, emptyMessage, years, action }: {
                         {rows.map((row) => (
                             <TableRow key={row.key}>
                                 <TableCell>{row.item.productCode}</TableCell>
-                                <TableCell className="whitespace-normal">{row.item.productName ?? '—'}</TableCell>
-                                <TableCell>{years.find(({ code }) => code === row.year)?.label ?? row.year}</TableCell>
-                                <TableCell>{documentTypeLabels[row.documentType]}</TableCell>
+                                <TableCell className="whitespace-normal [overflow-wrap:anywhere]">{row.item.productName ?? '—'}</TableCell>
                                 <TableCell className="text-right">{row.item.unitPrice == null ? '—' : formatCurrency(row.item.unitPrice)}</TableCell>
                                 <TableCell className="text-right">{row.item.quantity ?? '—'}</TableCell>
                                 <TableCell className="text-right">{row.item.discount == null ? '—' : `${row.item.discount}%`}</TableCell>
