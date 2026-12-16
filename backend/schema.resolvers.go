@@ -10,6 +10,8 @@ import (
 	"context"
 	"strconv"
 	"time"
+
+	"github.com/99designs/gqlgen/graphql"
 )
 
 // CreateBusinessYear is the resolver for the createBusinessYear field.
@@ -155,8 +157,22 @@ func (r *queryResolver) SearchGoodsReceipts(ctx context.Context, businessYear st
 	if pageSize != nil {
 		resultPageSize = *pageSize
 	}
+	includeItems := false
+	operation := graphql.GetOperationContext(ctx)
+receiptFields:
+	for _, field := range graphql.CollectFieldsCtx(ctx, []string{"GoodsReceiptPage"}) {
+		if field.Name != "goodsReceipts" {
+			continue
+		}
+		for _, receiptField := range graphql.CollectFields(operation, field.Selections, []string{"GoodsReceipt"}) {
+			if receiptField.Name == "items" {
+				includeItems = true
+				break receiptFields
+			}
+		}
+	}
 	return r.GoodsReceipts.Search(ctx, businessYear, receiptNumber, inventoryItemCode, inventoryItemName,
-		receivedFrom, receivedTo, sortBy, sortDirection, resultPage, resultPageSize)
+		receivedFrom, receivedTo, sortBy, sortDirection, resultPage, resultPageSize, includeItems)
 }
 
 // SearchBankStatements is the resolver for the searchBankStatements field.

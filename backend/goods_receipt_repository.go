@@ -98,6 +98,7 @@ func (repository *GoodsReceiptRepository) Search(
 	sortDirection *string,
 	page int,
 	pageSize int,
+	includeItems bool,
 ) (*GoodsReceiptPage, error) {
 	if !businessYearPattern.MatchString(businessYear) {
 		return nil, fmt.Errorf("businessYear must contain only digits")
@@ -148,73 +149,73 @@ func (repository *GoodsReceiptRepository) Search(
 	}
 
 	arguments = append(arguments, sql.Named("offset", (page-1)*pageSize), sql.Named("pageSize", pageSize))
+	itemColumns := ""
+	itemJoins := ""
+	itemOrder := ""
+	if includeItems {
+		itemColumns = ", ds.RecNo, ds.Artikel, inventory.Opis, inventory.Enota, ds.Kolicina"
+		itemJoins = fmt.Sprintf(`
+			LEFT JOIN [%s].[dbo].[DobavaSpecifikacija] ds
+				ON ds.Stevilka = COALESCE(d.Stevilka, '')
+				AND ISNULL(ds.MPO, '') = ISNULL(d.MPO, '')
+				AND ISNULL(ds.Deleted, 0) = 0
+			LEFT JOIN [%s].[dbo].[ArtikelNabava] inventory ON inventory.Artikel = ds.Artikel
+			LEFT JOIN [Bureaucracy].[dbo].[goods_receipt_item_details] details
+				ON details.business_year_id = @businessYearID
+				AND details.goods_receipt_item_id = ds.RecNo`, receiptDatabase, inventoryDatabase)
+		itemOrder = ", COALESCE(details.sequence, ds.RecNo), ds.RecNo"
+		arguments = append(arguments, sql.Named("businessYearID", businessYear))
+	}
+
 	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
+		WITH ReceiptPage AS (
+			SELECT d.RecNo, d.Stevilka, d.Datum, d.Skladisce, d.Prevzemnik, d.Prevzel, d.MPO
+			FROM [%s].[dbo].[Dobava] d
+			%s
+			ORDER BY %s
+			OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
+		)
 		SELECT d.RecNo, COALESCE(d.Stevilka, ''), d.Datum, NULLIF(LTRIM(RTRIM(d.Skladisce)), ''),
-		       COALESCE(NULLIF(LTRIM(RTRIM(d.Prevzemnik)), ''), NULLIF(LTRIM(RTRIM(d.Prevzel)), '')),
-		       d.MPO
-		FROM [%s].[dbo].[Dobava] d
+		       COALESCE(NULLIF(LTRIM(RTRIM(d.Prevzemnik)), ''), NULLIF(LTRIM(RTRIM(d.Prevzel)), ''))%s
+		FROM ReceiptPage d
 		%s
-		ORDER BY %s
-		OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`, receiptDatabase, filters, orderBy), arguments...)
+		ORDER BY %s%s`, receiptDatabase, filters, orderBy, itemColumns, itemJoins, orderBy, itemOrder), arguments...)
 	if err != nil {
 		return nil, fmt.Errorf("search goods receipts: %w", err)
 	}
 	defer rows.Close()
 
-	type receiptKey struct {
-		receipt *GoodsReceipt
-		mpo     *string
+	receipts := make([]*GoodsReceipt, 0)
+	var header GoodsReceipt
+	var item GoodsReceiptItem
+	var itemID sql.Null[int]
+	destinations := []any{&header.ID, &header.ReceiptNumber, &header.ReceiptDate, &header.Storage, &header.ReceivedBy}
+	if includeItems {
+		destinations = append(destinations, &itemID, &item.ProductCode, &item.ProductName, &item.Unit, &item.Quantity)
 	}
-	receiptKeys := make([]receiptKey, 0)
+
+	var receipt *GoodsReceipt
 	for rows.Next() {
-		receipt := &GoodsReceipt{}
-		var mpo *string
-		if err := rows.Scan(&receipt.ID, &receipt.ReceiptNumber, &receipt.ReceiptDate, &receipt.Storage, &receipt.ReceivedBy, &mpo); err != nil {
+		if err := rows.Scan(destinations...); err != nil {
 			return nil, fmt.Errorf("scan goods receipt: %w", err)
 		}
-		receipt.Items = make([]*GoodsReceiptItem, 0)
-		receiptKeys = append(receiptKeys, receiptKey{receipt: receipt, mpo: mpo})
+		if receipt == nil || receipt.ID != header.ID {
+			newReceipt := header
+			newReceipt.Items = make([]*GoodsReceiptItem, 0)
+			receipt = &newReceipt
+			receipts = append(receipts, receipt)
+		}
+		if itemID.Valid {
+			newItem := item
+			newItem.ID = itemID.V
+			newItem.Photos = make([]*GoodsReceiptItemPhoto, 0)
+			receipt.Items = append(receipt.Items, &newItem)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("read goods receipts: %w", err)
 	}
 
-	for _, key := range receiptKeys {
-		itemRows, queryErr := repository.database.QueryContext(ctx, fmt.Sprintf(`
-			SELECT ds.RecNo, ds.Artikel, inventory.Opis, inventory.Enota, ds.Kolicina
-			FROM [%s].[dbo].[DobavaSpecifikacija] ds
-			LEFT JOIN [%s].[dbo].[ArtikelNabava] inventory ON inventory.Artikel = ds.Artikel
-			LEFT JOIN [Bureaucracy].[dbo].[goods_receipt_item_details] details
-				ON details.business_year_id=@businessYearID
-				AND details.goods_receipt_item_id=ds.RecNo
-			WHERE ds.Stevilka = @receiptNumber
-			  AND ISNULL(ds.MPO, '') = ISNULL(@mpo, '')
-			  AND ISNULL(ds.Deleted, 0) = 0
-			ORDER BY COALESCE(details.sequence, ds.RecNo), ds.RecNo`, receiptDatabase, inventoryDatabase),
-			sql.Named("businessYearID", businessYear),
-			sql.Named("receiptNumber", key.receipt.ReceiptNumber), sql.Named("mpo", key.mpo))
-		if queryErr != nil {
-			return nil, fmt.Errorf("get goods receipt items: %w", queryErr)
-		}
-		for itemRows.Next() {
-			item := &GoodsReceiptItem{Photos: make([]*GoodsReceiptItemPhoto, 0)}
-			if scanErr := itemRows.Scan(&item.ID, &item.ProductCode, &item.ProductName, &item.Unit, &item.Quantity); scanErr != nil {
-				itemRows.Close()
-				return nil, fmt.Errorf("scan goods receipt item: %w", scanErr)
-			}
-			key.receipt.Items = append(key.receipt.Items, item)
-		}
-		if rowsErr := itemRows.Err(); rowsErr != nil {
-			itemRows.Close()
-			return nil, fmt.Errorf("read goods receipt items: %w", rowsErr)
-		}
-		itemRows.Close()
-	}
-
-	receipts := make([]*GoodsReceipt, 0, len(receiptKeys))
-	for _, key := range receiptKeys {
-		receipts = append(receipts, key.receipt)
-	}
 	totalPages := 0
 	if totalCount > 0 {
 		totalPages = (totalCount + pageSize - 1) / pageSize
