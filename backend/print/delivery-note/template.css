@@ -32,7 +32,7 @@ main { position: relative; box-sizing: border-box; width: 210mm; min-height: 297
     display: grid;
     grid-template-columns: 1fr 28mm;
     width: 75mm;
-    margin: 3mm 0 0 auto;
+    margin-left: auto;
     text-align: right;
     line-height: 1.45;
 }
