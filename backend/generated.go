@@ -116,24 +116,25 @@ type ComplexityRoot struct {
 	}
 
 	CreditNote struct {
-		Amount             func(childComplexity int) int
-		Cancelled          func(childComplexity int) int
-		ClosingText        func(childComplexity int) int
-		CreditNoteNumber   func(childComplexity int) int
-		Currency           func(childComplexity int) int
-		CustomerAddress    func(childComplexity int) int
-		CustomerCity       func(childComplexity int) int
-		CustomerCode       func(childComplexity int) int
-		CustomerCountry    func(childComplexity int) int
-		CustomerName       func(childComplexity int) int
-		CustomerPostalCode func(childComplexity int) int
-		DueDate            func(childComplexity int) int
-		ID                 func(childComplexity int) int
-		IntroductoryText   func(childComplexity int) int
-		IssueDate          func(childComplexity int) int
-		Items              func(childComplexity int) int
-		NetTotal           func(childComplexity int) int
-		ServiceDate        func(childComplexity int) int
+		Amount              func(childComplexity int) int
+		Cancelled           func(childComplexity int) int
+		ClosingText         func(childComplexity int) int
+		CreditNoteNumber    func(childComplexity int) int
+		Currency            func(childComplexity int) int
+		CustomerAddress     func(childComplexity int) int
+		CustomerCity        func(childComplexity int) int
+		CustomerCode        func(childComplexity int) int
+		CustomerCountry     func(childComplexity int) int
+		CustomerName        func(childComplexity int) int
+		CustomerPostalCode  func(childComplexity int) int
+		DueDate             func(childComplexity int) int
+		ID                  func(childComplexity int) int
+		IntroductoryText    func(childComplexity int) int
+		IssueDate           func(childComplexity int) int
+		Items               func(childComplexity int) int
+		NetTotal            func(childComplexity int) int
+		PurchaseOrderNumber func(childComplexity int) int
+		ServiceDate         func(childComplexity int) int
 	}
 
 	CreditNotePage struct {
@@ -992,6 +993,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.CreditNote.NetTotal(childComplexity), true
+	case "CreditNote.purchaseOrderNumber":
+		if e.ComplexityRoot.CreditNote.PurchaseOrderNumber == nil {
+			break
+		}
+
+		return e.ComplexityRoot.CreditNote.PurchaseOrderNumber(childComplexity), true
 	case "CreditNote.serviceDate":
 		if e.ComplexityRoot.CreditNote.ServiceDate == nil {
 			break
@@ -3211,6 +3218,8 @@ func (ec *executionContext) childFields_CreditNote(ctx context.Context, field gr
 		return ec.fieldContext_CreditNote_introductoryText(ctx, field)
 	case "closingText":
 		return ec.fieldContext_CreditNote_closingText(ctx, field)
+	case "purchaseOrderNumber":
+		return ec.fieldContext_CreditNote_purchaseOrderNumber(ctx, field)
 	case "cancelled":
 		return ec.fieldContext_CreditNote_cancelled(ctx, field)
 	case "items":
@@ -7630,6 +7639,29 @@ func (ec *executionContext) _CreditNote_closingText(ctx context.Context, field g
 	)
 }
 func (ec *executionContext) fieldContext_CreditNote_closingText(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("CreditNote", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _CreditNote_purchaseOrderNumber(ctx context.Context, field graphql.CollectedField, obj *CreditNote) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_CreditNote_purchaseOrderNumber(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PurchaseOrderNumber, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_CreditNote_purchaseOrderNumber(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("CreditNote", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
@@ -16490,7 +16522,7 @@ func (ec *executionContext) unmarshalInputCreditNoteInput(ctx context.Context, o
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"id", "creditNoteNumber", "issueDate", "serviceDate", "dueDate", "customerCode", "customerName", "customerAddress", "customerCity", "introductoryText", "closingText", "items"}
+	fieldsInOrder := [...]string{"id", "creditNoteNumber", "issueDate", "serviceDate", "dueDate", "customerCode", "customerName", "customerAddress", "customerCity", "introductoryText", "closingText", "purchaseOrderNumber", "items"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -16574,6 +16606,13 @@ func (ec *executionContext) unmarshalInputCreditNoteInput(ctx context.Context, o
 				return it, err
 			}
 			it.ClosingText = data
+		case "purchaseOrderNumber":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("purchaseOrderNumber"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PurchaseOrderNumber = data
 		case "items":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("items"))
 			data, err := ec.unmarshalNCreditNoteItemInput2ᚕᚖbureaucracyᚋbackendᚋgraphᚋmodelᚐCreditNoteItemInputᚄ(ctx, v)
@@ -18292,6 +18331,11 @@ func (ec *executionContext) _CreditNote(ctx context.Context, sel ast.SelectionSe
 			}
 		case "closingText":
 			out.Values[i] = ec._CreditNote_closingText(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "purchaseOrderNumber":
+			out.Values[i] = ec._CreditNote_purchaseOrderNumber(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}

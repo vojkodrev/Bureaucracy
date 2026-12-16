@@ -50,6 +50,7 @@ export function useCreditNoteSave(options: Options) {
                 )),
                 introductoryText: emptyToNull(options.draft.introductoryText),
                 closingText: emptyToNull(options.draft.closingText),
+                purchaseOrderNumber: emptyToNull(options.draft.purchaseOrderNumber),
                 items: options.draft.items.map((item, index) => ({
                     id: item.id > 0 ? item.id : null,
                     sequence: index + 1,

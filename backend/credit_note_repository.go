@@ -38,7 +38,7 @@ func (repository *CreditNoteRepository) GetByNumber(
 		COALESCE(NULLIF(LTRIM(RTRIM(d.NaslovPartnerja)),''), p.Ulica,''), p.Posta,
 		d.KrajPartnerja, p.Drzava, COALESCE(NULLIF(LTRIM(RTRIM(dr.Drzava)),''),p.Drzava,''),
 		p.IDStevilka, d.KrajIzdaje, d.Valuta, d.Znesek,
-		d.SpremniText, d.Klavzula, d.Storno
+		d.SpremniText, d.Klavzula, d.Narocilnica, d.Storno
 		FROM [%s].[dbo].[Dobropis] d
 		LEFT JOIN [%s].[dbo].[Partner] p ON p.Sifra=d.SifraPartnerja
 		LEFT JOIN [%s].[dbo].[Drzave] dr ON dr.OznakaDrzave=p.Drzava AND ISNULL(dr.Deleted,0)=0
@@ -47,7 +47,7 @@ func (repository *CreditNoteRepository) GetByNumber(
 		&note.CustomerCode, &note.CustomerName, &note.CustomerAddress, &note.CustomerPostalCode,
 		&note.CustomerCity, &note.CustomerCountry, &note.CustomerCountryName, &note.CustomerTaxID,
 		&note.IssuePlace, &note.Currency, &note.Amount,
-		&note.IntroductoryText, &note.ClosingText, &cancelled)
+		&note.IntroductoryText, &note.ClosingText, &note.PurchaseOrderNumber, &cancelled)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -160,13 +160,13 @@ func (repository *CreditNoteRepository) Save(
 			DatumIzstavitve=@issueDate, DatumDUR=@serviceDate, DatumZapadlosti=@dueDate,
 			SifraPartnerja=@customerCode, ImePartnerja=@customerName, NaslovPartnerja=@customerAddress,
 			KrajPartnerja=@customerCity, SpremniText=@introductoryText, Klavzula=@closingText,
-			Znesek=@amount, ZnesekBlaga=NULL WHERE RecNo=@id`, databaseName), creditNoteArguments(input, id)...)
+			Narocilnica=@purchaseOrderNumber, Znesek=@amount, ZnesekBlaga=NULL WHERE RecNo=@id`, databaseName), creditNoteArguments(input, id)...)
 	} else {
 		err = tx.QueryRowContext(ctx, fmt.Sprintf(`INSERT INTO [%s].[dbo].[Dobropis]
 			(Stevilka,DatumIzstavitve,DatumDUR,DatumZapadlosti,SifraPartnerja,ImePartnerja,NaslovPartnerja,
-			KrajPartnerja,SpremniText,Klavzula,Znesek,Storno,VrstaDobropisa)
+			KrajPartnerja,SpremniText,Klavzula,Narocilnica,Znesek,Storno,VrstaDobropisa)
 			OUTPUT INSERTED.RecNo VALUES (@number,@issueDate,@serviceDate,@dueDate,@customerCode,@customerName,
-			@customerAddress,@customerCity,@introductoryText,@closingText,@amount,0,0)`,
+			@customerAddress,@customerCity,@introductoryText,@closingText,@purchaseOrderNumber,@amount,0,0)`,
 			databaseName,
 		), creditNoteArguments(input, 0)...).Scan(&id)
 	}
@@ -249,6 +249,7 @@ func creditNoteArguments(input model.CreditNoteInput, id int) []any {
 		sql.Named("customerCity", input.CustomerCity),
 		sql.Named("introductoryText", input.IntroductoryText),
 		sql.Named("closingText", input.ClosingText),
+		sql.Named("purchaseOrderNumber", input.PurchaseOrderNumber),
 		sql.Named("amount", lib.RoundCurrency(amount)),
 	}
 }
@@ -331,7 +332,7 @@ func (repository *CreditNoteRepository) Search(
 	}
 	args = append(args, sql.Named("offset", (page-1)*pageSize), sql.Named("pageSize", pageSize))
 	searchQuery := fmt.Sprintf(`SELECT d.RecNo, COALESCE(d.Stevilka,''), d.DatumIzstavitve,
-		d.DatumDUR, d.DatumZapadlosti, d.SifraPartnerja, d.ImePartnerja, d.Valuta, d.Znesek
+		d.DatumDUR, d.DatumZapadlosti, d.SifraPartnerja, d.ImePartnerja, d.Valuta, d.Znesek, d.Narocilnica
 		FROM [%s].[dbo].[Dobropis] d %s
 		ORDER BY %s OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`, db, where, orderBy)
 	rows, err := repository.database.QueryContext(ctx, searchQuery, args...)
@@ -352,6 +353,7 @@ func (repository *CreditNoteRepository) Search(
 			&n.CustomerName,
 			&n.Currency,
 			&n.Amount,
+			&n.PurchaseOrderNumber,
 		); err != nil {
 			return nil, err
 		}

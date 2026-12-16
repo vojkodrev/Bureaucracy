@@ -39,18 +39,19 @@ type CreateBusinessYearInput struct {
 }
 
 type CreditNoteInput struct {
-	ID               *int                   `json:"id,omitempty"`
-	CreditNoteNumber string                 `json:"creditNoteNumber"`
-	IssueDate        *time.Time             `json:"issueDate,omitempty"`
-	ServiceDate      *time.Time             `json:"serviceDate,omitempty"`
-	DueDate          *time.Time             `json:"dueDate,omitempty"`
-	CustomerCode     *string                `json:"customerCode,omitempty"`
-	CustomerName     *string                `json:"customerName,omitempty"`
-	CustomerAddress  *string                `json:"customerAddress,omitempty"`
-	CustomerCity     *string                `json:"customerCity,omitempty"`
-	IntroductoryText *string                `json:"introductoryText,omitempty"`
-	ClosingText      *string                `json:"closingText,omitempty"`
-	Items            []*CreditNoteItemInput `json:"items"`
+	ID                  *int                   `json:"id,omitempty"`
+	CreditNoteNumber    string                 `json:"creditNoteNumber"`
+	IssueDate           *time.Time             `json:"issueDate,omitempty"`
+	ServiceDate         *time.Time             `json:"serviceDate,omitempty"`
+	DueDate             *time.Time             `json:"dueDate,omitempty"`
+	CustomerCode        *string                `json:"customerCode,omitempty"`
+	CustomerName        *string                `json:"customerName,omitempty"`
+	CustomerAddress     *string                `json:"customerAddress,omitempty"`
+	CustomerCity        *string                `json:"customerCity,omitempty"`
+	IntroductoryText    *string                `json:"introductoryText,omitempty"`
+	ClosingText         *string                `json:"closingText,omitempty"`
+	PurchaseOrderNumber *string                `json:"purchaseOrderNumber,omitempty"`
+	Items               []*CreditNoteItemInput `json:"items"`
 }
 
 type CreditNoteItemInput struct {

@@ -8,7 +8,7 @@ const graphqlUrl = import.meta.env.VITE_GRAPHQL_URL
 const fields = `
     id creditNoteNumber issueDate serviceDate dueDate customerCode customerName
     customerAddress customerPostalCode customerCity customerCountry currency amount
-    introductoryText closingText
+    introductoryText closingText purchaseOrderNumber
     items {
         id sequence productCode productName unit taxCode taxRate unitPrice unitTaxAmount
         quantity discount netAmount grossAmount originalInvoiceNumber

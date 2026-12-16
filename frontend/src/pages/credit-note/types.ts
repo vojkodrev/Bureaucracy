@@ -16,6 +16,7 @@ export type CreditNote = {
     amount: number | null
     introductoryText?: string | null
     closingText?: string | null
+    purchaseOrderNumber?: string | null
     items?: InvoiceItem[]
 }
 
