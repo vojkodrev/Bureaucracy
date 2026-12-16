@@ -2,7 +2,7 @@ import { getSelectedBusinessYear } from '@/lib/business-year'
 import { apiFetch } from '@/lib/auth'
 import { dateAfterDays } from '@/lib/dates'
 import { postGraphql } from '@/lib/graphql'
-import type { InvoiceResponse, LatestInvoiceResponse } from '@/lib/invoice-types'
+import type { InvoiceItem, InvoiceResponse, LatestInvoiceResponse } from '@/lib/invoice-types'
 import { nextPaddedNumber } from '@/lib/numbers'
 
 const graphqlUrl = import.meta.env.VITE_GRAPHQL_URL
@@ -24,6 +24,15 @@ const invoiceQuery = `
 const invoiceExistsQuery = `
     query InvoiceExists($businessYear: String!, $invoiceNumber: String!) {
         invoice(businessYear: $businessYear, invoiceNumber: $invoiceNumber) { id }
+    }
+`
+
+const customerInvoiceProductsQuery = `
+    query CustomerInvoiceProducts($businessYear: String!, $customerId: String!) {
+        customerInvoiceProducts(businessYear: $businessYear, customerId: $customerId) {
+            id sequence productCode productName unit taxCode taxRate unitPrice
+            unitTaxAmount quantity discount netAmount grossAmount
+        }
     }
 `
 
@@ -57,6 +66,13 @@ export async function fetchInvoice(invoiceNumber: string, signal?: AbortSignal, 
     }, signal)
     if (!result.data?.invoice) throw new Error(`Invoice ${invoiceNumber} was not found`)
     return result.data.invoice
+}
+
+export async function fetchCustomerInvoiceProducts(businessYear: string, customerId: string, signal: AbortSignal) {
+    const result = await postGraphql<{ data: { customerInvoiceProducts: InvoiceItem[] } }>(
+        customerInvoiceProductsQuery, { businessYear, customerId }, signal,
+    )
+    return result.data.customerInvoiceProducts
 }
 
 export async function fetchInvoiceExists(

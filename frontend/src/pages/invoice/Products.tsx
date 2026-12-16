@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Pencil, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ClipboardPaste, Copy, History, Pencil, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -9,6 +9,7 @@ import { formatCurrency } from '@/lib/formatters'
 import type { InvoiceItem } from '@/lib/invoice-types'
 import { toast } from '@/lib/toast'
 import AddEditProductDialog from './AddEditProductDialog'
+import InvoiceProductHistoryDialog from './InvoiceProductHistoryDialog'
 import RemoveProductAlert from './RemoveProductAlert'
 
 const PRODUCT_ROW_CLIPBOARD_TYPE = 'bureaucracy/invoice-product-row'
@@ -56,6 +57,7 @@ type ProductsProps = {
     items: InvoiceItem[]
     isLoading: boolean
     onItemsChange: (items: InvoiceItem[]) => void
+    customerId?: string
     documentName?: string
     showOriginalInvoice?: boolean
 }
@@ -64,23 +66,27 @@ function Products({
     items,
     isLoading,
     onItemsChange,
+    customerId,
     documentName = 'invoice',
     showOriginalInvoice = false,
 }: ProductsProps) {
     const [dialogOpen, setDialogOpen] = useState(false)
+    const [historyDialogOpen, setHistoryDialogOpen] = useState(false)
     const [editingIndex, setEditingIndex] = useState<number | null>(null)
     const editingItem = editingIndex == null ? null : items[editingIndex] ?? null
 
-    function appendItem(item: InvoiceItem) {
-        onItemsChange([...items, {
+    function appendItems(newItems: readonly InvoiceItem[]) {
+        const lowestId = items.reduce((minimum, { id }) => Math.min(minimum, id), 0)
+        const lastSequence = items.reduce((maximum, { sequence }) => Math.max(maximum, sequence ?? 0), 0)
+        onItemsChange([...items, ...newItems.map((item, index) => ({
             ...item,
-            id: Math.min(0, ...items.map(({ id }) => id)) - 1,
-            sequence: Math.max(0, ...items.map(({ sequence }) => sequence ?? 0)) + 1,
-        }])
+            id: lowestId - index - 1,
+            sequence: lastSequence + index + 1,
+        }))])
     }
     function saveItem(item: InvoiceItem) {
         if (editingIndex == null) {
-            appendItem(item)
+            appendItems([item])
         } else {
             onItemsChange(items.map((current, index) => index === editingIndex
                 ? { ...item, id: current.id, sequence: current.sequence }
@@ -115,7 +121,7 @@ function Products({
             if (!isProductRowClipboardData(payload)) {
                 throw new Error('Invalid product row clipboard data')
             }
-            appendItem(payload.item)
+            appendItems([payload.item])
             toast.add({
                 title: 'Product row pasted',
                 description: `The copied product was added to the ${documentName}.`,
@@ -146,9 +152,9 @@ function Products({
     const columnCount = showOriginalInvoice ? 11 : 10
     return (
         <Card>
-            <CardHeader className="flex-row items-center justify-between">
+            <CardHeader className="flex-row flex-wrap items-center justify-between">
                 <CardTitle>Products</CardTitle>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Button
                         type="button"
                         size="sm"
@@ -163,6 +169,15 @@ function Products({
                         size="sm"
                         onClick={() => { void pasteItem() }}
                     ><ClipboardPaste />Paste product</Button>
+                    {customerId !== undefined && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isLoading || !customerId}
+                            onClick={() => setHistoryDialogOpen(true)}
+                        ><History />Add from invoice history</Button>
+                    )}
                 </div>
             </CardHeader>
             <CardContent>
@@ -224,6 +239,14 @@ function Products({
                     showOriginalInvoice={showOriginalInvoice}
                     onOpenChange={setDialogOpen}
                     onSave={saveItem}
+                />
+            )}
+            {historyDialogOpen && !isLoading && customerId && (
+                <InvoiceProductHistoryDialog
+                    key={customerId}
+                    customerId={customerId}
+                    onAdd={appendItems}
+                    onClose={() => setHistoryDialogOpen(false)}
                 />
             )}
         </Card>

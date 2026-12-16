@@ -360,7 +360,8 @@ function InvoicePage() {
             <Field><FieldLabel htmlFor="introductory-text">Introductory text</FieldLabel>
                 <Textarea id="introductory-text" name="introductoryText" value={draft.introductoryText}
                     onChange={(e) => setField('introductoryText', e.target.value)} /></Field>
-            <Products items={draft.invoiceItems} isLoading={loader.isLoading} onItemsChange={draftState.setItems} />
+            <Products items={draft.invoiceItems} isLoading={loader.isLoading}
+                customerId={draft.customerId.trim()} onItemsChange={draftState.setItems} />
             <Field><FieldLabel htmlFor="closing-text">Closing text</FieldLabel>
                 <Textarea id="closing-text" name="closingText" value={draft.closingText}
                     onChange={(e) => setField('closingText', e.target.value)} /></Field>
