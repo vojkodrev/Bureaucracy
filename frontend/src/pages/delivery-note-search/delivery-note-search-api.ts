@@ -69,7 +69,7 @@ const noteQuery = `
             id deliveryNoteNumber issueDate deliveryDate
             customerCode customerName customerAddress
             customerPostalCode customerCity customerCountry
-            amount introductoryText closingText withoutAmounts
+            amount introductoryText closingText purchaseOrderNumber withoutAmounts
             items {
                 id sequence productCode productName unit taxCode taxRate
                 unitPrice unitTaxAmount quantity discount netAmount grossAmount

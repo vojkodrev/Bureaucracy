@@ -172,22 +172,23 @@ type ComplexityRoot struct {
 	}
 
 	DeliveryNote struct {
-		Amount             func(childComplexity int) int
-		ClosingText        func(childComplexity int) int
-		Currency           func(childComplexity int) int
-		CustomerAddress    func(childComplexity int) int
-		CustomerCity       func(childComplexity int) int
-		CustomerCode       func(childComplexity int) int
-		CustomerCountry    func(childComplexity int) int
-		CustomerName       func(childComplexity int) int
-		CustomerPostalCode func(childComplexity int) int
-		DeliveryDate       func(childComplexity int) int
-		DeliveryNoteNumber func(childComplexity int) int
-		ID                 func(childComplexity int) int
-		IntroductoryText   func(childComplexity int) int
-		IssueDate          func(childComplexity int) int
-		Items              func(childComplexity int) int
-		WithoutAmounts     func(childComplexity int) int
+		Amount              func(childComplexity int) int
+		ClosingText         func(childComplexity int) int
+		Currency            func(childComplexity int) int
+		CustomerAddress     func(childComplexity int) int
+		CustomerCity        func(childComplexity int) int
+		CustomerCode        func(childComplexity int) int
+		CustomerCountry     func(childComplexity int) int
+		CustomerName        func(childComplexity int) int
+		CustomerPostalCode  func(childComplexity int) int
+		DeliveryDate        func(childComplexity int) int
+		DeliveryNoteNumber  func(childComplexity int) int
+		ID                  func(childComplexity int) int
+		IntroductoryText    func(childComplexity int) int
+		IssueDate           func(childComplexity int) int
+		Items               func(childComplexity int) int
+		PurchaseOrderNumber func(childComplexity int) int
+		WithoutAmounts      func(childComplexity int) int
 	}
 
 	DeliveryNotePage struct {
@@ -1247,6 +1248,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.DeliveryNote.Items(childComplexity), true
+	case "DeliveryNote.purchaseOrderNumber":
+		if e.ComplexityRoot.DeliveryNote.PurchaseOrderNumber == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeliveryNote.PurchaseOrderNumber(childComplexity), true
 	case "DeliveryNote.withoutAmounts":
 		if e.ComplexityRoot.DeliveryNote.WithoutAmounts == nil {
 			break
@@ -3312,6 +3319,8 @@ func (ec *executionContext) childFields_DeliveryNote(ctx context.Context, field 
 		return ec.fieldContext_DeliveryNote_introductoryText(ctx, field)
 	case "closingText":
 		return ec.fieldContext_DeliveryNote_closingText(ctx, field)
+	case "purchaseOrderNumber":
+		return ec.fieldContext_DeliveryNote_purchaseOrderNumber(ctx, field)
 	case "withoutAmounts":
 		return ec.fieldContext_DeliveryNote_withoutAmounts(ctx, field)
 	case "items":
@@ -8614,6 +8623,29 @@ func (ec *executionContext) _DeliveryNote_closingText(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext_DeliveryNote_closingText(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeliveryNote", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _DeliveryNote_purchaseOrderNumber(ctx context.Context, field graphql.CollectedField, obj *DeliveryNote) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeliveryNote_purchaseOrderNumber(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PurchaseOrderNumber, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_DeliveryNote_purchaseOrderNumber(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("DeliveryNote", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
@@ -16786,7 +16818,7 @@ func (ec *executionContext) unmarshalInputDeliveryNoteInput(ctx context.Context,
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"id", "deliveryNoteNumber", "issueDate", "deliveryDate", "customerCode", "customerName", "customerAddress", "customerCity", "introductoryText", "closingText", "withoutAmounts", "items"}
+	fieldsInOrder := [...]string{"id", "deliveryNoteNumber", "issueDate", "deliveryDate", "customerCode", "customerName", "customerAddress", "customerCity", "introductoryText", "closingText", "purchaseOrderNumber", "withoutAmounts", "items"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -16863,6 +16895,13 @@ func (ec *executionContext) unmarshalInputDeliveryNoteInput(ctx context.Context,
 				return it, err
 			}
 			it.ClosingText = data
+		case "purchaseOrderNumber":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("purchaseOrderNumber"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PurchaseOrderNumber = data
 		case "withoutAmounts":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("withoutAmounts"))
 			data, err := ec.unmarshalNBoolean2bool(ctx, v)
@@ -18595,6 +18634,11 @@ func (ec *executionContext) _DeliveryNote(ctx context.Context, sel ast.Selection
 			}
 		case "closingText":
 			out.Values[i] = ec._DeliveryNote_closingText(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "purchaseOrderNumber":
+			out.Values[i] = ec._DeliveryNote_purchaseOrderNumber(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}

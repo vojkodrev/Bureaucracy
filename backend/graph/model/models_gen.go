@@ -85,18 +85,19 @@ type CustomerInput struct {
 }
 
 type DeliveryNoteInput struct {
-	ID                 *int                     `json:"id,omitempty"`
-	DeliveryNoteNumber string                   `json:"deliveryNoteNumber"`
-	IssueDate          *time.Time               `json:"issueDate,omitempty"`
-	DeliveryDate       *time.Time               `json:"deliveryDate,omitempty"`
-	CustomerCode       *string                  `json:"customerCode,omitempty"`
-	CustomerName       *string                  `json:"customerName,omitempty"`
-	CustomerAddress    *string                  `json:"customerAddress,omitempty"`
-	CustomerCity       *string                  `json:"customerCity,omitempty"`
-	IntroductoryText   *string                  `json:"introductoryText,omitempty"`
-	ClosingText        *string                  `json:"closingText,omitempty"`
-	WithoutAmounts     bool                     `json:"withoutAmounts"`
-	Items              []*DeliveryNoteItemInput `json:"items"`
+	ID                  *int                     `json:"id,omitempty"`
+	DeliveryNoteNumber  string                   `json:"deliveryNoteNumber"`
+	IssueDate           *time.Time               `json:"issueDate,omitempty"`
+	DeliveryDate        *time.Time               `json:"deliveryDate,omitempty"`
+	CustomerCode        *string                  `json:"customerCode,omitempty"`
+	CustomerName        *string                  `json:"customerName,omitempty"`
+	CustomerAddress     *string                  `json:"customerAddress,omitempty"`
+	CustomerCity        *string                  `json:"customerCity,omitempty"`
+	IntroductoryText    *string                  `json:"introductoryText,omitempty"`
+	ClosingText         *string                  `json:"closingText,omitempty"`
+	PurchaseOrderNumber *string                  `json:"purchaseOrderNumber,omitempty"`
+	WithoutAmounts      bool                     `json:"withoutAmounts"`
+	Items               []*DeliveryNoteItemInput `json:"items"`
 }
 
 type DeliveryNoteItemInput struct {

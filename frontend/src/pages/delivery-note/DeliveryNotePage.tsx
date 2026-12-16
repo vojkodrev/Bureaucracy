@@ -374,6 +374,7 @@ export default function DeliveryNotePage() {
                     businessYear={loader.businessYear}
                     issueDate={draft.issueDate}
                     deliveryDate={draft.deliveryDate}
+                    purchaseOrderNumber={draft.purchaseOrderNumber}
                     withoutAmounts={draft.withoutAmounts}
                     onNumberChange={(value) => {
                         setField('deliveryNoteNumber', value)
@@ -386,6 +387,9 @@ export default function DeliveryNotePage() {
                     }}
                     onDeliveryDateChange={(value) => {
                         setField('deliveryDate', value)
+                    }}
+                    onPurchaseOrderNumberChange={(value) => {
+                        setField('purchaseOrderNumber', value)
                     }}
                     onWithoutAmountsChange={(value) => {
                         setField('withoutAmounts', value)

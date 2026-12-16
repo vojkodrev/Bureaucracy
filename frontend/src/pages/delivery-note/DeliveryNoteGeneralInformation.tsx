@@ -15,6 +15,7 @@ type Props = {
     businessYear: number | null
     issueDate?: Date
     deliveryDate?: Date
+    purchaseOrderNumber: string
     withoutAmounts: boolean
     onNumberChange: (value: string) => void
     onRefreshNumber: () => void
@@ -22,6 +23,7 @@ type Props = {
     isRefreshingNumber: boolean
     onIssueDateChange: (date?: Date) => void
     onDeliveryDateChange: (date?: Date) => void
+    onPurchaseOrderNumberChange: (value: string) => void
     onWithoutAmountsChange: (value: boolean) => void
 }
 
@@ -94,6 +96,14 @@ export default function DeliveryNoteGeneralInformation(props: Props) {
                             onClick: () => props.onDeliveryDateChange(new Date()),
                         }}
                     />
+                    <Field>
+                        <FieldLabel htmlFor="delivery-note-purchase-order-number">
+                            Purchase order number
+                        </FieldLabel>
+                        <Input id="delivery-note-purchase-order-number" name="purchaseOrderNumber"
+                            value={props.purchaseOrderNumber}
+                            onChange={(event) => props.onPurchaseOrderNumberChange(event.target.value)} />
+                    </Field>
                     <Field orientation="horizontal">
                         <input
                             id="delivery-note-without-amounts"
