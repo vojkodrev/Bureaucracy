@@ -8,6 +8,9 @@
         <strong>Datum izdaje:</strong><span>{{.Document.IssueDate}}</span>
         <strong>Datum dobave:</strong><span>{{.Document.DueDate}}</span>
         <strong>Kraj izdaje:</strong><span>{{.Document.IssuePlace}}</span>
+        {{if .Document.PurchaseOrderNumber}}
+        <strong>Naro&#269;ilnica:</strong><span>{{.Document.PurchaseOrderNumber}}</span>
+        {{end}}
     </div></section>
     <section class="body">
         {{if .Document.Customer.TaxID}}<p>Ident. št. za DDV: {{.Document.Customer.TaxID}}</p>{{end}}

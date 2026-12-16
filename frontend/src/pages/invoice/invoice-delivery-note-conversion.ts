@@ -41,6 +41,7 @@ export type InvoiceForDeliveryNote = {
     customerCountry: string
     introductoryText: string
     closingText: string
+    purchaseOrderNumber: string
     items: InvoiceItem[]
 }
 
@@ -56,6 +57,7 @@ export function invoiceForDeliveryNote(draft: InvoiceDraft, deliveryNoteNumber: 
         customerCountry: draft.customerCountry,
         introductoryText: draft.introductoryText,
         closingText: draft.closingText,
+        purchaseOrderNumber: draft.purchaseOrderNumber,
         items: draft.invoiceItems,
     }
 }

@@ -52,6 +52,7 @@ function draftFromDeliveryNote(note: DeliveryNote): DeliveryNoteDraft {
         deliveryDate: dateFromValue(note.deliveryDate),
         introductoryText: note.introductoryText ?? '',
         closingText: note.closingText ?? '',
+        purchaseOrderNumber: note.purchaseOrderNumber ?? '',
         withoutAmounts: note.withoutAmounts,
         items: note.items ?? [],
     }
@@ -219,6 +220,7 @@ export function useDeliveryNoteLoader(options: Options) {
                     nextDraft.introductoryText, invoice.introductoryText,
                 ].filter(Boolean).join('\n'),
                 closingText: nextDraft.closingText || invoice.closingText,
+                purchaseOrderNumber: invoice.purchaseOrderNumber ?? '',
                 items: invoice.items.map((item, index) => ({
                     ...item, id: -index - 1,
                 })),

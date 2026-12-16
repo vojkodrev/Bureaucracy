@@ -62,7 +62,8 @@ func (generator *DeliveryNotePrintGenerator) Generate(
 		InvoiceNumber: displayNumber,
 		Title:         strings.TrimSpace(trimmedString(note.CustomerName) + " " + displayNumber),
 		IssueDate:     formatDocumentDate(note.IssueDate), DueDate: formatDocumentDate(note.DeliveryDate),
-		IssuePlace: valueOrDefault(note.IssuePlace, "1000 Ljubljana"),
+		IssuePlace:          valueOrDefault(note.IssuePlace, "1000 Ljubljana"),
+		PurchaseOrderNumber: trimmedString(note.PurchaseOrderNumber),
 		Customer: invoicePrintCustomer{
 			Name:     trimmedString(note.CustomerName),
 			Address:  trimmedString(note.CustomerAddress),

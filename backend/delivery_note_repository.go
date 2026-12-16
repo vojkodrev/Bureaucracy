@@ -38,14 +38,14 @@ func (repository *DeliveryNoteRepository) GetByNumber(
 			d.SifraPartnerja, COALESCE(NULLIF(LTRIM(RTRIM(d.ImePartnerja)), ''), partner.Partner, ''),
 			COALESCE(NULLIF(LTRIM(RTRIM(d.NaslovPartnerja)), ''), partner.Ulica, ''), partner.Posta,
 			d.KrajPartnerja, partner.Drzava, partner.IDStevilka, d.KrajIzdaje, d.Valuta,
-			d.Znesek, d.SpremniText, d.Klavzula, d.BrezZneskov
+			d.Znesek, d.SpremniText, d.Klavzula, d.Narocilnica, d.BrezZneskov
 		FROM [%s].[dbo].[DobavniceIzdaja] d
 		LEFT JOIN [%s].[dbo].[Partner] partner ON partner.Sifra = d.SifraPartnerja
 		WHERE d.Stevilka = @number`, documentDatabase, masterDatabase), sql.Named("number", number)).Scan(
 		&note.ID, &note.DeliveryNoteNumber, &note.IssueDate, &note.DeliveryDate,
 		&note.CustomerCode, &note.CustomerName, &note.CustomerAddress, &note.CustomerPostalCode,
 		&note.CustomerCity, &note.CustomerCountry, &note.CustomerTaxID, &note.IssuePlace,
-		&note.Currency, &note.Amount, &note.IntroductoryText, &note.ClosingText, &withoutAmounts,
+		&note.Currency, &note.Amount, &note.IntroductoryText, &note.ClosingText, &note.PurchaseOrderNumber, &withoutAmounts,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -156,15 +156,15 @@ func (repository *DeliveryNoteRepository) Save(
 			SET Stevilka=@number, DatumIzstavitve=@issueDate, RokDobave=@deliveryDate,
 				SifraPartnerja=@customerCode, ImePartnerja=@customerName, NaslovPartnerja=@customerAddress,
 				KrajPartnerja=@customerCity, SpremniText=@introductoryText, Klavzula=@closingText,
-				Znesek=@amount, BrezZneskov=@withoutAmounts
+				Narocilnica=@purchaseOrderNumber, Znesek=@amount, BrezZneskov=@withoutAmounts
 			WHERE RecNo=@id`, databaseName), args...)
 	} else {
 		err = tx.QueryRowContext(ctx, fmt.Sprintf(`INSERT INTO [%s].[dbo].[DobavniceIzdaja]
 			(Stevilka, DatumIzstavitve, RokDobave, SifraPartnerja, ImePartnerja, NaslovPartnerja,
-			 KrajPartnerja, SpremniText, Klavzula, Znesek, BrezZneskov, Storno, Dobavnica, VrstaDobavnice)
+			 KrajPartnerja, SpremniText, Klavzula, Narocilnica, Znesek, BrezZneskov, Storno, Dobavnica, VrstaDobavnice)
 			OUTPUT INSERTED.RecNo VALUES
 			(@number, @issueDate, @deliveryDate, @customerCode, @customerName, @customerAddress,
-			 @customerCity, @introductoryText, @closingText, @amount,
+			 @customerCity, @introductoryText, @closingText, @purchaseOrderNumber, @amount,
 			 @withoutAmounts, 0, 1, 0)`, databaseName),
 			args...,
 		).Scan(&noteID)
@@ -299,6 +299,7 @@ func deliveryNoteArguments(input model.DeliveryNoteInput, id int) []any {
 		sql.Named("customerCode", input.CustomerCode), sql.Named("customerName", input.CustomerName),
 		sql.Named("customerAddress", input.CustomerAddress), sql.Named("customerCity", input.CustomerCity),
 		sql.Named("introductoryText", input.IntroductoryText), sql.Named("closingText", input.ClosingText),
+		sql.Named("purchaseOrderNumber", input.PurchaseOrderNumber),
 		sql.Named("amount", lib.RoundCurrency(amount)), sql.Named("withoutAmounts", input.WithoutAmounts)}
 }
 
@@ -399,7 +400,7 @@ func (repository *DeliveryNoteRepository) Search(
 	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
 		SELECT d.RecNo, COALESCE(d.Stevilka,''),
 			d.DatumIzstavitve, d.RokDobave,
-		d.SifraPartnerja, d.ImePartnerja, d.Valuta, d.Znesek, ISNULL(d.BrezZneskov,0)
+			d.SifraPartnerja, d.ImePartnerja, d.Valuta, d.Znesek, d.Narocilnica, ISNULL(d.BrezZneskov,0)
 		FROM [%s].[dbo].[DobavniceIzdaja] d %s ORDER BY %s
 		OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`, documentDatabase, where, orderBy), args...)
 	if err != nil {
@@ -419,6 +420,7 @@ func (repository *DeliveryNoteRepository) Search(
 			&note.CustomerName,
 			&note.Currency,
 			&note.Amount,
+			&note.PurchaseOrderNumber,
 			&withoutAmounts,
 		); err != nil {
 			return nil, fmt.Errorf("scan delivery note: %w", err)

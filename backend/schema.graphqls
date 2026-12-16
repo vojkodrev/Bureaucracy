@@ -332,6 +332,7 @@ type DeliveryNote {
   amount: Float
   introductoryText: String
   closingText: String
+  purchaseOrderNumber: String
   withoutAmounts: Boolean!
   items: [InvoiceItem!]!
 }
@@ -366,6 +367,7 @@ input DeliveryNoteInput {
   customerCity: String
   introductoryText: String
   closingText: String
+  purchaseOrderNumber: String
   withoutAmounts: Boolean!
   items: [DeliveryNoteItemInput!]!
 }
