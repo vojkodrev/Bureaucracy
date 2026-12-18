@@ -17438,7 +17438,7 @@ func (ec *executionContext) unmarshalInputPriceQuoteInput(ctx context.Context, o
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"id", "quoteNumber", "issueDate", "dueDate", "customerCode", "customerName", "customerAddress", "customerCity", "introductoryText", "closingText", "purchaseOrderNumber", "items"}
+	fieldsInOrder := [...]string{"id", "quoteNumber", "issueDate", "dueDate", "customerCode", "customerName", "customerAddress", "customerPostalCode", "customerCity", "introductoryText", "closingText", "purchaseOrderNumber", "items"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -17494,6 +17494,13 @@ func (ec *executionContext) unmarshalInputPriceQuoteInput(ctx context.Context, o
 				return it, err
 			}
 			it.CustomerAddress = data
+		case "customerPostalCode":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("customerPostalCode"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CustomerPostalCode = data
 		case "customerCity":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("customerCity"))
 			data, err := ec.unmarshalOString2ᚖstring(ctx, v)

@@ -41,6 +41,7 @@ export function usePriceQuoteSave({
                 customerCode: emptyToNull(draft.customerId),
                 customerName: emptyToNull(draft.customerName),
                 customerAddress: emptyToNull(draft.customerAddress),
+                customerPostalCode: emptyToNull(draft.customerPostalCode),
                 customerCity: emptyToNull(draft.customerCity),
                 introductoryText: emptyToNull(draft.introductoryText),
                 purchaseOrderNumber: emptyToNull(draft.purchaseOrderNumber),

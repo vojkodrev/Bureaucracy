@@ -393,6 +393,7 @@ input PriceQuoteInput {
   customerCode: String
   customerName: String
   customerAddress: String
+  customerPostalCode: String
   customerCity: String
   introductoryText: String
   closingText: String

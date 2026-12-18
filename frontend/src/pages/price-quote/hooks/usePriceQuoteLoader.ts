@@ -3,7 +3,6 @@ import type { Dispatch, SetStateAction } from 'react'
 import { fetchBusinessYear } from '@/lib/business-year-api'
 import { dateFromSearchValue } from '@/lib/dates'
 import { currencyCents, sumCurrencyCents } from '@/lib/numbers'
-import { cityWithoutPostalCode } from '@/lib/postal-address'
 import { toast } from '@/lib/toast'
 import {
     fetchTextTemplate,
@@ -32,9 +31,7 @@ function draftFromPriceQuote(priceQuote: PriceQuote): PriceQuoteDraft {
         customerId: priceQuote.customerCode ?? '', customerName: priceQuote.customerName ?? '',
         customerAddress: priceQuote.customerAddress ?? '',
         customerPostalCode: priceQuote.customerPostalCode ?? '',
-        customerCity: cityWithoutPostalCode(
-            priceQuote.customerCity, priceQuote.customerPostalCode,
-        ),
+        customerCity: priceQuote.customerCity ?? '',
         customerCountry: priceQuote.customerCountry ?? '',
         issueDate: dateFromValue(priceQuote.issueDate), dueDate: dateFromValue(priceQuote.dueDate),
         introductoryText: priceQuote.introductoryText ?? '',
