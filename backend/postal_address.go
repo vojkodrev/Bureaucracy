@@ -1,12 +1,22 @@
 package main
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf16"
 )
 
 var postalCodePrefix = regexp.MustCompile(`(?i)^([a-z][0-9][a-z] +[0-9][a-z][0-9]|[a-z]{1,2}[0-9][a-z0-9]? +[0-9][a-z]{2}|[a-z0-9-]{3,10})(?:\s|$)`)
+
+func joinPostalCodeAndCity(postalCode, city *string) (string, error) {
+	location := strings.TrimSpace(trimmedString(postalCode) + " " + trimmedString(city))
+	if len(utf16.Encode([]rune(location))) > 32 {
+		return "", fmt.Errorf("customer postal code and city must fit within 32 characters combined")
+	}
+	return location, nil
+}
 
 func splitPostalCodeAndCity(location, fallbackPostalCode *string) (*string, *string) {
 	city := trimmedString(location)

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-	"unicode/utf16"
 
 	"bureaucracy/backend/graph/model"
 	"bureaucracy/backend/lib"
@@ -243,9 +242,9 @@ func (repository *PriceQuoteRepository) Save(
 }
 
 func priceQuoteArguments(input model.PriceQuoteInput, id int) ([]any, error) {
-	customerLocation := strings.TrimSpace(trimmedString(input.CustomerPostalCode) + " " + trimmedString(input.CustomerCity))
-	if len(utf16.Encode([]rune(customerLocation))) > 32 {
-		return nil, fmt.Errorf("customer postal code and city must fit within 32 characters combined")
+	customerLocation, err := joinPostalCodeAndCity(input.CustomerPostalCode, input.CustomerCity)
+	if err != nil {
+		return nil, err
 	}
 	amount := 0.0
 	for _, item := range input.Items {
