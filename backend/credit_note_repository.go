@@ -31,11 +31,12 @@ func (repository *CreditNoteRepository) GetByNumber(
 	}
 	documentDatabase, masterDatabase := fmt.Sprintf("BIRO%s5", businessYear), fmt.Sprintf("BIRO%s3", businessYear)
 	note := &CreditNote{}
+	var customerLocation *string
 	var cancelled sql.NullInt16
 	err := repository.database.QueryRowContext(ctx, fmt.Sprintf(`SELECT d.RecNo, COALESCE(d.Stevilka,''),
 		d.DatumIzstavitve, d.DatumDUR, d.DatumZapadlosti, d.SifraPartnerja,
 		COALESCE(NULLIF(LTRIM(RTRIM(d.ImePartnerja)),''), p.Partner,''),
-		COALESCE(NULLIF(LTRIM(RTRIM(d.NaslovPartnerja)),''), p.Ulica,''), p.Posta,
+		COALESCE(NULLIF(LTRIM(RTRIM(d.NaslovPartnerja)),''), p.Ulica,''),
 		d.KrajPartnerja, p.Drzava, COALESCE(NULLIF(LTRIM(RTRIM(dr.Drzava)),''),p.Drzava,''),
 		p.IDStevilka, d.KrajIzdaje, d.Valuta, d.Znesek,
 		d.SpremniText, d.Klavzula, d.Narocilnica, d.Storno
@@ -44,8 +45,8 @@ func (repository *CreditNoteRepository) GetByNumber(
 		LEFT JOIN [%s].[dbo].[Drzave] dr ON dr.OznakaDrzave=p.Drzava AND ISNULL(dr.Deleted,0)=0
 		WHERE d.Stevilka=@number`, documentDatabase, masterDatabase, masterDatabase), sql.Named("number", number)).Scan(
 		&note.ID, &note.CreditNoteNumber, &note.IssueDate, &note.ServiceDate, &note.DueDate,
-		&note.CustomerCode, &note.CustomerName, &note.CustomerAddress, &note.CustomerPostalCode,
-		&note.CustomerCity, &note.CustomerCountry, &note.CustomerCountryName, &note.CustomerTaxID,
+		&note.CustomerCode, &note.CustomerName, &note.CustomerAddress, &customerLocation,
+		&note.CustomerCountry, &note.CustomerCountryName, &note.CustomerTaxID,
 		&note.IssuePlace, &note.Currency, &note.Amount,
 		&note.IntroductoryText, &note.ClosingText, &note.PurchaseOrderNumber, &cancelled)
 	if err == sql.ErrNoRows {
@@ -54,6 +55,7 @@ func (repository *CreditNoteRepository) GetByNumber(
 	if err != nil {
 		return nil, fmt.Errorf("get credit note: %w", err)
 	}
+	note.CustomerPostalCode, note.CustomerCity = splitPostalCodeAndCity(customerLocation, nil)
 	if cancelled.Valid {
 		value := cancelled.Int16 != 0
 		note.Cancelled = &value
