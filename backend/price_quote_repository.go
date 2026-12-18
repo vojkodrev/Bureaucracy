@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf16"
 
 	"bureaucracy/backend/graph/model"
 	"bureaucracy/backend/lib"
@@ -32,6 +33,7 @@ func (repository *PriceQuoteRepository) GetByNumber(
 	documentDatabase := fmt.Sprintf("BIRO%s5", businessYear)
 	masterDatabase := fmt.Sprintf("BIRO%s3", businessYear)
 	quote := &PriceQuote{}
+	var customerLocation, partnerPostalCode *string
 	err := repository.database.QueryRowContext(ctx, fmt.Sprintf(`
 		SELECT p.RecNo, COALESCE(p.Stevilka, ''), p.DatumIzstavitve, p.DatumZapadlosti,
 			p.SifraPartnerja, COALESCE(NULLIF(LTRIM(RTRIM(p.ImePartnerja)), ''), partner.Partner, ''),
@@ -44,7 +46,7 @@ func (repository *PriceQuoteRepository) GetByNumber(
 		sql.Named("quoteNumber", quoteNumber)).Scan(
 		&quote.ID, &quote.QuoteNumber, &quote.IssueDate, &quote.DueDate,
 		&quote.CustomerCode, &quote.CustomerName, &quote.CustomerAddress,
-		&quote.CustomerPostalCode, &quote.CustomerCity, &quote.CustomerCountry,
+		&partnerPostalCode, &customerLocation, &quote.CustomerCountry,
 		&quote.CustomerTaxID, &quote.IssuePlace, &quote.Currency, &quote.Amount,
 		&quote.IntroductoryText, &quote.ClosingText, &quote.PurchaseOrderNumber,
 	)
@@ -54,6 +56,7 @@ func (repository *PriceQuoteRepository) GetByNumber(
 	if err != nil {
 		return nil, fmt.Errorf("get price quote: %w", err)
 	}
+	quote.CustomerPostalCode, quote.CustomerCity = splitPostalCodeAndCity(customerLocation, partnerPostalCode)
 	quote.Items, err = repository.getItems(ctx, documentDatabase, masterDatabase, quoteNumber)
 	if err != nil {
 		return nil, err
@@ -132,6 +135,14 @@ func (repository *PriceQuoteRepository) Save(
 			item.GrossAmount = &value
 		}
 	}
+	quoteID := 0
+	if input.ID != nil && *input.ID > 0 {
+		quoteID = *input.ID
+	}
+	quoteArgs, err := priceQuoteArguments(input, quoteID)
+	if err != nil {
+		return nil, err
+	}
 	databaseName := fmt.Sprintf("BIRO%s5", businessYear)
 	tx, err := repository.database.BeginTx(ctx, nil)
 	if err != nil {
@@ -145,9 +156,7 @@ func (repository *PriceQuoteRepository) Save(
 		return nil, err
 	}
 	oldNumber := input.QuoteNumber
-	quoteID := 0
-	if input.ID != nil && *input.ID > 0 {
-		quoteID = *input.ID
+	if quoteID > 0 {
 		query := fmt.Sprintf(
 			"SELECT COALESCE(Stevilka, '') FROM [%s].[dbo].[Predracuni] WHERE RecNo=@id",
 			databaseName,
@@ -162,17 +171,17 @@ func (repository *PriceQuoteRepository) Save(
 		_, err = tx.ExecContext(ctx, fmt.Sprintf(`UPDATE [%s].[dbo].[Predracuni]
 			SET Stevilka=@quoteNumber, DatumIzstavitve=@issueDate, DatumZapadlosti=@dueDate,
 				SifraPartnerja=@customerCode, ImePartnerja=@customerName, NaslovPartnerja=@customerAddress,
-				KrajPartnerja=@customerCity, SpremniText=@introductoryText, Klavzula=@closingText, Narocilnica=@purchaseOrderNumber,
+				KrajPartnerja=@customerLocation, SpremniText=@introductoryText, Klavzula=@closingText, Narocilnica=@purchaseOrderNumber,
 				Znesek=@amount
-			WHERE RecNo=@id`, databaseName), priceQuoteArguments(input, quoteID)...)
+			WHERE RecNo=@id`, databaseName), quoteArgs...)
 	} else {
 		err = tx.QueryRowContext(ctx, fmt.Sprintf(`INSERT INTO [%s].[dbo].[Predracuni]
 			(Stevilka, DatumIzstavitve, DatumZapadlosti, SifraPartnerja, ImePartnerja,
 			 NaslovPartnerja, KrajPartnerja, SpremniText, Klavzula, Narocilnica, Znesek, Storno, VrstaPredracuna)
 			OUTPUT INSERTED.RecNo VALUES
 			(@quoteNumber, @issueDate, @dueDate, @customerCode, @customerName,
-			 @customerAddress, @customerCity, @introductoryText, @closingText, @purchaseOrderNumber, @amount, 0, 0)`, databaseName),
-			priceQuoteArguments(input, 0)...).Scan(&quoteID)
+			 @customerAddress, @customerLocation, @introductoryText, @closingText, @purchaseOrderNumber, @amount, 0, 0)`, databaseName),
+			quoteArgs...).Scan(&quoteID)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("save price quote: %w", err)
@@ -233,7 +242,11 @@ func (repository *PriceQuoteRepository) Save(
 	return repository.GetByNumber(ctx, businessYear, input.QuoteNumber)
 }
 
-func priceQuoteArguments(input model.PriceQuoteInput, id int) []any {
+func priceQuoteArguments(input model.PriceQuoteInput, id int) ([]any, error) {
+	customerLocation := strings.TrimSpace(trimmedString(input.CustomerPostalCode) + " " + trimmedString(input.CustomerCity))
+	if len(utf16.Encode([]rune(customerLocation))) > 32 {
+		return nil, fmt.Errorf("customer postal code and city must fit within 32 characters combined")
+	}
 	amount := 0.0
 	for _, item := range input.Items {
 		if item.GrossAmount != nil {
@@ -243,10 +256,11 @@ func priceQuoteArguments(input model.PriceQuoteInput, id int) []any {
 	return []any{sql.Named("id", id), sql.Named("quoteNumber", input.QuoteNumber),
 		sql.Named("issueDate", nullableInputTime(input.IssueDate)), sql.Named("dueDate", nullableInputTime(input.DueDate)),
 		sql.Named("customerCode", input.CustomerCode), sql.Named("customerName", input.CustomerName),
-		sql.Named("customerAddress", input.CustomerAddress), sql.Named("customerCity", input.CustomerCity),
+		sql.Named("customerAddress", input.CustomerAddress),
+		sql.Named("customerLocation", sql.NullString{String: customerLocation, Valid: customerLocation != ""}),
 		sql.Named("purchaseOrderNumber", input.PurchaseOrderNumber),
 		sql.Named("introductoryText", input.IntroductoryText), sql.Named("closingText", input.ClosingText),
-		sql.Named("amount", lib.RoundCurrency(amount))}
+		sql.Named("amount", lib.RoundCurrency(amount))}, nil
 }
 
 func priceQuoteItemArguments(
