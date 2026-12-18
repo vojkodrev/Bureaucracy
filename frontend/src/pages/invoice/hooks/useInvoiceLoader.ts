@@ -4,7 +4,6 @@ import { toast } from '@/lib/toast'
 import { dateFromSearchValue } from '@/lib/dates'
 import type { Invoice } from '@/lib/invoice-types'
 import { fetchBusinessYear } from '@/lib/business-year-api'
-import { cityWithoutPostalCode } from '@/lib/postal-address'
 import { currencyCents, sumCurrencyCents } from '@/lib/numbers'
 import {
     fetchTextTemplate,
@@ -42,7 +41,7 @@ function draftFromInvoice(invoice: Invoice): InvoiceDraft {
         customerId: invoice.customerCode ?? '', customerName: invoice.customerName ?? '',
         customerAddress: invoice.customerAddress ?? '',
         customerPostalCode: invoice.customerPostalCode ?? '',
-        customerCity: cityWithoutPostalCode(invoice.customerCity, invoice.customerPostalCode),
+        customerCity: invoice.customerCity ?? '',
         customerCountry: invoice.customerCountry ?? '',
         invoiceDate: dateTimeFromInvoiceValue(invoice.issueDate),
         serviceDate: dateFromInvoiceValue(invoice.serviceDate),
