@@ -1,4 +1,4 @@
-import { Copy, Mail, Printer, Receipt, Save, Undo2 } from 'lucide-react'
+import { Copy, Mail, Printer, Receipt, Save, Trash2, Undo2 } from 'lucide-react'
 import {
     Menubar,
     MenubarContent,
@@ -15,6 +15,7 @@ type Props = {
     canEmail: boolean
     canRevert: boolean
     canDuplicate: boolean
+    canDelete: boolean
     isSaving: boolean
     isDuplicating: boolean
     onSave: () => void
@@ -23,6 +24,7 @@ type Props = {
     onConvertToInvoice: () => void
     onRevert: () => void
     onDuplicate: () => void
+    onDelete: () => void
 }
 
 export default function PriceQuoteMenu(props: Props) {
@@ -70,6 +72,10 @@ export default function PriceQuoteMenu(props: Props) {
                     >
                         <Copy />
                         {props.isDuplicating ? 'Duplicating…' : 'Duplicate'}
+                    </MenubarItem>
+                    <MenubarSeparator />
+                    <MenubarItem variant="destructive" disabled={!props.canDelete} onClick={props.onDelete}>
+                        <Trash2 />Delete
                     </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>

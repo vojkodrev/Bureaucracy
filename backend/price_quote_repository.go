@@ -157,7 +157,7 @@ func (repository *PriceQuoteRepository) Save(
 	oldNumber := input.QuoteNumber
 	if quoteID > 0 {
 		query := fmt.Sprintf(
-			"SELECT COALESCE(Stevilka, '') FROM [%s].[dbo].[Predracuni] WHERE RecNo=@id",
+			"SELECT COALESCE(Stevilka, '') FROM [%s].[dbo].[Predracuni] WITH (UPDLOCK, HOLDLOCK) WHERE RecNo=@id",
 			databaseName,
 		)
 		if err = tx.QueryRowContext(
@@ -239,6 +239,64 @@ func (repository *PriceQuoteRepository) Save(
 		return nil, fmt.Errorf("commit price quote: %w", err)
 	}
 	return repository.GetByNumber(ctx, businessYear, input.QuoteNumber)
+}
+
+func (repository *PriceQuoteRepository) Delete(ctx context.Context, businessYear string, priceQuoteID int) error {
+	if !businessYearPattern.MatchString(businessYear) {
+		return fmt.Errorf("businessYear must contain only digits")
+	}
+	if priceQuoteID <= 0 {
+		return fmt.Errorf("priceQuoteId must be positive")
+	}
+
+	databaseName := fmt.Sprintf("BIRO%s5", businessYear)
+	tx, err := repository.database.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin deleting price quote: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var quoteNumber sql.NullString
+	var sharedNumber bool
+	err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT quote.Stevilka, CASE WHEN EXISTS (
+			SELECT 1 FROM [%[1]s].[dbo].[Predracuni] other WITH (UPDLOCK, HOLDLOCK)
+			WHERE other.Stevilka=quote.Stevilka AND other.RecNo<>quote.RecNo
+		) THEN 1 ELSE 0 END
+		FROM [%[1]s].[dbo].[Predracuni] quote WITH (UPDLOCK, HOLDLOCK)
+		WHERE quote.RecNo=@id`, databaseName), sql.Named("id", priceQuoteID)).Scan(&quoteNumber, &sharedNumber)
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("price quote RecNo %d was not found", priceQuoteID)
+	}
+	if err != nil {
+		return fmt.Errorf("find price quote for deletion: %w", err)
+	}
+	if sharedNumber {
+		return fmt.Errorf("price quote %s cannot be deleted because another price quote has the same number", quoteNumber.String)
+	}
+
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`
+		DELETE FROM [%s].[dbo].[PredracuniSpecifikacija] WHERE Stevilka=@quoteNumber`, databaseName),
+		sql.Named("quoteNumber", quoteNumber)); err != nil {
+		return fmt.Errorf("delete price quote items: %w", err)
+	}
+	result, err := tx.ExecContext(ctx, fmt.Sprintf(`
+		DELETE FROM [%s].[dbo].[Predracuni] WHERE RecNo=@id`, databaseName),
+		sql.Named("id", priceQuoteID))
+	if err != nil {
+		return fmt.Errorf("delete price quote: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check deleted price quote: %w", err)
+	}
+	if affected != 1 {
+		return fmt.Errorf("delete price quote RecNo %d affected %d rows", priceQuoteID, affected)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit price quote deletion: %w", err)
+	}
+	return nil
 }
 
 func priceQuoteArguments(input model.PriceQuoteInput, id int) ([]any, error) {
