@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import EmailDocumentDialog from '@/components/EmailDocumentDialog'
 import ErrorAlert from '@/components/ErrorAlert'
 import WarningAlert from '@/components/WarningAlert'
 import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
@@ -24,6 +25,7 @@ import DeliveryNoteNumberAlert from './DeliveryNoteNumberAlert'
 import DeliveryNoteSummary from './DeliveryNoteSummary'
 import { useDeliveryNoteDraft } from './hooks/useDeliveryNoteDraft'
 import { useDeliveryNoteDuplicate } from './hooks/useDeliveryNoteDuplicate'
+import { useDeliveryNoteEmail } from './hooks/useDeliveryNoteEmail'
 import { useDeliveryNoteInvoiceConversion } from './hooks/useDeliveryNoteInvoiceConversion'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useDeliveryNoteLoader } from './hooks/useDeliveryNoteLoader'
@@ -108,6 +110,13 @@ export default function DeliveryNotePage() {
         isSaving: save.isSaving,
         isDuplicating: duplicate.isDuplicating,
         canSave: save.canSave,
+    })
+    const email = useDeliveryNoteEmail({
+        deliveryNoteNumber: draft.deliveryNoteNumber,
+        businessYear: loader.businessYear,
+        canEmail: print.canPrint,
+        canSave: save.canSave,
+        onSave: save.requestSave,
     })
     const revert = useDeliveryNoteRevert({
         routeNumber,
@@ -223,6 +232,7 @@ export default function DeliveryNotePage() {
                 <DeliveryNoteMenu
                     canSave={save.canSave}
                     canPrint={print.canRequestPrint}
+                    canEmail={print.canRequestPrint}
                     canRevert={revert.canRevert}
                     canDelete={deletion.canDelete}
                     canDuplicate={
@@ -234,6 +244,7 @@ export default function DeliveryNotePage() {
                     isDuplicating={duplicate.isDuplicating}
                     onSave={() => { void save.requestSave() }}
                     onPrint={print.printDeliveryNote}
+                    onEmail={email.requestEmail}
                     onRevert={revert.requestRevert}
                     onDuplicate={() => { void duplicate.duplicate() }}
                     onDelete={deletion.requestDelete}
@@ -271,6 +282,18 @@ export default function DeliveryNotePage() {
                 </Button>
             </div>
 
+            <EmailDocumentDialog
+                key={routeNumber}
+                open={email.dialogOpen}
+                documentName="delivery note"
+                customerId={draft.customerId}
+                customerName={draft.customerName}
+                businessYear={loader.businessYear}
+                defaultSubject={email.defaultSubject}
+                defaultMessage={email.defaultMessage}
+                onSend={email.sendEmail}
+                onOpenChange={email.setDialogOpen}
+            />
             <AlertDialog open={deletion.dialogOpen} onOpenChange={deletion.onDialogOpenChange}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -336,6 +359,15 @@ export default function DeliveryNotePage() {
                 actionVariant="default"
                 title="Save before printing?"
                 description="Save first so the PDF matches the current values."
+            />
+            <DeliveryNoteAlert
+                open={email.confirmingUnsavedEmail}
+                onOpenChange={email.setConfirmingUnsavedEmail}
+                onAction={email.saveBeforeEmail}
+                actionLabel="Save delivery note"
+                actionVariant="default"
+                title="Save before sending email?"
+                description="Save first so the attached PDF matches the current values."
             />
             <SaveBeforeConversionAlert documentName="delivery note" open={confirmingUnsavedConversion}
                 onOpenChange={setConfirmingUnsavedConversion}

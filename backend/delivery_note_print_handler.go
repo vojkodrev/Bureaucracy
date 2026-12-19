@@ -55,13 +55,17 @@ func (handler *DeliveryNotePrintHandler) Handle(context *gin.Context) {
 		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	filename := fmt.Sprintf(
-		"%s-%s-%d.pdf",
-		safeFilenamePart(trimmedString(note.CustomerName), "customer"),
-		safeFilenamePart(note.DeliveryNoteNumber, "delivery-note"),
-		*year.Year,
-	)
+	filename := deliveryNotePDFFilename(note, *year.Year)
 	context.Header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
 	context.Header("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": filename}))
 	context.Data(http.StatusOK, "application/pdf", pdf)
+}
+
+func deliveryNotePDFFilename(note *DeliveryNote, year int) string {
+	return fmt.Sprintf(
+		"%s-%s-%d.pdf",
+		safeFilenamePart(trimmedString(note.CustomerName), "customer"),
+		safeFilenamePart(note.DeliveryNoteNumber, "delivery-note"),
+		year,
+	)
 }
