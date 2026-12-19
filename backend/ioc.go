@@ -59,6 +59,7 @@ func CoreProviders() fx.Option {
 		fx.Provide(NewInvoiceEmailHandler),
 		fx.Provide(NewCreditNoteEmailHandler),
 		fx.Provide(NewPriceQuoteEmailHandler),
+		fx.Provide(NewDeliveryNoteEmailHandler),
 		fx.Provide(NewAccountingExportRepository),
 		fx.Provide(NewAccountingExportHandler),
 		fx.Provide(NewProductRepository),

@@ -1,4 +1,4 @@
-import { Copy, PackageCheck, Printer, Receipt, Save, Trash2, Undo2 } from 'lucide-react'
+import { Copy, Mail, PackageCheck, Printer, Receipt, Save, Trash2, Undo2 } from 'lucide-react'
 import {
     Menubar,
     MenubarContent,
@@ -12,6 +12,7 @@ import {
 type Props = {
     canSave: boolean
     canPrint: boolean
+    canEmail: boolean
     canRevert: boolean
     canDuplicate: boolean
     canDelete: boolean
@@ -19,6 +20,7 @@ type Props = {
     isDuplicating: boolean
     onSave: () => void
     onPrint: () => void
+    onEmail: () => void
     onRevert: () => void
     onDuplicate: () => void
     onDelete: () => void
@@ -48,6 +50,9 @@ export default function DeliveryNoteMenu(props: Props) {
                         <Printer />
                         Print
                         <MenubarShortcut>Ctrl+P</MenubarShortcut>
+                    </MenubarItem>
+                    <MenubarItem disabled={!props.canEmail} onClick={props.onEmail}>
+                        <Mail />Send email
                     </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>
