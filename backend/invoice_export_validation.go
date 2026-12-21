@@ -17,3 +17,16 @@ func validateInvoiceCustomerBankDetails(invoice *Invoice) error {
 	}
 	return nil
 }
+
+func validateHalcomInvoiceCustomerDetails(invoice *Invoice) error {
+	if err := validateInvoiceCustomerBankDetails(invoice); err != nil {
+		return err
+	}
+	if err := validateInvoiceCustomerVATNumber(invoice); err != nil {
+		return err
+	}
+	if trimmedString(invoice.CustomerRegistrationNumber) == "" {
+		return fmt.Errorf("invoice %s: customer registration number is required for Halcom export", invoice.InvoiceNumber)
+	}
+	return nil
+}
