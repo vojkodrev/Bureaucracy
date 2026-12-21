@@ -114,9 +114,6 @@ func NewInvoiceHalcomGenerator(printGenerator *InvoicePrintGenerator, xmlGenerat
 }
 
 func (generator *InvoiceHalcomGenerator) Generate(ctx context.Context, invoice *Invoice, businessYear int) ([]byte, error) {
-	if err := validateInvoiceCustomerBankDetails(invoice); err != nil {
-		return nil, err
-	}
 	pdf, err := generator.printGenerator.Generate(
 		ctx,
 		invoice,
