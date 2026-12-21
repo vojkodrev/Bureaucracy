@@ -54,12 +54,15 @@ such as `/var/opt/mssql/backups` on Linux or macOS-hosted containers, or
 `H:\backups` on Windows. Because `BACKUP DATABASE` runs on SQL Server, this path
 refers to the SQL Server host or container, not necessarily the backend host.
 The job asks SQL Server to create the directory when it does not exist. Each
-online, non-system database gets a full backup in `<database-name>.bak` every
-Sunday and differential backups in `<database-name>.diff.bak` on the other
-days. A database without a full backup made by this job gets a full backup
-instead of a differential one. The weekly full file is replaced; differential
-backup sets are appended until the next full backup. To restore, apply the full
-backup first and then the selected differential backup.
+online, non-system database gets a full backup in
+`<database-name>-<version>.bak` every Sunday and whenever its current full
+backup cannot be verified. SQL Server verifies each new full backup after
+writing it. On other days, the job appends differential backups to the
+matching `<database-name>-<version>.diff.bak` file. Existing unversioned
+backups can still serve as the base for their matching unversioned differential
+files until a new full backup is taken. The job retains previous backup files.
+To restore, apply the full backup first and then a differential backup set
+that uses that full backup as its base.
 
 Invoice PDFs are served as inline documents from
 `GET /api/invoices/:invoiceNumber/pdf`. The placeholder implementation does
