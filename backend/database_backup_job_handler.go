@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -62,28 +63,40 @@ ORDER BY [name];`)
 	}
 
 	fullBackupDay := time.Now().Weekday() == time.Sunday
+	var backupErrors []error
 	for _, databaseName := range databaseNames {
-		filename := safeFilenamePart(databaseName, "database")
-		var backupPath string
-		if !fullBackupDay {
-			differentialPath, err := handler.verifiedDifferentialBackupPath(ctx, databaseName, filename)
-			if err != nil {
-				return fmt.Errorf("check full backup for database %q: %w", databaseName, err)
-			}
-			backupPath = differentialPath
+		if ctx.Err() != nil {
+			break
 		}
+		if err := handler.backupDatabase(ctx, databaseName, fullBackupDay); err != nil {
+			backupErrors = append(backupErrors, err)
+		}
+	}
+	return errors.Join(append(backupErrors, ctx.Err())...)
+}
 
-		backupOptions := "DIFFERENTIAL, CHECKSUM"
-		makeFullBackup := backupPath == ""
-		if makeFullBackup {
-			version, err := uuid.NewRandom()
-			if err != nil {
-				return fmt.Errorf("generate backup version for database %q: %w", databaseName, err)
-			}
-			backupPath = joinPlatformPath(handler.backupFolder, filename+"-"+version.String()+".bak")
-			backupOptions = "CHECKSUM"
+func (handler *DatabaseBackupJobHandler) backupDatabase(ctx context.Context, databaseName string, fullBackupDay bool) error {
+	filename := safeFilenamePart(databaseName, "database")
+	var backupPath string
+	if !fullBackupDay {
+		differentialPath, err := handler.verifiedDifferentialBackupPath(ctx, databaseName, filename)
+		if err != nil {
+			return fmt.Errorf("check full backup for database %q: %w", databaseName, err)
 		}
-		if _, err := handler.database.ExecContext(ctx, `
+		backupPath = differentialPath
+	}
+
+	backupOptions := "DIFFERENTIAL, CHECKSUM"
+	makeFullBackup := backupPath == ""
+	if makeFullBackup {
+		version, err := uuid.NewRandom()
+		if err != nil {
+			return fmt.Errorf("generate backup version for database %q: %w", databaseName, err)
+		}
+		backupPath = joinPlatformPath(handler.backupFolder, filename+"-"+version.String()+".bak")
+		backupOptions = "CHECKSUM"
+	}
+	if _, err := handler.database.ExecContext(ctx, `
 DECLARE @statement nvarchar(max) =
     N'BACKUP DATABASE ' + QUOTENAME(@database_name) +
     N' TO DISK = @path WITH ' + @options;
@@ -91,16 +104,15 @@ EXEC sys.sp_executesql
     @statement,
     N'@path nvarchar(4000)',
     @path = @backup_path;`,
-			sql.Named("database_name", databaseName),
-			sql.Named("backup_path", backupPath),
-			sql.Named("options", backupOptions),
-		); err != nil {
-			return fmt.Errorf("back up database %q to %q: %w", databaseName, backupPath, err)
-		}
-		if makeFullBackup {
-			if err := handler.verifyBackup(ctx, backupPath, 1); err != nil {
-				return fmt.Errorf("verify new full backup for database %q at %q: %w", databaseName, backupPath, err)
-			}
+		sql.Named("database_name", databaseName),
+		sql.Named("backup_path", backupPath),
+		sql.Named("options", backupOptions),
+	); err != nil {
+		return fmt.Errorf("back up database %q to %q: %w", databaseName, backupPath, err)
+	}
+	if makeFullBackup {
+		if err := handler.verifyBackup(ctx, backupPath, 1); err != nil {
+			return fmt.Errorf("verify new full backup for database %q at %q: %w", databaseName, backupPath, err)
 		}
 	}
 
