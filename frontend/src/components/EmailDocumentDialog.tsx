@@ -108,6 +108,11 @@ function EmailDocumentDialog({
         onOpenChange(false)
     }
 
+    const minimize = () => {
+        setMinimized(true)
+        onOpenChange(false)
+    }
+
     const addAttachments = (files: FileList | null) => {
         if (!files) return
         const next = [...attachments, ...Array.from(files)]
@@ -140,9 +145,10 @@ function EmailDocumentDialog({
 
     return (
         <>
-        <Dialog open={open} onOpenChange={(next) => {
+        <Dialog open={open} onOpenChange={(next, details) => {
             if (sending) return
             if (next) onOpenChange(true)
+            else if (details.reason === 'escape-key') minimize()
             else close()
         }}>
             <DialogContent keepMounted={draftActive} className="sm:max-w-lg">
@@ -154,10 +160,7 @@ function EmailDocumentDialog({
                     aria-label="Minimize email dialog"
                     title="Minimize email dialog"
                     disabled={sending}
-                    onClick={() => {
-                        setMinimized(true)
-                        onOpenChange(false)
-                    }}
+                    onClick={minimize}
                 >
                     <MinusIcon />
                 </Button>
