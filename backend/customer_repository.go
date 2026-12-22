@@ -196,6 +196,54 @@ func (repository *CustomerRepository) Save(ctx context.Context, businessYear str
 	return repository.GetByID(ctx, businessYear, input.CustomerID)
 }
 
+func (repository *CustomerRepository) Delete(ctx context.Context, businessYear string, customerID int) error {
+	if !businessYearPattern.MatchString(businessYear) {
+		return fmt.Errorf("businessYear must contain only digits")
+	}
+	if customerID <= 0 {
+		return fmt.Errorf("customerId must be positive")
+	}
+
+	masterDatabase := fmt.Sprintf("BIRO%s3", businessYear)
+	documentDatabase := fmt.Sprintf("BIRO%s5", businessYear)
+	bankDatabase := fmt.Sprintf("BIRO%s1", businessYear)
+	result, err := repository.database.ExecContext(ctx, fmt.Sprintf(`
+		DELETE customer
+		FROM [%[1]s].[dbo].[Partner] customer
+		WHERE customer.RecNo = @id
+		  AND NOT EXISTS (
+			SELECT 1 FROM [%[2]s].[dbo].[Racuni] WITH (HOLDLOCK)
+			WHERE SifraPartnerja = customer.Sifra
+		  )
+		  AND NOT EXISTS (
+			SELECT 1 FROM [%[2]s].[dbo].[Dobropis] WITH (HOLDLOCK)
+			WHERE SifraPartnerja = customer.Sifra
+		  )
+		  AND NOT EXISTS (
+			SELECT 1 FROM [%[2]s].[dbo].[DobavniceIzdaja] WITH (HOLDLOCK)
+			WHERE SifraPartnerja = customer.Sifra
+		  )
+		  AND NOT EXISTS (
+			SELECT 1 FROM [%[2]s].[dbo].[Predracuni] WITH (HOLDLOCK)
+			WHERE SifraPartnerja = customer.Sifra
+		  )
+		  AND NOT EXISTS (
+			SELECT 1 FROM [%[3]s].[dbo].[BankaZR] WITH (HOLDLOCK)
+			WHERE SifraPartnerja = customer.Sifra
+		  )`, masterDatabase, documentDatabase, bankDatabase), sql.Named("id", customerID))
+	if err != nil {
+		return fmt.Errorf("delete customer: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check deleted customer: %w", err)
+	}
+	if affected != 1 {
+		return fmt.Errorf("customer has already been removed or is used on a document or bank transaction")
+	}
+	return nil
+}
+
 func trimmedCustomerString(value *string) *string {
 	if value == nil {
 		return nil

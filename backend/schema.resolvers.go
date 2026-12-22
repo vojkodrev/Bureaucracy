@@ -38,6 +38,11 @@ func (r *mutationResolver) SaveCustomer(ctx context.Context, businessYear string
 	return r.Customers.Save(ctx, businessYear, customer)
 }
 
+func (r *mutationResolver) DeleteCustomer(ctx context.Context, businessYear string, customerID int) (bool, error) {
+	err := r.Customers.Delete(ctx, businessYear, customerID)
+	return err == nil, err
+}
+
 // UpdateCustomerEmail is the resolver for the updateCustomerEmail field.
 func (r *mutationResolver) UpdateCustomerEmail(ctx context.Context, businessYear string, customerID string, email string) (*Customer, error) {
 	return r.Customers.UpdateEmail(ctx, businessYear, customerID, email)
