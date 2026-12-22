@@ -52,7 +52,7 @@ func (handler *InvoiceHalcomHandler) Handle(context *gin.Context) {
 		context.JSON(http.StatusNotFound, gin.H{"error": "invoice not found"})
 		return
 	}
-	if err := validateInvoiceCustomerVATNumber(invoice); err != nil {
+	if err := validateHalcomInvoiceCustomerDetails(invoice); err != nil {
 		context.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		return
 	}
