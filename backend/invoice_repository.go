@@ -727,19 +727,12 @@ func (repository *InvoiceRepository) GetByNumber(
 	return invoice, nil
 }
 
-func (repository *InvoiceRepository) getItems(
-	ctx context.Context,
-	invoiceDatabaseName string,
-	productDatabaseName string,
-	invoiceNumber string,
-) ([]*InvoiceItem, error) {
-	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
-		SELECT
+const invoiceItemColumns = `
 			rs.RecNo,
 			rs.Zaporedje,
 			rs.Artikel,
 			a.Opis,
-			a.Enota,
+			%s,
 			rs.SifraDavka,
 			CAST(COALESCE(pd.Procent, a.Davek) AS float),
 			rs.ZnesekBrezDavka / NULLIF(rs.Kolicina, 0),
@@ -749,15 +742,27 @@ func (repository *InvoiceRepository) getItems(
 			CAST(rs.Rabat AS float),
 			ROUND(rs.ZnesekBrezDavka *
 				(1 - COALESCE(CAST(rs.Rabat AS float), 0) / 100), 2),
-			rs.Znesek
+			rs.Znesek`
+
+func (repository *InvoiceRepository) getItems(
+	ctx context.Context,
+	invoiceDatabaseName string,
+	productDatabaseName string,
+	invoiceNumber string,
+) ([]*InvoiceItem, error) {
+	query := fmt.Sprintf(`
+		SELECT `+fmt.Sprintf(invoiceItemColumns, "a.Enota")+`
 		FROM [%s].[dbo].[RacuniSpecifikacija] rs
 		LEFT JOIN [%s].[dbo].[Artikel] a ON a.Artikel = rs.Artikel
 		LEFT JOIN [%s].[dbo].[PrometniDavek] pd ON pd.Sifra = rs.SifraDavka
 		WHERE rs.Stevilka = @invoiceNumber
 		  AND ISNULL(rs.Deleted, 0) = 0
-		ORDER BY rs.Zaporedje, rs.RecNo`, invoiceDatabaseName, productDatabaseName, productDatabaseName),
-		sql.Named("invoiceNumber", invoiceNumber),
-	)
+		ORDER BY rs.Zaporedje, rs.RecNo`, invoiceDatabaseName, productDatabaseName, productDatabaseName)
+	return repository.queryItems(ctx, query, sql.Named("invoiceNumber", invoiceNumber))
+}
+
+func (repository *InvoiceRepository) queryItems(ctx context.Context, query string, args ...any) ([]*InvoiceItem, error) {
+	rows, err := repository.database.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("get invoice items: %w", err)
 	}
