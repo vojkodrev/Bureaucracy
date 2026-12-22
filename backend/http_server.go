@@ -41,6 +41,7 @@ func NewHTTPServer(
 	invoiceEmailHandler *InvoiceEmailHandler,
 	creditNoteEmailHandler *CreditNoteEmailHandler,
 	priceQuoteEmailHandler *PriceQuoteEmailHandler,
+	deliveryNoteEmailHandler *DeliveryNoteEmailHandler,
 	accountingExportHandler *AccountingExportHandler,
 	bankStatementImportHandler *BankStatementImportHandler,
 	bankStatementReportHandler *BankStatementReportHandler,
@@ -93,6 +94,7 @@ func NewHTTPServer(
 	billing.POST("/api/invoices/:invoiceNumber/tax-confirmation", invoiceTaxConfirmationHandler.Handle)
 	billing.GET("/api/price-quotes/:quoteNumber/pdf", priceQuotePrintHandler.Handle)
 	billing.GET("/api/delivery-notes/:deliveryNoteNumber/pdf", deliveryNotePrintHandler.Handle)
+	billing.POST("/api/delivery-notes/:deliveryNoteNumber/email", deliveryNoteEmailHandler.Send)
 	billing.GET("/api/invoices/report/pdf", invoiceReportHandler.Handle)
 	billing.GET("/api/invoices/reminders/pdf", invoiceReminderHandler.Handle)
 	billing.POST("/api/invoices/reminders/email", invoiceReminderEmailHandler.Send)
