@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
 import WarningAlert from '@/components/WarningAlert'
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
@@ -8,13 +8,14 @@ import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { dateAfterDays } from '@/lib/dates'
 import { sendDocumentEmail } from '@/lib/document-email'
 import { toast } from '@/lib/toast'
+import { cn } from '@/lib/utils'
 import GoodsReceiptConversionDialog from '../goods-receipt/GoodsReceiptConversionDialog'
 import CustomerInputFields from './CustomerInputFields'
 import GeneralInformationInput from './GeneralInformationInput'
@@ -50,6 +51,8 @@ import { useSavedInvoiceActions } from './hooks/useSavedInvoiceActions'
 import { useUnsavedInvoiceGuard } from './hooks/useUnsavedInvoiceGuard'
 import { postDeleteInvoice } from './invoice-api'
 
+const invoiceNavigationLinkClassName = cn(buttonVariants({ variant: 'outline', size: 'icon' }))
+
 function InvoicePage() {
     const [goodsReceiptDialogOpen, setGoodsReceiptDialogOpen] = useState(false)
     const { invoiceNumber: routeInvoiceNumber } = useParams()
@@ -61,7 +64,7 @@ function InvoicePage() {
         routeInvoiceNumber, replaceDraft: setDraft, markClean: draftState.markClean,
         clearCleanDraft: draftState.clearCleanDraft, disallowNavigation: guard.disallowNavigation,
     })
-    const navigation = useInvoiceNumberNavigation(routeInvoiceNumber, navigate)
+    const navigation = useInvoiceNumberNavigation(routeInvoiceNumber)
     const dueDate = useInvoiceDueDate({
         customerId: draft.customerId,
         invoiceDate: draft.invoiceDate,
@@ -216,10 +219,18 @@ function InvoicePage() {
                 onConvertToBankStatement={() => requestConversion(bankStatementConversion.convertToBankStatement)}
                 onDuplicate={() => { void duplicate.duplicate() }}
                 onDelete={deletion.requestDelete} />
-            <Button type="button" variant="outline" size="icon" aria-label="Previous invoice"
-                disabled={!navigation.canNavigatePrevious} onClick={navigation.navigatePrevious}><ChevronLeft /></Button>
-            <Button type="button" variant="outline" size="icon" aria-label="Next invoice"
-                disabled={!navigation.canNavigateNext} onClick={navigation.navigateNext}><ChevronRight /></Button>
+            {navigation.previousInvoicePath ? (
+                <Link to={navigation.previousInvoicePath} className={invoiceNavigationLinkClassName}
+                    aria-label="Previous invoice"><ChevronLeft /></Link>
+            ) : (
+                <Button type="button" variant="outline" size="icon" aria-label="Previous invoice" disabled><ChevronLeft /></Button>
+            )}
+            {navigation.nextInvoicePath ? (
+                <Link to={navigation.nextInvoicePath} className={invoiceNavigationLinkClassName}
+                    aria-label="Next invoice"><ChevronRight /></Link>
+            ) : (
+                <Button type="button" variant="outline" size="icon" aria-label="Next invoice" disabled><ChevronRight /></Button>
+            )}
         </div>
         <AlertDialog open={deletion.dialogOpen} onOpenChange={deletion.onDialogOpenChange}>
             <AlertDialogContent>
