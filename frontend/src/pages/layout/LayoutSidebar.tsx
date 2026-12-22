@@ -46,7 +46,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getAuthUser, isStorageOnlyUser, logout } from "@/lib/auth";
+import { getAuthUser, isAdminUser, isStorageOnlyUser, logout } from "@/lib/auth";
 
 type Section = {
     key: string;
@@ -57,7 +57,7 @@ type Section = {
     searchIcon?: LucideIcon;
     entityPath?: string;
     entityLabel?: string;
-    additionalItem?: { path: string; label: string; icon: LucideIcon };
+    additionalItem?: { path: string; label: string; icon: LucideIcon; adminOnly?: boolean };
 };
 
 const sections: Section[] = [
@@ -155,6 +155,7 @@ const sections: Section[] = [
             path: "/business-years/add",
             label: "Add",
             icon: Plus,
+            adminOnly: true,
         },
     },
 ];
@@ -203,6 +204,7 @@ export default function LayoutSidebar({
     const [openMenu, setOpenMenu] = useState<string | null>(activeSection);
     const user = getAuthUser();
     const storageOnly = isStorageOnlyUser();
+    const showAdminItems = isAdminUser();
     const visibleGroups = storageOnly
         ? sectionGroups
             .map((group) => ({
@@ -341,6 +343,7 @@ export default function LayoutSidebar({
                                                 </SidebarMenuSubItem>
                                             )}
                                             {section.additionalItem &&
+                                                (!section.additionalItem.adminOnly || showAdminItems) &&
                                                 (() => {
                                                     const ItemIcon =
                                                         section.additionalItem

@@ -91,8 +91,20 @@ export function hasRealmRole(role: string) {
     return keycloak.hasRealmRole(role)
 }
 
+export function isAdminUser() {
+    return hasRealmRole('bureaucracy-admin')
+}
+
+export function hasBillingAccess() {
+    return isAdminUser() || hasRealmRole('bureaucracy-billing')
+}
+
+export function hasStorageAccess() {
+    return hasBillingAccess() || hasRealmRole('bureaucracy-storage')
+}
+
 export function isStorageOnlyUser() {
-    return hasRealmRole('bureaucracy-storage') && !hasRealmRole('bureaucracy-admin')
+    return hasRealmRole('bureaucracy-storage') && !hasBillingAccess()
 }
 
 export function logout() {
