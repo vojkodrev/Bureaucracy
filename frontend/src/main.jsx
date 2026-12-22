@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import { Toaster } from "./components/ui/toast.tsx";
 import {
+    AddBusinessYearPage,
     BankStatementPage,
     BankStatementSearchPage,
     BusinessYearsPage,
@@ -53,6 +54,7 @@ function createRouter() {
             element: <LayoutPage />,
             children: [
                 { path: "/business-years", element: <BusinessYearsPage /> },
+                { path: "/business-years/add", element: <AddBusinessYearPage /> },
                 {
                     path: "/bank-statements/search",
                     element: <BankStatementSearchPage />,

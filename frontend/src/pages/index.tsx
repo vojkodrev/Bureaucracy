@@ -1,6 +1,7 @@
 import { lazy } from "react";
 
 export const BusinessYearsPage = lazy(() => import("./BusinessYearsPage"));
+export const AddBusinessYearPage = lazy(() => import("./AddBusinessYearPage"));
 export const BankStatementSearchPage = lazy(
     () => import("./BankStatementSearchPage"),
 );

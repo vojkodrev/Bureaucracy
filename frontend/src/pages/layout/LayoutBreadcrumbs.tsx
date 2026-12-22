@@ -13,6 +13,7 @@ const labels: Record<string, string> = {
     "/bank-statements/search": "Bank statement search",
     "/bank-statements/import": "Import bank statements",
     "/business-years": "Business years",
+    "/business-years/add": "Add business year",
     "/customers/search": "Customer search",
     "/inventory-items/search": "Inventory item search",
     "/inventory-item": "Inventory item",

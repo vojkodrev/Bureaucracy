@@ -832,7 +832,15 @@ type Query {
   taxCodes(businessYear: String!): [TaxCode!]!
 }
 
+input CreateBusinessYearInput {
+  code: String!
+  description: String!
+  year: Int!
+  derivedFrom: String!
+}
+
 type Mutation {
+  createBusinessYear(businessYear: CreateBusinessYearInput!): BusinessYear!
   saveGoodsReceipt(businessYear: String!, goodsReceipt: GoodsReceiptInput!): GoodsReceipt!
   deleteGoodsReceipt(businessYear: String!, goodsReceiptId: Int!): Boolean!
   saveBankStatement(businessYear: String!, statement: BankStatementInput!): BankStatement!

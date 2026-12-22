@@ -12,6 +12,11 @@ import (
 	"time"
 )
 
+// CreateBusinessYear is the resolver for the createBusinessYear field.
+func (r *mutationResolver) CreateBusinessYear(ctx context.Context, businessYear model.CreateBusinessYearInput) (*BusinessYear, error) {
+	return r.BusinessYearRepository.Create(ctx, businessYear.Code, businessYear.Description, businessYear.Year, businessYear.DerivedFrom)
+}
+
 // SaveGoodsReceipt is the resolver for the saveGoodsReceipt field.
 func (r *mutationResolver) SaveGoodsReceipt(ctx context.Context, businessYear string, goodsReceipt model.GoodsReceiptInput) (*GoodsReceipt, error) {
 	return r.GoodsReceipts.Save(ctx, businessYear, goodsReceipt)

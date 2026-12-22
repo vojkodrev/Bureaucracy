@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import {
+    CalendarCheck,
     CalendarRange,
     ChevronsUpDown,
     ChevronRight,
@@ -52,6 +53,8 @@ type Section = {
     label: string;
     icon: LucideIcon;
     searchPath: string;
+    searchLabel?: string;
+    searchIcon?: LucideIcon;
     entityPath?: string;
     entityLabel?: string;
     additionalItem?: { path: string; label: string; icon: LucideIcon };
@@ -141,6 +144,19 @@ const sections: Section[] = [
             icon: Upload,
         },
     },
+    {
+        key: "business-years",
+        label: "Business years",
+        icon: CalendarRange,
+        searchPath: "/business-years",
+        searchLabel: "Select year",
+        searchIcon: CalendarCheck,
+        additionalItem: {
+            path: "/business-years/add",
+            label: "Add",
+            icon: Plus,
+        },
+    },
 ];
 
 const sectionGroups = [
@@ -160,6 +176,7 @@ const sectionGroups = [
         sectionKeys: ["inventory-items", "goods-receipts", "purchase-predictor"],
     },
     { label: "Accounting", sectionKeys: ["bank-statements"] },
+    { label: "Administration", sectionKeys: ["business-years"] },
 ] as const;
 
 function sectionIsActive(section: Section, pathname: string) {
@@ -237,6 +254,7 @@ export default function LayoutSidebar({
                                         ({ key }) => key === sectionKey,
                                     )!;
                                     const Icon = section.icon;
+                                    const SearchIcon = section.searchIcon ?? Search;
                                     return (
                                     <Collapsible.Root
                                         key={section.key}
@@ -294,8 +312,8 @@ export default function LayoutSidebar({
                                                         />
                                                     }
                                                 >
-                                                    <Search />
-                                                    <span>Search</span>
+                                                    <SearchIcon />
+                                                    <span>{section.searchLabel ?? "Search"}</span>
                                                 </SidebarMenuSubButton>
                                             </SidebarMenuSubItem>
                                             {section.entityPath && !(storageOnly && section.key === "products") && (
@@ -378,23 +396,6 @@ export default function LayoutSidebar({
                         </SidebarGroupContent>
                     </SidebarGroup>
                 ))}
-                {!storageOnly && <SidebarGroup>
-                    <SidebarGroupLabel>Administration</SidebarGroupLabel>
-                    <SidebarGroupContent>
-                        <SidebarMenu>
-                            <SidebarMenuItem>
-                                <SidebarMenuButton
-                                    isActive={pathname === "/business-years"}
-                                    tooltip="Business years"
-                                    render={<NavLink to="/business-years" />}
-                                >
-                                    <CalendarRange />
-                                    <span>Business years</span>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                        </SidebarMenu>
-                    </SidebarGroupContent>
-                </SidebarGroup>}
             </SidebarContent>
             <SidebarFooter>
                 <SidebarMenu>

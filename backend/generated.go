@@ -330,6 +330,7 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
+		CreateBusinessYear     func(childComplexity int, businessYear model.CreateBusinessYearInput) int
 		DeleteDeliveryNote     func(childComplexity int, businessYear string, deliveryNoteID int) int
 		DeleteGoodsReceipt     func(childComplexity int, businessYear string, goodsReceiptID int) int
 		DeleteInventoryItem    func(childComplexity int, businessYear string, inventoryItemID int) int
@@ -492,6 +493,7 @@ type ComplexityRoot struct {
 // region    ************************** generated!.gotpl **************************
 
 type MutationResolver interface {
+	CreateBusinessYear(ctx context.Context, businessYear model.CreateBusinessYearInput) (*BusinessYear, error)
 	SaveGoodsReceipt(ctx context.Context, businessYear string, goodsReceipt model.GoodsReceiptInput) (*GoodsReceipt, error)
 	DeleteGoodsReceipt(ctx context.Context, businessYear string, goodsReceiptID int) (bool, error)
 	SaveBankStatement(ctx context.Context, businessYear string, statement model.BankStatementInput) (*BankStatement, error)
@@ -1835,6 +1837,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.MissingBankStatementDate.IsWeekend(childComplexity), true
 
+	case "Mutation.createBusinessYear":
+		if e.ComplexityRoot.Mutation.CreateBusinessYear == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_createBusinessYear_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.CreateBusinessYear(childComplexity, args["businessYear"].(model.CreateBusinessYearInput)), true
 	case "Mutation.deleteDeliveryNote":
 		if e.ComplexityRoot.Mutation.DeleteDeliveryNote == nil {
 			break
@@ -2827,6 +2840,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	inputUnmarshalMap := graphql.BuildUnmarshalerMap(
 		ec.unmarshalInputBankStatementEntryInput,
 		ec.unmarshalInputBankStatementInput,
+		ec.unmarshalInputCreateBusinessYearInput,
 		ec.unmarshalInputCreditNoteInput,
 		ec.unmarshalInputCreditNoteItemInput,
 		ec.unmarshalInputCustomerInput,
@@ -3823,6 +3837,20 @@ func (ec *executionContext) childFields___Type(ctx context.Context, field graphq
 // endregion ************************** internal!.gotpl ***************************
 
 // region    ***************************** args.gotpl *****************************
+
+func (ec *executionContext) field_Mutation_createBusinessYear_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "businessYear",
+		func(ctx context.Context, v any) (model.CreateBusinessYearInput, error) {
+			return ec.unmarshalNCreateBusinessYearInput2bureaucracyᚋbackendᚋgraphᚋmodelᚐCreateBusinessYearInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["businessYear"] = arg0
+	return args, nil
+}
 
 func (ec *executionContext) field_Mutation_deleteDeliveryNote_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
@@ -10788,6 +10816,50 @@ func (ec *executionContext) fieldContext_MissingBankStatementDate_isWeekend(_ co
 	return graphql.NewScalarFieldContext("MissingBankStatementDate", field, false, false, errors.New("field of type Boolean does not have child fields"))
 }
 
+func (ec *executionContext) _Mutation_createBusinessYear(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_createBusinessYear(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().CreateBusinessYear(ctx, fc.Args["businessYear"].(model.CreateBusinessYearInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *BusinessYear) graphql.Marshaler {
+			return ec.marshalNBusinessYear2ᚖbureaucracyᚋbackendᚐBusinessYear(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_createBusinessYear(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_BusinessYear(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_createBusinessYear_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_saveGoodsReceipt(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -15934,6 +16006,57 @@ func (ec *executionContext) unmarshalInputBankStatementInput(ctx context.Context
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputCreateBusinessYearInput(ctx context.Context, obj any) (model.CreateBusinessYearInput, error) {
+	var it model.CreateBusinessYearInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"code", "description", "year", "derivedFrom"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "code":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("code"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Code = data
+		case "description":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("description"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Description = data
+		case "year":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("year"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Year = data
+		case "derivedFrom":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("derivedFrom"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DerivedFrom = data
+		}
+	}
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputCreditNoteInput(ctx context.Context, obj any) (model.CreditNoteInput, error) {
 	var it model.CreditNoteInput
 	if obj == nil {
@@ -19083,6 +19206,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Mutation")
+		case "createBusinessYear":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_createBusinessYear(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "saveGoodsReceipt":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_saveGoodsReceipt(ctx, field)
@@ -21397,6 +21527,10 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	return res
 }
 
+func (ec *executionContext) marshalNBusinessYear2bureaucracyᚋbackendᚐBusinessYear(ctx context.Context, sel ast.SelectionSet, v BusinessYear) graphql.Marshaler {
+	return ec._BusinessYear(ctx, sel, &v)
+}
+
 func (ec *executionContext) marshalNBusinessYear2ᚕᚖbureaucracyᚋbackendᚐBusinessYearᚄ(ctx context.Context, sel ast.SelectionSet, v []*BusinessYear) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
@@ -21461,6 +21595,11 @@ func (ec *executionContext) marshalNCountry2ᚖbureaucracyᚋbackendᚐCountry(c
 		return graphql.Null
 	}
 	return ec._Country(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNCreateBusinessYearInput2bureaucracyᚋbackendᚋgraphᚋmodelᚐCreateBusinessYearInput(ctx context.Context, v any) (model.CreateBusinessYearInput, error) {
+	res, err := ec.unmarshalInputCreateBusinessYearInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) marshalNCreditNote2bureaucracyᚋbackendᚐCreditNote(ctx context.Context, sel ast.SelectionSet, v CreditNote) graphql.Marshaler {
