@@ -76,10 +76,14 @@ func (generator *InvoicePrintGenerator) Generate(
 	taxTotal := grossTotal - netTotal
 	introText := trimmedString(invoice.IntroductoryText)
 	if deliveryNoteNumber := trimmedString(invoice.DeliveryNoteNumber); deliveryNoteNumber != "" && deliveryNoteNumber != "New" {
-		if introText != "" {
-			introText += ", "
+		switch {
+		case strings.ContainsAny(introText, "\r\n"):
+			introText += "\nDobavnica: " + deliveryNoteNumber
+		case introText != "":
+			introText += ", dob: " + deliveryNoteNumber
+		default:
+			introText = "Dobavnica: " + deliveryNoteNumber
 		}
-		introText += "dob: " + deliveryNoteNumber
 	}
 	if err := validateCalculatedInvoiceTotals(invoice, netTotal, taxTotal, grossTotal, calculatedTotals); err != nil {
 		return nil, err

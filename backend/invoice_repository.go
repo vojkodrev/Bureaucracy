@@ -923,10 +923,27 @@ func (repository *InvoiceRepository) search(
 	if groupByCustomer {
 		countExpression = `COUNT(DISTINCT CONCAT(COALESCE(SifraPartnerja, ''), CHAR(31), COALESCE(ImePartnerja, '')))`
 	}
-	var totalCount int
-	err = repository.database.QueryRowContext(ctx, fmt.Sprintf(`
-		SELECT %s
+	filteredInvoices := fmt.Sprintf(`WITH FilteredInvoices AS (
+		SELECT
+			Racuni.RecNo, Racuni.Stevilka, Racuni.DatumIzstavitve, Racuni.DatumDUR,
+			Racuni.DatumZapadlosti, Racuni.DatumPlacila, Racuni.SifraPartnerja, Racuni.ImePartnerja,
+			Racuni.NaslovPartnerja, Racuni.KrajPartnerja, Racuni.KontaktPartnerja, Racuni.Valuta,
+			Racuni.Znesek, credits.CreditedAmount, credits.CreditNoteCount, Racuni.PlacanoSIT,
+			Racuni.Sklic, Racuni.Storno
 		FROM [%s].[dbo].[Racuni]
+		OUTER APPLY (
+			SELECT COALESCE(SUM(ds.Znesek), 0) AS CreditedAmount,
+				COUNT(DISTINCT d.RecNo) AS CreditNoteCount
+			FROM [%s].[dbo].[DobropisSpecifikacija] ds
+			INNER JOIN [%s].[dbo].[Dobropis] d ON d.Stevilka = ds.Stevilka
+			WHERE ISNULL(ds.Deleted, 0) = 0
+			  AND ISNULL(d.Storno, 0) = 0
+			  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(Racuni.Stevilka)))
+		) credits
+		CROSS APPLY (VALUES (
+			ROUND(COALESCE(Znesek, 0) + credits.CreditedAmount, 2),
+			CASE WHEN PlacanoSIT > 0 THEN ROUND(PlacanoSIT, 2) ELSE 0 END
+		)) payment(AmountAfterCredits, PaidAmount)
 		WHERE (@invoiceNumber = '' OR Stevilka LIKE @invoiceNumber ESCAPE '\')
 		  AND (@invoiceNumberFrom = '' OR Stevilka >= @invoiceNumberFrom)
 		  AND (@invoiceNumberTo = '' OR Stevilka <= @invoiceNumberTo)
@@ -946,10 +963,16 @@ func (repository *InvoiceRepository) search(
 		  AND (@serviceFrom IS NULL OR DatumDUR >= @serviceFrom)
 		  AND (@serviceTo IS NULL OR DatumDUR < DATEADD(day, 1, @serviceTo))
 		  AND (@paymentStatus = 'all'
-		    OR (@paymentStatus = 'overdue' AND DatumPlacila IS NULL AND COALESCE(DatumZapadlosti, DatumIzstavitve) < CAST(GETDATE() AS date))
-		    OR (@paymentStatus = 'paid' AND DatumPlacila IS NOT NULL)
-		    OR (@paymentStatus = 'unpaid' AND DatumPlacila IS NULL))`, countExpression, databaseName, databaseName, productDatabaseName),
-		queryArguments...,
+		    OR (@paymentStatus = 'paid' AND payment.AmountAfterCredits <= payment.PaidAmount)
+		    OR (payment.AmountAfterCredits > payment.PaidAmount AND (
+		      @paymentStatus = 'unpaid'
+		      OR (@paymentStatus = 'overdue' AND COALESCE(DatumZapadlosti, DatumIzstavitve) < CAST(GETDATE() AS date))
+		    )))
+	)`, databaseName, databaseName, databaseName, databaseName, productDatabaseName)
+
+	var totalCount int
+	err = repository.database.QueryRowContext(ctx,
+		filteredInvoices+" SELECT "+countExpression+" FROM FilteredInvoices", queryArguments...,
 	).Scan(&totalCount)
 	if err != nil {
 		return nil, fmt.Errorf("count invoices: %w", err)
@@ -962,38 +985,18 @@ func (repository *InvoiceRepository) search(
 	pageJoin := ""
 	pagination := fmt.Sprintf("ORDER BY %s\n\t\tOFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY", orderBy)
 	if groupByCustomer {
-		pageJoin = fmt.Sprintf(`JOIN (
+		pageJoin = `JOIN (
 			SELECT SifraPartnerja AS CustomerCode, ImePartnerja AS CustomerName
-			FROM [%s].[dbo].[Racuni] customerRows
-			WHERE (@invoiceNumber = '' OR Stevilka LIKE @invoiceNumber ESCAPE '\')
-			  AND (@invoiceNumberFrom = '' OR Stevilka >= @invoiceNumberFrom)
-			  AND (@invoiceNumberTo = '' OR Stevilka <= @invoiceNumberTo)
-			  AND (@customerID = '' OR SifraPartnerja LIKE @customerID ESCAPE '\')
-			  AND (@customerName = '' OR ImePartnerja LIKE @customerName ESCAPE '\')
-			  AND ((@productCode = '' AND @productName = '') OR EXISTS (
-			      SELECT 1 FROM [%s].[dbo].[RacuniSpecifikacija] rs
-			      LEFT JOIN [%s].[dbo].[Artikel] a ON a.Artikel = rs.Artikel
-			      WHERE rs.Stevilka = customerRows.Stevilka AND ISNULL(rs.Deleted, 0) = 0
-			        AND (@productCode = '' OR rs.Artikel LIKE @productCode ESCAPE '\')
-			        AND (@productName = '' OR a.Opis LIKE @productName ESCAPE '\')
-			  ))
-			  AND (@issuedFrom IS NULL OR DatumIzstavitve >= @issuedFrom)
-			  AND (@issuedTo IS NULL OR DatumIzstavitve < DATEADD(day, 1, @issuedTo))
-			  AND (@serviceFrom IS NULL OR DatumDUR >= @serviceFrom)
-			  AND (@serviceTo IS NULL OR DatumDUR < DATEADD(day, 1, @serviceTo))
-			  AND (@paymentStatus = 'all'
-			    OR (@paymentStatus = 'overdue' AND DatumPlacila IS NULL AND COALESCE(DatumZapadlosti, DatumIzstavitve) < CAST(GETDATE() AS date))
-			    OR (@paymentStatus = 'paid' AND DatumPlacila IS NOT NULL)
-			    OR (@paymentStatus = 'unpaid' AND DatumPlacila IS NULL))
+			FROM FilteredInvoices
 			GROUP BY SifraPartnerja, ImePartnerja
 			ORDER BY ImePartnerja ASC, SifraPartnerja ASC
 			OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
 		) pagedCustomers
-		  ON COALESCE(pagedCustomers.CustomerCode, '') = COALESCE(Racuni.SifraPartnerja, '')
-		 AND COALESCE(pagedCustomers.CustomerName, '') = COALESCE(Racuni.ImePartnerja, '')`, databaseName, databaseName, productDatabaseName)
+		  ON COALESCE(pagedCustomers.CustomerCode, '') = COALESCE(FilteredInvoices.SifraPartnerja, '')
+		 AND COALESCE(pagedCustomers.CustomerName, '') = COALESCE(FilteredInvoices.ImePartnerja, '')`
 		pagination = "ORDER BY ImePartnerja ASC, SifraPartnerja ASC, RecNo ASC"
 	}
-	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
+	rows, err := repository.database.QueryContext(ctx, filteredInvoices+fmt.Sprintf(`
 		SELECT
 			RecNo,
 			COALESCE(Stevilka, ''),
@@ -1008,45 +1011,14 @@ func (repository *InvoiceRepository) search(
 			KontaktPartnerja,
 			Valuta,
 			Znesek,
-			credits.CreditedAmount,
-			credits.CreditNoteCount,
+			CreditedAmount,
+			CreditNoteCount,
 			PlacanoSIT,
 			Sklic,
 			Storno
-		FROM [%s].[dbo].[Racuni]
+		FROM FilteredInvoices
 		%s
-		OUTER APPLY (
-			SELECT COALESCE(SUM(ds.Znesek), 0) AS CreditedAmount,
-				COUNT(DISTINCT d.RecNo) AS CreditNoteCount
-			FROM [%s].[dbo].[DobropisSpecifikacija] ds
-			INNER JOIN [%s].[dbo].[Dobropis] d ON d.Stevilka = ds.Stevilka
-			WHERE ISNULL(ds.Deleted, 0) = 0
-			  AND ISNULL(d.Storno, 0) = 0
-			  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(Racuni.Stevilka)))
-		) credits
-		WHERE (@invoiceNumber = '' OR Stevilka LIKE @invoiceNumber ESCAPE '\')
-		  AND (@invoiceNumberFrom = '' OR Stevilka >= @invoiceNumberFrom)
-		  AND (@invoiceNumberTo = '' OR Stevilka <= @invoiceNumberTo)
-		  AND (@customerID = '' OR SifraPartnerja LIKE @customerID ESCAPE '\')
-		  AND (@customerName = '' OR ImePartnerja LIKE @customerName ESCAPE '\')
-		  AND ((@productCode = '' AND @productName = '') OR EXISTS (
-		      SELECT 1
-		      FROM [%s].[dbo].[RacuniSpecifikacija] rs
-		      LEFT JOIN [%s].[dbo].[Artikel] a ON a.Artikel = rs.Artikel
-		      WHERE rs.Stevilka = Racuni.Stevilka
-		        AND ISNULL(rs.Deleted, 0) = 0
-		        AND (@productCode = '' OR rs.Artikel LIKE @productCode ESCAPE '\')
-		        AND (@productName = '' OR a.Opis LIKE @productName ESCAPE '\')
-		  ))
-		  AND (@issuedFrom IS NULL OR DatumIzstavitve >= @issuedFrom)
-		  AND (@issuedTo IS NULL OR DatumIzstavitve < DATEADD(day, 1, @issuedTo))
-		  AND (@serviceFrom IS NULL OR DatumDUR >= @serviceFrom)
-		  AND (@serviceTo IS NULL OR DatumDUR < DATEADD(day, 1, @serviceTo))
-		  AND (@paymentStatus = 'all'
-		    OR (@paymentStatus = 'overdue' AND DatumPlacila IS NULL AND COALESCE(DatumZapadlosti, DatumIzstavitve) < CAST(GETDATE() AS date))
-		    OR (@paymentStatus = 'paid' AND DatumPlacila IS NOT NULL)
-		    OR (@paymentStatus = 'unpaid' AND DatumPlacila IS NULL))
-		%s`, databaseName, pageJoin, databaseName, databaseName, databaseName, productDatabaseName, pagination),
+		%s`, pageJoin, pagination),
 		queryArguments...,
 	)
 	if err != nil {

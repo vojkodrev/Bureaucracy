@@ -2,7 +2,7 @@
 html, body { margin: 0; font-family: Arial, sans-serif; color: #111; }
 .reminder { position: relative; box-sizing: border-box; width: 210mm; height: 297mm; padding: 7.92mm 21.78mm 7.92mm 17.82mm; break-after: page; font-size: 10pt; }
 .reminder:last-child { break-after: auto; }
-.content { margin-top: 90.34mm; }
+.content { margin-top: 75.34mm; }
 h1 { margin: 0 0 3mm; font-size: 14pt; }
 .subtitle { margin: 0 0 15mm; }
 table { width: 100%; border-collapse: collapse; }
