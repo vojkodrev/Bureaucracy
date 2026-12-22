@@ -72,7 +72,6 @@ type camtParty struct {
 
 type parsedBankStatement struct {
 	FileName      string
-	SourceOrder   int
 	StatementDate string
 	IBAN          string
 	Entries       []*model.BankStatementEntryInput
@@ -124,7 +123,7 @@ func (handler *BankStatementImportHandler) Handle(context *gin.Context) {
 
 	parsed := make([]parsedBankStatement, 0, len(files))
 	results := make([]bankStatementImportResult, 0, len(files))
-	for fileIndex, header := range files {
+	for _, header := range files {
 		filename := safeUploadFilename(header.Filename)
 		if header.Size > maxBankStatementFileSize {
 			results = append(results, failedImportResult(filename, fmt.Sprintf("%s must be at most 5 MiB", filename)))
@@ -145,7 +144,7 @@ func (handler *BankStatementImportHandler) Handle(context *gin.Context) {
 			results = append(results, failedImportResult(filename, fmt.Sprintf("%s must be at most 5 MiB", filename)))
 			continue
 		}
-		statements, parseErr := parseBankStatementXML(data, filename, fileIndex)
+		statements, parseErr := parseBankStatementXML(data, filename)
 		if parseErr != nil {
 			results = append(results, failedImportResult(filename, parseErr.Error()))
 			continue
@@ -154,49 +153,20 @@ func (handler *BankStatementImportHandler) Handle(context *gin.Context) {
 	}
 
 	sort.SliceStable(parsed, func(left, right int) bool {
-		if parsed[left].StatementDate == parsed[right].StatementDate {
-			return parsed[left].SourceOrder < parsed[right].SourceOrder
-		}
 		return parsed[left].StatementDate < parsed[right].StatementDate
 	})
-	latest, err := handler.statements.LatestNumber(context.Request.Context(), businessYear, nil)
-	if err != nil {
-		context.JSON(http.StatusInternalServerError, gin.H{"error": "could not determine the next bank statement number"})
-		return
-	}
-	nextNumber := 1
-	if latest != nil {
-		nextNumber = *latest + 1
-	}
 
 	for _, statement := range parsed {
 		statementDate, _ := time.Parse("2006-01-02", statement.StatementDate)
 		outflow, inflow := importEntryTotals(statement.Entries)
 		transactionCount := len(statement.Entries)
-		duplicate, duplicateErr := handler.statements.ExistsOnDate(
-			context.Request.Context(), businessYear, statementDate,
+		saved, merged, saveErr := handler.statements.Import(
+			context.Request.Context(), businessYear, statementDate, statement.IBAN, statement.Entries,
 		)
-		if duplicateErr != nil || duplicate {
-			message := fmt.Sprintf("A bank statement for %s already exists", statement.StatementDate)
-			if duplicateErr != nil {
-				message = duplicateErr.Error()
-			}
-			results = append(results, bankStatementImportResult{
-				FileName: statement.FileName, StatementDate: &statement.StatementDate,
-				TransactionCount: &transactionCount, Outflow: &outflow, Inflow: &inflow,
-				Status: "Failed", Error: message,
-			})
-			continue
-		}
-		attemptedNumber := nextNumber
-		saved, saveErr := handler.statements.Save(context.Request.Context(), businessYear, model.BankStatementInput{
-			StatementNumber: attemptedNumber, StatementDate: statementDate,
-			BankAccount: statement.IBAN, Entries: statement.Entries,
-		})
 		result := bankStatementImportResult{
 			FileName: statement.FileName, StatementDate: &statement.StatementDate,
-			StatementNumber: &attemptedNumber, TransactionCount: &transactionCount,
-			Outflow: &outflow, Inflow: &inflow,
+			TransactionCount: &transactionCount,
+			Outflow:          &outflow, Inflow: &inflow,
 		}
 		if saveErr != nil {
 			result.Status = "Failed"
@@ -205,10 +175,12 @@ func (handler *BankStatementImportHandler) Handle(context *gin.Context) {
 			continue
 		}
 		result.Status = "Imported"
+		if merged {
+			result.Status = "Merged"
+		}
 		result.StatementNumber = saved.StatementNumber
 		result.BankAccount = saved.BankAccount
 		results = append(results, result)
-		nextNumber++
 	}
 	context.JSON(http.StatusOK, gin.H{"results": results})
 }
@@ -217,7 +189,7 @@ func failedImportResult(filename, message string) bankStatementImportResult {
 	return bankStatementImportResult{FileName: filename, Status: "Failed", Error: message}
 }
 
-func parseBankStatementXML(data []byte, filename string, fileIndex int) ([]parsedBankStatement, error) {
+func parseBankStatementXML(data []byte, filename string) ([]parsedBankStatement, error) {
 	var document camtDocument
 	if err := xml.Unmarshal(data, &document); err != nil {
 		return nil, fmt.Errorf("file is not valid XML: %w", err)
@@ -227,7 +199,7 @@ func parseBankStatementXML(data []byte, filename string, fileIndex int) ([]parse
 	}
 	statements := make([]parsedBankStatement, 0, len(document.Statements))
 	var statementDate string
-	for statementIndex, source := range document.Statements {
+	for _, source := range document.Statements {
 		date := strings.TrimSpace(source.CreationDate)
 		for _, balance := range source.Balances {
 			if strings.TrimSpace(balance.Code) == "CLBD" && strings.TrimSpace(balance.Date) != "" {
@@ -259,7 +231,7 @@ func parseBankStatementXML(data []byte, filename string, fileIndex int) ([]parse
 			entries = append(entries, parsedEntries...)
 		}
 		statements = append(statements, parsedBankStatement{
-			FileName: filename, SourceOrder: fileIndex*1000 + statementIndex,
+			FileName:      filename,
 			StatementDate: date, IBAN: iban, Entries: entries,
 		})
 	}
