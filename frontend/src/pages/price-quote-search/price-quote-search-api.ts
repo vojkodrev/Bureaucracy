@@ -129,6 +129,15 @@ export async function savePriceQuote(priceQuote: Record<string, unknown>) {
     })
 }
 
+export async function deletePriceQuote(priceQuoteId: number) {
+    const result = await postGraphql<{ data?: { deletePriceQuote: boolean } }>(`
+        mutation DeletePriceQuote($businessYear: String!, $priceQuoteId: Int!) {
+            deletePriceQuote(businessYear: $businessYear, priceQuoteId: $priceQuoteId)
+        }
+    `, { businessYear: getSelectedBusinessYear(), priceQuoteId })
+    if (!result.data?.deletePriceQuote) throw new Error('Deleting price quote failed')
+}
+
 export function priceQuotePdfUrl(quoteNumber: string): string {
     const url = new URL(graphqlUrl)
     url.pathname = `/api/price-quotes/${encodeURIComponent(quoteNumber)}/pdf`

@@ -877,6 +877,7 @@ type Mutation {
   deleteInvoice(businessYear: String!, invoiceId: Int!): Boolean!
   saveCreditNote(businessYear: String!, creditNote: CreditNoteInput!): CreditNote!
   savePriceQuote(businessYear: String!, priceQuote: PriceQuoteInput!): PriceQuote!
+  deletePriceQuote(businessYear: String!, priceQuoteId: Int!): Boolean!
   saveDeliveryNote(businessYear: String!, deliveryNote: DeliveryNoteInput!): DeliveryNote!
   deleteDeliveryNote(businessYear: String!, deliveryNoteId: Int!): Boolean!
   saveProduct(businessYear: String!, product: ProductInput!): Product!

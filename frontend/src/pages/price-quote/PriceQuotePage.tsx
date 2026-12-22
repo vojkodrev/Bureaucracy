@@ -5,12 +5,18 @@ import ErrorAlert from '@/components/ErrorAlert'
 import WarningAlert from '@/components/WarningAlert'
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
 import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
+import { useRecordDelete } from '@/hooks/useRecordDelete'
+import {
+    AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+    AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 import { dateAfterDays } from '@/lib/dates'
 import { sendDocumentEmail } from '@/lib/document-email'
 import { toast } from '@/lib/toast'
+import { deletePriceQuote } from '@/pages/price-quote-search/price-quote-search-api'
 import CustomerInputFields from '../invoice/CustomerInputFields'
 import Products from '../invoice/Products'
 import SaveBeforeConversionAlert from '../invoice/SaveBeforeConversionAlert'
@@ -89,6 +95,12 @@ export default function PriceQuotePage() {
         clearSaveError: () => save.setSaveError(null),
         clearPrintError: () => print.setPrintError(null), reload: loader.reload,
     })
+    const deletion = useRecordDelete({
+        recordCode: routeQuoteNumber, recordId: loader.priceQuoteId,
+        recordName: 'Price quote', searchPath: '/price-quotes/search', deleteRecord: deletePriceQuote,
+        disabled: loader.isLoading || Boolean(loader.error) || save.isSaving || duplicate.isDuplicating,
+        allowNavigation: guard.allowNavigation, navigate,
+    })
     useKeyboardShortcuts({ onSave: save.requestSave, onPrint: print.printPriceQuote })
     const email = () => {
         if (print.canPrint) setEmailDialogOpen(true)
@@ -98,6 +110,7 @@ export default function PriceQuotePage() {
         ['price-quote', 'Price quote could not be loaded', 'The price quote data could not be retrieved.', loader.error],
         ['print', 'Price quote could not be printed', 'The price quote PDF could not be prepared.', print.printError],
         ['save', 'Price quote could not be saved', 'Your changes were not saved.', save.saveError],
+        ['delete', 'Price quote could not be deleted', `The request to delete price quote ${routeQuoteNumber} failed.`, deletion.error],
         ['latest', 'Latest price quote number could not be loaded', 'Price quote navigation may be unavailable.', navigation.latestPriceQuoteNumberError],
         ['next', 'Next price quote number could not be loaded', 'A number could not be assigned to the new price quote.', loader.requestErrors.nextPriceQuoteNumber],
         ['template', 'Price quote text template could not be loaded', 'The new price quote was opened without its default text.', loader.requestErrors.priceQuoteTextTemplate],
@@ -127,11 +140,13 @@ export default function PriceQuotePage() {
                 canEmail={print.canRequestPrint}
                 canRevert={revert.canRevert}
                 canDuplicate={loader.priceQuoteId != null && !loader.isLoading && !save.isSaving}
+                canDelete={deletion.canDelete}
                 isSaving={save.isSaving} isDuplicating={duplicate.isDuplicating}
                 onSave={() => { void save.requestSave() }} onPrint={print.printPriceQuote}
                 onEmail={email}
                 onConvertToInvoice={() => requestConversion(invoiceConversion.convertToInvoice)}
-                onRevert={revert.requestRevert} onDuplicate={() => { void duplicate.duplicate() }} />
+                onRevert={revert.requestRevert} onDuplicate={() => { void duplicate.duplicate() }}
+                onDelete={deletion.requestDelete} />
             <Button type="button" variant="outline" size="icon" aria-label="Previous price quote"
                 disabled={!navigation.canNavigatePrevious} onClick={navigation.navigatePrevious}>
                 <ChevronLeft />
@@ -141,6 +156,24 @@ export default function PriceQuotePage() {
                 <ChevronRight />
             </Button>
         </div>
+        <AlertDialog open={deletion.dialogOpen} onOpenChange={deletion.onDialogOpenChange}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Delete price quote {routeQuoteNumber}?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This permanently deletes the saved price quote and its line items.
+                        {draftState.hasUnsavedChanges && ' Your unsaved changes will also be lost.'}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel disabled={deletion.isDeleting}>Cancel</AlertDialogCancel>
+                    <Button type="button" variant="destructive" disabled={!deletion.canDelete}
+                        onClick={() => { void deletion.confirmDelete() }}>
+                        {deletion.isDeleting ? 'Deleting…' : 'Delete price quote'}
+                    </Button>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
         <EmailDocumentDialog open={emailDialogOpen} documentName="price quote"
             customerId={draft.customerId} customerName={draft.customerName}
             businessYear={loader.businessYear}

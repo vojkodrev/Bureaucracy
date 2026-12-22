@@ -343,6 +343,7 @@ type ComplexityRoot struct {
 		DeleteGoodsReceipt     func(childComplexity int, businessYear string, goodsReceiptID int) int
 		DeleteInventoryItem    func(childComplexity int, businessYear string, inventoryItemID int) int
 		DeleteInvoice          func(childComplexity int, businessYear string, invoiceID int) int
+		DeletePriceQuote       func(childComplexity int, businessYear string, priceQuoteID int) int
 		DeleteProduct          func(childComplexity int, businessYear string, productID int) int
 		SaveBankStatement      func(childComplexity int, businessYear string, statement model.BankStatementInput) int
 		SaveCreditNote         func(childComplexity int, businessYear string, creditNote model.CreditNoteInput) int
@@ -516,6 +517,7 @@ type MutationResolver interface {
 	DeleteInvoice(ctx context.Context, businessYear string, invoiceID int) (bool, error)
 	SaveCreditNote(ctx context.Context, businessYear string, creditNote model.CreditNoteInput) (*CreditNote, error)
 	SavePriceQuote(ctx context.Context, businessYear string, priceQuote model.PriceQuoteInput) (*PriceQuote, error)
+	DeletePriceQuote(ctx context.Context, businessYear string, priceQuoteID int) (bool, error)
 	SaveDeliveryNote(ctx context.Context, businessYear string, deliveryNote model.DeliveryNoteInput) (*DeliveryNote, error)
 	DeleteDeliveryNote(ctx context.Context, businessYear string, deliveryNoteID int) (bool, error)
 	SaveProduct(ctx context.Context, businessYear string, product model.ProductInput) (*Product, error)
@@ -1943,6 +1945,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.DeleteInvoice(childComplexity, args["businessYear"].(string), args["invoiceId"].(int)), true
+	case "Mutation.deletePriceQuote":
+		if e.ComplexityRoot.Mutation.DeletePriceQuote == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_deletePriceQuote_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.DeletePriceQuote(childComplexity, args["businessYear"].(string), args["priceQuoteId"].(int)), true
 	case "Mutation.deleteProduct":
 		if e.ComplexityRoot.Mutation.DeleteProduct == nil {
 			break
@@ -4057,6 +4070,28 @@ func (ec *executionContext) field_Mutation_deleteInvoice_args(ctx context.Contex
 		return nil, err
 	}
 	args["invoiceId"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_deletePriceQuote_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "businessYear",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["businessYear"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "priceQuoteId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["priceQuoteId"] = arg1
 	return args, nil
 }
 
@@ -11616,6 +11651,50 @@ func (ec *executionContext) fieldContext_Mutation_savePriceQuote(ctx context.Con
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_savePriceQuote_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_deletePriceQuote(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_deletePriceQuote(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().DeletePriceQuote(ctx, fc.Args["businessYear"].(string), fc.Args["priceQuoteId"].(int))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_deletePriceQuote(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_deletePriceQuote_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -19821,6 +19900,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "savePriceQuote":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_savePriceQuote(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "deletePriceQuote":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_deletePriceQuote(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
