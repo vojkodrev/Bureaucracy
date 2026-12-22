@@ -19,13 +19,13 @@ func NewCodeReviewJobHandler(config *AppConfig) *CodeReviewJobHandler {
 }
 
 func (handler *CodeReviewJobHandler) Name() string {
-	return "backend_code_review"
+	return "project_code_review"
 }
 
 func (handler *CodeReviewJobHandler) Handle(ctx context.Context) error {
 	runner, err := filepath.Abs(filepath.Join("..", "review", "run.ps1"))
 	if err != nil {
-		return fmt.Errorf("resolve code review runner: %w", err)
+		return fmt.Errorf("resolve project code review runner: %w", err)
 	}
 
 	shell := "pwsh"
@@ -40,9 +40,9 @@ func (handler *CodeReviewJobHandler) Handle(ctx context.Context) error {
 	process.Stderr = os.Stderr
 	if err := process.Run(); err != nil {
 		if ctx.Err() != nil {
-			return fmt.Errorf("run backend code review: %w", ctx.Err())
+			return fmt.Errorf("run project code review: %w", ctx.Err())
 		}
-		return fmt.Errorf("run backend code review with %s: %w", shell, err)
+		return fmt.Errorf("run project code review with %s: %w", shell, err)
 	}
 	return nil
 }
