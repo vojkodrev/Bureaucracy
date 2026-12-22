@@ -27,7 +27,7 @@ storage cleanup job removes uploads older than 24 hours that have not been
 attached to a goods receipt. Cron is disabled by default; set `CRON_ENABLED=true`
 in the production environment to enable scheduled jobs.
 
-The project code review runs daily at 07:00. It starts at a
+The project code review (`project_code_review`) runs daily at 07:00. It starts at a
 random source file and can follow connected code across the project. It reads
 `../review/instructions.md` and saves each completed report as
 `../review/reports/report-yyyy-MM-dd_HHmmss_fff.md`, using the host's local time.
