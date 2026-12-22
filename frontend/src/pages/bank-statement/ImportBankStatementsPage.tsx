@@ -22,7 +22,7 @@ type ImportResult = {
     transactionCount: number | null
     outflow: number | null
     inflow: number | null
-    status: 'Imported' | 'Failed'
+    status: 'Imported' | 'Merged' | 'Failed'
     error?: string
 }
 
@@ -77,11 +77,16 @@ function ImportBankStatementsPage() {
             }
             const importedResults = body?.results ?? []
             setResults(importedResults)
-            const successful = importedResults.filter(({ status }) => status === 'Imported').length
-            if (successful > 0) {
+            const imported = importedResults.filter(({ status }) => status === 'Imported').length
+            const merged = importedResults.filter(({ status }) => status === 'Merged').length
+            const counts = [
+                imported > 0 ? `${imported} imported` : '',
+                merged > 0 ? `${merged} merged` : '',
+            ].filter(Boolean)
+            if (counts.length > 0) {
                 toast.add({
                     title: 'Bank statement import completed',
-                    description: `${successful} bank statement${successful === 1 ? '' : 's'} imported.`,
+                    description: `${counts.join(', ')}.`,
                     type: 'success',
                 })
             }
@@ -144,6 +149,7 @@ function ImportBankStatementsPage() {
                     <p className="text-xs text-muted-foreground">
                         Select up to 50 ISO 20022 XML files, up to 5 MiB each.
                         Statements are imported by date, oldest first.
+                        Transactions are appended to existing statements with the same date and account.
                     </p>
                 </CardContent>
                 <CardFooter>
@@ -185,7 +191,7 @@ function ImportBankStatementsPage() {
                                                 : '—'}
                                         </TableCell>
                                         <TableCell>
-                                            {result.status === 'Imported' && result.statementNumber !== null ? (
+                                            {result.status !== 'Failed' && result.statementNumber !== null ? (
                                                 <Button
                                                     variant="link"
                                                     render={
@@ -205,7 +211,7 @@ function ImportBankStatementsPage() {
                                             {result.inflow === null ? '—' : formatCurrency(result.inflow)}
                                         </TableCell>
                                         <TableCell>
-                                            <span className={result.status === 'Imported' ? 'text-green-700' : 'text-destructive'}>
+                                            <span className={result.status === 'Failed' ? 'text-destructive' : 'text-green-700'}>
                                                 {result.status}
                                             </span>
                                             {result.error && (

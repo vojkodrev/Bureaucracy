@@ -69,25 +69,6 @@ func (repository *BankStatementRepository) LatestNumber(ctx context.Context, bus
 	return &value, nil
 }
 
-func (repository *BankStatementRepository) ExistsOnDate(ctx context.Context, businessYear string, statementDate time.Time) (bool, error) {
-	if !businessYearPattern.MatchString(businessYear) {
-		return false, fmt.Errorf("businessYear must contain only digits")
-	}
-	databaseName := fmt.Sprintf("BIRO%s1", businessYear)
-	var exists bool
-	if err := repository.database.QueryRowContext(ctx, fmt.Sprintf(`
-		SELECT CASE WHEN EXISTS (
-			SELECT 1
-			FROM [%s].[dbo].[BankaZRSaldo]
-			WHERE CAST(Datum AS date) = CAST(@statementDate AS date)
-			  AND ISNULL(Deleted, 0) = 0
-		) THEN 1 ELSE 0 END`, databaseName),
-		sql.Named("statementDate", statementDate)).Scan(&exists); err != nil {
-		return false, fmt.Errorf("check bank statement date: %w", err)
-	}
-	return exists, nil
-}
-
 func (repository *BankStatementRepository) NumberByDate(ctx context.Context, businessYear string, statementDate time.Time, direction string) (*int, error) {
 	if !businessYearPattern.MatchString(businessYear) {
 		return nil, fmt.Errorf("businessYear must contain only digits")
@@ -98,8 +79,10 @@ func (repository *BankStatementRepository) NumberByDate(ctx context.Context, bus
 		comparison, ordering = "<", "DESC"
 	case "NEXT":
 		comparison, ordering = ">", "ASC"
+	case "EXACT":
+		comparison, ordering = "=", "DESC"
 	default:
-		return nil, fmt.Errorf("direction must be PREVIOUS or NEXT")
+		return nil, fmt.Errorf("direction must be PREVIOUS, NEXT, or EXACT")
 	}
 	databaseName := fmt.Sprintf("BIRO%s1", businessYear)
 	var number int
@@ -323,11 +306,29 @@ func (repository *BankStatementRepository) Save(ctx context.Context, businessYea
 	}
 
 	statementID := 0
+	if input.ID != nil && *input.ID > 0 {
+		statementID = *input.ID
+	}
+	var duplicateDate bool
+	if err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT CASE WHEN EXISTS (
+			SELECT 1
+			FROM [%s].[dbo].[BankaZRSaldo] WITH (UPDLOCK, HOLDLOCK)
+			WHERE CAST(Datum AS date) = CAST(@date AS date)
+			  AND ISNULL(Deleted, 0) = 0
+			  AND (@id = 0 OR RecNo <> @id)
+		) THEN 1 ELSE 0 END`, databaseName),
+		sql.Named("date", input.StatementDate), sql.Named("id", statementID)).Scan(&duplicateDate); err != nil {
+		return nil, fmt.Errorf("check bank statement date: %w", err)
+	}
+	if duplicateDate {
+		return nil, fmt.Errorf("a bank statement for %s already exists", input.StatementDate.Format(time.DateOnly))
+	}
+
 	var oldDate *time.Time
 	var oldAccount *string
 	oldInvoiceNumbers := make([]string, 0)
-	if input.ID != nil && *input.ID > 0 {
-		statementID = *input.ID
+	if statementID > 0 {
 		if err = tx.QueryRowContext(ctx, fmt.Sprintf(`SELECT Datum, Racun FROM [%s].[dbo].[BankaZRSaldo] WHERE RecNo=@id`, databaseName), sql.Named("id", statementID)).Scan(&oldDate, &oldAccount); err != nil {
 			return nil, fmt.Errorf("find bank statement for update: %w", err)
 		}
@@ -342,11 +343,7 @@ func (repository *BankStatementRepository) Save(ctx context.Context, businessYea
 			sql.Named("id", statementID), sql.Named("number", input.StatementNumber), sql.Named("date", input.StatementDate), sql.Named("account", input.BankAccount),
 			sql.Named("outflow", sumEntryAmounts(input.Entries, true)), sql.Named("inflow", sumEntryAmounts(input.Entries, false)))
 	} else {
-		err = tx.QueryRowContext(ctx, fmt.Sprintf(`INSERT INTO [%s].[dbo].[BankaZRSaldo]
-			(Stevilka, Datum, Racun, SaldoBreme, SaldoDobro, Deleted) OUTPUT INSERTED.RecNo
-			VALUES (@number, @date, @account, @outflow, @inflow, 0)`, databaseName),
-			sql.Named("number", input.StatementNumber), sql.Named("date", input.StatementDate), sql.Named("account", input.BankAccount),
-			sql.Named("outflow", sumEntryAmounts(input.Entries, true)), sql.Named("inflow", sumEntryAmounts(input.Entries, false))).Scan(&statementID)
+		statementID, err = insertBankStatementHeader(ctx, tx, databaseName, input)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("save bank statement header: %w", err)
@@ -357,11 +354,7 @@ func (repository *BankStatementRepository) Save(ctx context.Context, businessYea
 	}
 	for _, entry := range input.Entries {
 		entryID := 0
-		args := []any{sql.Named("date", input.StatementDate), sql.Named("account", input.BankAccount),
-			sql.Named("customerID", entry.CustomerID), sql.Named("customerName", entry.CustomerName),
-			sql.Named("eventType", entry.TransactionTypeID), sql.Named("outflow", entry.Outflow),
-			sql.Named("inflow", entry.Inflow), sql.Named("documentNumber", entry.DocumentNumber),
-			sql.Named("reference", entry.Reference), sql.Named("purpose", entry.Purpose)}
+		args := bankStatementEntryArgs(input.StatementDate, input.BankAccount, entry)
 		if entry.ID != nil && *entry.ID > 0 {
 			entryID = *entry.ID
 			args = append(args, sql.Named("id", entryID))
@@ -377,11 +370,9 @@ func (repository *BankStatementRepository) Save(ctx context.Context, businessYea
 				return nil, fmt.Errorf("bank statement entry %d was not found", entryID)
 			}
 		} else {
-			err = tx.QueryRowContext(ctx, fmt.Sprintf(`INSERT INTO [%s].[dbo].[BankaZR]
-				(Datum, Banka, SifraPartnerja, ImePartnerja, VrstaDogodka, VBreme, VDobro, Stevilka, Sklic, Opomba, JeZR, SIT, TKDIS)
-				OUTPUT INSERTED.RecNo VALUES (@date, @account, @customerID, @customerName, @eventType, @outflow, @inflow, @documentNumber, @reference, @purpose, -1, -1, 0)`, databaseName), args...).Scan(&entryID)
+			entryID, err = insertBankStatementEntry(ctx, tx, databaseName, args)
 			if err != nil {
-				return nil, fmt.Errorf("insert bank statement entry: %w", err)
+				return nil, err
 			}
 		}
 		if _, err = tx.ExecContext(ctx, "INSERT INTO #SavedBankEntries (RecNo) VALUES (@id)", sql.Named("id", entryID)); err != nil {
@@ -394,15 +385,8 @@ func (repository *BankStatementRepository) Save(ctx context.Context, businessYea
 				return nil, fmt.Errorf("remove bank statement entry end-to-end ID: %w", err)
 			}
 		} else {
-			if _, err = tx.ExecContext(ctx, `MERGE [Bureaucracy].[dbo].[bank_statement_transaction_details] AS target
-				USING (SELECT @businessYearID AS business_year_id, @entryID AS bank_statement_transaction_id) AS source
-				ON target.business_year_id=source.business_year_id
-				AND target.bank_statement_transaction_id=source.bank_statement_transaction_id
-				WHEN MATCHED THEN UPDATE SET end_to_end_id=@endToEndId, updated_at=SYSUTCDATETIME()
-				WHEN NOT MATCHED THEN INSERT (business_year_id,bank_statement_transaction_id,end_to_end_id)
-				VALUES (@businessYearID,@entryID,@endToEndId);`,
-				sql.Named("businessYearID", businessYearID), sql.Named("entryID", entryID), sql.Named("endToEndId", entry.EndToEndID)); err != nil {
-				return nil, fmt.Errorf("save bank statement entry end-to-end ID: %w", err)
+			if err = saveBankStatementEntryEndToEndID(ctx, tx, businessYearID, entryID, *entry.EndToEndID); err != nil {
+				return nil, err
 			}
 		}
 	}
@@ -475,6 +459,144 @@ func (repository *BankStatementRepository) Save(ctx context.Context, businessYea
 	return repository.GetByNumber(ctx, businessYear, input.StatementNumber)
 }
 
+func (repository *BankStatementRepository) Import(ctx context.Context, businessYear string, statementDate time.Time, iban string, entries []*model.BankStatementEntryInput) (*BankStatement, bool, error) {
+	if !businessYearPattern.MatchString(businessYear) {
+		return nil, false, fmt.Errorf("businessYear must contain only digits")
+	}
+	businessYearID, err := strconv.Atoi(businessYear)
+	if err != nil {
+		return nil, false, fmt.Errorf("invalid business year ID: %w", err)
+	}
+	databaseName := fmt.Sprintf("BIRO%s1", businessYear)
+	tx, err := repository.database.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, false, fmt.Errorf("begin importing bank statement: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err = tx.ExecContext(ctx, "SET XACT_ABORT ON"); err != nil {
+		return nil, false, err
+	}
+
+	account, err := ensureBankAccount(ctx, tx, businessYear, iban)
+	if err != nil {
+		return nil, false, err
+	}
+	if strings.TrimSpace(account.Code) == "" {
+		return nil, false, fmt.Errorf("the bank account for this IBAN has no account code")
+	}
+	statement := &BankStatement{StatementDate: &statementDate}
+	var matchesAccount bool
+	err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT TOP 1 RecNo, Stevilka, Racun,
+			CAST(CASE WHEN Racun = @account THEN 1 ELSE 0 END AS bit) AS MatchesAccount
+		FROM [%s].[dbo].[BankaZRSaldo] WITH (UPDLOCK, HOLDLOCK)
+		WHERE CAST(Datum AS date) = CAST(@date AS date) AND ISNULL(Deleted, 0) = 0
+		ORDER BY MatchesAccount DESC, RecNo DESC`, databaseName),
+		sql.Named("date", statementDate), sql.Named("account", account.Code)).Scan(
+		&statement.ID, &statement.StatementNumber, &statement.BankAccount, &matchesAccount)
+	merged := err == nil
+	if err != nil && err != sql.ErrNoRows {
+		return nil, false, fmt.Errorf("find bank statement to import: %w", err)
+	}
+	if merged {
+		if !matchesAccount {
+			return nil, false, fmt.Errorf("the bank statement for %s belongs to a different account", statementDate.Format(time.DateOnly))
+		}
+		if len(entries) > 0 {
+			_, err = tx.ExecContext(ctx, fmt.Sprintf(`UPDATE [%s].[dbo].[BankaZRSaldo]
+				SET SaldoBreme = ISNULL(SaldoBreme, 0) + @outflow,
+					SaldoDobro = ISNULL(SaldoDobro, 0) + @inflow
+				WHERE RecNo = @id`, databaseName),
+				sql.Named("id", statement.ID), sql.Named("outflow", sumEntryAmounts(entries, true)),
+				sql.Named("inflow", sumEntryAmounts(entries, false)))
+			if err != nil {
+				return nil, false, fmt.Errorf("update merged bank statement totals: %w", err)
+			}
+		}
+	} else {
+		var number int
+		err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+			SELECT ISNULL(MAX(CAST(Stevilka AS int)), 0) + 1
+			FROM [%s].[dbo].[BankaZRSaldo] WITH (UPDLOCK, HOLDLOCK)
+			WHERE ISNULL(Deleted, 0) = 0`, databaseName)).Scan(&number)
+		if err != nil {
+			return nil, false, fmt.Errorf("determine the next bank statement number: %w", err)
+		}
+		if number < 0 || number > 32767 {
+			return nil, false, fmt.Errorf("statementNumber must be between 0 and 32767")
+		}
+		statement.ID, err = insertBankStatementHeader(ctx, tx, databaseName, model.BankStatementInput{
+			StatementNumber: number, StatementDate: statementDate, BankAccount: account.Code, Entries: entries,
+		})
+		if err != nil {
+			return nil, false, fmt.Errorf("save bank statement header: %w", err)
+		}
+		statement.StatementNumber = &number
+		statement.BankAccount = &account.Code
+	}
+
+	for _, entry := range entries {
+		entryID, err := insertBankStatementEntry(ctx, tx, databaseName, bankStatementEntryArgs(statementDate, *statement.BankAccount, entry))
+		if err != nil {
+			return nil, false, err
+		}
+		if entry.EndToEndID != nil {
+			if err := saveBankStatementEntryEndToEndID(ctx, tx, businessYearID, entryID, *entry.EndToEndID); err != nil {
+				return nil, false, err
+			}
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, false, fmt.Errorf("commit bank statement import: %w", err)
+	}
+	return statement, merged, nil
+}
+
+func insertBankStatementHeader(ctx context.Context, tx *sql.Tx, databaseName string, input model.BankStatementInput) (int, error) {
+	var statementID int
+	err := tx.QueryRowContext(ctx, fmt.Sprintf(`INSERT INTO [%s].[dbo].[BankaZRSaldo]
+		(Stevilka, Datum, Racun, SaldoBreme, SaldoDobro, Deleted) OUTPUT INSERTED.RecNo
+		VALUES (@number, @date, @account, @outflow, @inflow, 0)`, databaseName),
+		sql.Named("number", input.StatementNumber), sql.Named("date", input.StatementDate), sql.Named("account", input.BankAccount),
+		sql.Named("outflow", sumEntryAmounts(input.Entries, true)), sql.Named("inflow", sumEntryAmounts(input.Entries, false))).Scan(&statementID)
+	return statementID, err
+}
+
+func bankStatementEntryArgs(statementDate time.Time, account string, entry *model.BankStatementEntryInput) []any {
+	return []any{sql.Named("date", statementDate), sql.Named("account", account),
+		sql.Named("customerID", entry.CustomerID), sql.Named("customerName", entry.CustomerName),
+		sql.Named("eventType", entry.TransactionTypeID), sql.Named("outflow", entry.Outflow),
+		sql.Named("inflow", entry.Inflow), sql.Named("documentNumber", entry.DocumentNumber),
+		sql.Named("reference", entry.Reference), sql.Named("purpose", entry.Purpose)}
+}
+
+func insertBankStatementEntry(ctx context.Context, tx *sql.Tx, databaseName string, args []any) (int, error) {
+	var entryID int
+	err := tx.QueryRowContext(ctx, fmt.Sprintf(`INSERT INTO [%s].[dbo].[BankaZR]
+		(Datum, Banka, SifraPartnerja, ImePartnerja, VrstaDogodka, VBreme, VDobro, Stevilka, Sklic, Opomba, JeZR, SIT, TKDIS)
+		OUTPUT INSERTED.RecNo VALUES (@date, @account, @customerID, @customerName, @eventType, @outflow, @inflow, @documentNumber, @reference, @purpose, -1, -1, 0)`,
+		databaseName), args...).Scan(&entryID)
+	if err != nil {
+		return 0, fmt.Errorf("insert bank statement entry: %w", err)
+	}
+	return entryID, nil
+}
+
+func saveBankStatementEntryEndToEndID(ctx context.Context, tx *sql.Tx, businessYearID, entryID int, endToEndID string) error {
+	_, err := tx.ExecContext(ctx, `MERGE [Bureaucracy].[dbo].[bank_statement_transaction_details] AS target
+		USING (SELECT @businessYearID AS business_year_id, @entryID AS bank_statement_transaction_id) AS source
+		ON target.business_year_id=source.business_year_id
+		AND target.bank_statement_transaction_id=source.bank_statement_transaction_id
+		WHEN MATCHED THEN UPDATE SET end_to_end_id=@endToEndId, updated_at=SYSUTCDATETIME()
+		WHEN NOT MATCHED THEN INSERT (business_year_id,bank_statement_transaction_id,end_to_end_id)
+		VALUES (@businessYearID,@entryID,@endToEndId);`,
+		sql.Named("businessYearID", businessYearID), sql.Named("entryID", entryID), sql.Named("endToEndId", endToEndID))
+	if err != nil {
+		return fmt.Errorf("save bank statement entry end-to-end ID: %w", err)
+	}
+	return nil
+}
+
 func paidInvoiceNumbers(ctx context.Context, tx *sql.Tx, databaseName string, statementDate time.Time, bankAccount string) ([]string, error) {
 	rows, err := tx.QueryContext(ctx, fmt.Sprintf(`SELECT DISTINCT LTRIM(RTRIM(Stevilka))
 		FROM [%s].[dbo].[BankaZR]
@@ -538,6 +660,22 @@ func (repository *BankStatementRepository) EnsureAccount(ctx context.Context, bu
 	if !businessYearPattern.MatchString(businessYear) {
 		return nil, fmt.Errorf("businessYear must contain only digits")
 	}
+	tx, err := repository.database.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("begin ensuring bank account: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	account, err := ensureBankAccount(ctx, tx, businessYear, accountNumber)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit bank account: %w", err)
+	}
+	return account, nil
+}
+
+func ensureBankAccount(ctx context.Context, tx *sql.Tx, businessYear string, accountNumber string) (*BankAccount, error) {
 	accountNumber = normalizeBankAccountNumber(accountNumber)
 	if accountNumber == "" || len(accountNumber) > 34 {
 		return nil, fmt.Errorf("accountNumber must contain between 1 and 34 characters")
@@ -549,12 +687,6 @@ func (repository *BankStatementRepository) EnsureAccount(ctx context.Context, bu
 	}
 
 	databaseName := fmt.Sprintf("BIRO%s3", businessYear)
-	tx, err := repository.database.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, fmt.Errorf("begin ensuring bank account: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
 	account := &BankAccount{}
 	findQuery := fmt.Sprintf(`
 		SELECT TOP 1 RecNo, COALESCE(Sifra, ''), Opis, COALESCE(StevilkaRacuna, ZR)
@@ -562,12 +694,9 @@ func (repository *BankStatementRepository) EnsureAccount(ctx context.Context, bu
 		WHERE UPPER(REPLACE(REPLACE(COALESCE(StevilkaRacuna, ''), ' ', ''), '-', '')) = @accountNumber
 		   OR UPPER(REPLACE(REPLACE(COALESCE(ZR, ''), ' ', ''), '-', '')) = @accountNumber
 		ORDER BY RecNo`, databaseName)
-	err = tx.QueryRowContext(ctx, findQuery, sql.Named("accountNumber", accountNumber)).Scan(
+	err := tx.QueryRowContext(ctx, findQuery, sql.Named("accountNumber", accountNumber)).Scan(
 		&account.ID, &account.Code, &account.Name, &account.AccountNumber)
 	if err == nil {
-		if commitErr := tx.Commit(); commitErr != nil {
-			return nil, fmt.Errorf("commit existing bank account: %w", commitErr)
-		}
 		return account, nil
 	}
 	if err != sql.ErrNoRows {
@@ -601,9 +730,6 @@ func (repository *BankStatementRepository) EnsureAccount(ctx context.Context, bu
 	}
 	account.Name = &name
 	account.AccountNumber = &accountNumber
-	if err = tx.Commit(); err != nil {
-		return nil, fmt.Errorf("commit bank account: %w", err)
-	}
 	return account, nil
 }
 

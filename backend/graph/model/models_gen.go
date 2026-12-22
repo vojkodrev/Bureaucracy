@@ -212,16 +212,18 @@ type BankStatementDateDirection string
 const (
 	BankStatementDateDirectionPrevious BankStatementDateDirection = "PREVIOUS"
 	BankStatementDateDirectionNext     BankStatementDateDirection = "NEXT"
+	BankStatementDateDirectionExact    BankStatementDateDirection = "EXACT"
 )
 
 var AllBankStatementDateDirection = []BankStatementDateDirection{
 	BankStatementDateDirectionPrevious,
 	BankStatementDateDirectionNext,
+	BankStatementDateDirectionExact,
 }
 
 func (e BankStatementDateDirection) IsValid() bool {
 	switch e {
-	case BankStatementDateDirectionPrevious, BankStatementDateDirectionNext:
+	case BankStatementDateDirectionPrevious, BankStatementDateDirectionNext, BankStatementDateDirectionExact:
 		return true
 	}
 	return false

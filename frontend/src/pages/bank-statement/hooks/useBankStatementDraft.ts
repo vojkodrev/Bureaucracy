@@ -9,6 +9,11 @@ export type BankStatementDraft = {
     entries: BankStatementEntry[];
 };
 
+export type BankStatementConversion = {
+    serviceDate: string;
+    entry: BankStatementEntry;
+};
+
 export const emptyBankStatementDraft = (): BankStatementDraft => ({
     statementNumber: "",
     statementDate: new Date(),

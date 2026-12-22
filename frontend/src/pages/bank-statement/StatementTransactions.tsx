@@ -72,10 +72,11 @@ function isTransactionRowClipboardData(
 
 type Props = {
     entries: BankStatementEntry[];
+    isLoading: boolean;
     statementDate?: Date;
     onChange: (entries: BankStatementEntry[]) => void;
 };
-function StatementTransactions({ entries, statementDate, onChange }: Props) {
+function StatementTransactions({ entries, isLoading, statementDate, onChange }: Props) {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [dialogMounted, setDialogMounted] = useState(false);
     const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -188,6 +189,7 @@ function StatementTransactions({ entries, statementDate, onChange }: Props) {
                     <Button
                         type="button"
                         size="sm"
+                        disabled={isLoading}
                         onClick={() => {
                             setEditingIndex(null);
                             setDialogMounted(true);
@@ -201,6 +203,7 @@ function StatementTransactions({ entries, statementDate, onChange }: Props) {
                         type="button"
                         variant="outline"
                         size="sm"
+                        disabled={isLoading}
                         onClick={() => { void pasteEntry(); }}
                     >
                         <ClipboardPaste />
@@ -225,18 +228,18 @@ function StatementTransactions({ entries, statementDate, onChange }: Props) {
                             </TableHead>
                         </TableRow>
                     </TableHeader>
-                    <TableBody>
-                        {entries.length === 0 && (
+                    <TableBody aria-busy={isLoading}>
+                        {(isLoading || entries.length === 0) && (
                             <TableRow>
                                 <TableCell
                                     colSpan={7}
                                     className="h-24 text-center text-muted-foreground"
                                 >
-                                    No transactions.
+                                    {isLoading ? "Loading transactions…" : "No transactions."}
                                 </TableCell>
                             </TableRow>
                         )}
-                        {entries.map((entry, index) => (
+                        {!isLoading && entries.map((entry, index) => (
                             <TableRow key={`${entry.id}-${index}`}>
                                 <TableCell>
                                     {formatDate(

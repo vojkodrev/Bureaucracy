@@ -91,6 +91,7 @@ function BankStatementPage() {
             </div>
             <StatementTransactions
                 entries={draft.entries}
+                isLoading={loader.isLoading}
                 statementDate={draft.statementDate}
                 onChange={draftState.setEntries}
             />
