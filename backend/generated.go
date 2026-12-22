@@ -324,6 +324,11 @@ type ComplexityRoot struct {
 		TotalPages func(childComplexity int) int
 	}
 
+	InvoiceTaxConfirmationExchange struct {
+		Request  func(childComplexity int) int
+		Response func(childComplexity int) int
+	}
+
 	MissingBankStatementDate struct {
 		Date      func(childComplexity int) int
 		IsWeekend func(childComplexity int) int
@@ -450,6 +455,7 @@ type ComplexityRoot struct {
 		InventoryItem                   func(childComplexity int, businessYear string, inventoryItemCode string) int
 		InventoryItemGoodsReceiptCounts func(childComplexity int, businessYear string, inventoryItemCodes []string) int
 		Invoice                         func(childComplexity int, businessYear string, invoiceNumber string) int
+		InvoiceTaxConfirmationExchange  func(childComplexity int, eor string) int
 		LatestBankStatementNumber       func(childComplexity int, businessYear string, bankAccount *string) int
 		LatestInventoryItemPhotos       func(childComplexity int, businessYear string, inventoryItemCode string) int
 		MissingBankStatementDates       func(childComplexity int, businessYear string) int
@@ -538,6 +544,7 @@ type QueryResolver interface {
 	BusinessYears(ctx context.Context, sortBy *string, sortDirection *string, page *int, pageSize *int) (*BusinessYearPage, error)
 	Countries(ctx context.Context, businessYear string) ([]*Country, error)
 	Invoice(ctx context.Context, businessYear string, invoiceNumber string) (*Invoice, error)
+	InvoiceTaxConfirmationExchange(ctx context.Context, eor string) (*FURSSOAPExchange, error)
 	CreditNote(ctx context.Context, businessYear string, creditNoteNumber string) (*CreditNote, error)
 	CustomerInvoiceProducts(ctx context.Context, businessYear string, customerID string) ([]*InvoiceItem, error)
 	CustomerProductHistory(ctx context.Context, businessYear string, customerID string, documentType model.DocumentType) ([]*InvoiceItem, error)
@@ -1830,6 +1837,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.InvoicePage.TotalPages(childComplexity), true
 
+	case "InvoiceTaxConfirmationExchange.request":
+		if e.ComplexityRoot.InvoiceTaxConfirmationExchange.Request == nil {
+			break
+		}
+
+		return e.ComplexityRoot.InvoiceTaxConfirmationExchange.Request(childComplexity), true
+	case "InvoiceTaxConfirmationExchange.response":
+		if e.ComplexityRoot.InvoiceTaxConfirmationExchange.Response == nil {
+			break
+		}
+
+		return e.ComplexityRoot.InvoiceTaxConfirmationExchange.Response(childComplexity), true
+
 	case "MissingBankStatementDate.date":
 		if e.ComplexityRoot.MissingBankStatementDate.Date == nil {
 			break
@@ -2591,6 +2611,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Invoice(childComplexity, args["businessYear"].(string), args["invoiceNumber"].(string)), true
+	case "Query.invoiceTaxConfirmationExchange":
+		if e.ComplexityRoot.Query.InvoiceTaxConfirmationExchange == nil {
+			break
+		}
+
+		args, err := ec.field_Query_invoiceTaxConfirmationExchange_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.InvoiceTaxConfirmationExchange(childComplexity, args["eor"].(string)), true
 	case "Query.latestBankStatementNumber":
 		if e.ComplexityRoot.Query.LatestBankStatementNumber == nil {
 			break
@@ -3555,6 +3586,16 @@ func (ec *executionContext) childFields_InvoicePage(ctx context.Context, field g
 		return ec.fieldContext_InvoicePage_totalPages(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type InvoicePage", field.Name)
+}
+
+func (ec *executionContext) childFields_InvoiceTaxConfirmationExchange(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "request":
+		return ec.fieldContext_InvoiceTaxConfirmationExchange_request(ctx, field)
+	case "response":
+		return ec.fieldContext_InvoiceTaxConfirmationExchange_response(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type InvoiceTaxConfirmationExchange", field.Name)
 }
 
 func (ec *executionContext) childFields_MissingBankStatementDate(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -4658,6 +4699,20 @@ func (ec *executionContext) field_Query_inventoryItem_args(ctx context.Context, 
 		return nil, err
 	}
 	args["inventoryItemCode"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_invoiceTaxConfirmationExchange_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "eor",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["eor"] = arg0
 	return args, nil
 }
 
@@ -10883,6 +10938,52 @@ func (ec *executionContext) fieldContext_InvoicePage_totalPages(_ context.Contex
 	return graphql.NewScalarFieldContext("InvoicePage", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
+func (ec *executionContext) _InvoiceTaxConfirmationExchange_request(ctx context.Context, field graphql.CollectedField, obj *FURSSOAPExchange) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_InvoiceTaxConfirmationExchange_request(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Request, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_InvoiceTaxConfirmationExchange_request(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("InvoiceTaxConfirmationExchange", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _InvoiceTaxConfirmationExchange_response(ctx context.Context, field graphql.CollectedField, obj *FURSSOAPExchange) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_InvoiceTaxConfirmationExchange_response(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Response, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_InvoiceTaxConfirmationExchange_response(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("InvoiceTaxConfirmationExchange", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
 func (ec *executionContext) _MissingBankStatementDate_date(ctx context.Context, field graphql.CollectedField, obj *MissingBankStatementDate) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -13851,6 +13952,50 @@ func (ec *executionContext) fieldContext_Query_invoice(ctx context.Context, fiel
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Query_invoice_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_invoiceTaxConfirmationExchange(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_invoiceTaxConfirmationExchange(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().InvoiceTaxConfirmationExchange(ctx, fc.Args["eor"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *FURSSOAPExchange) graphql.Marshaler {
+			return ec.marshalOInvoiceTaxConfirmationExchange2ᚖbureaucracyᚋbackendᚐFURSSOAPExchange(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_invoiceTaxConfirmationExchange(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_InvoiceTaxConfirmationExchange(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_invoiceTaxConfirmationExchange_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -19388,6 +19533,49 @@ func (ec *executionContext) _InvoicePage(ctx context.Context, sel ast.SelectionS
 	return out
 }
 
+var invoiceTaxConfirmationExchangeImplementors = []string{"InvoiceTaxConfirmationExchange"}
+
+func (ec *executionContext) _InvoiceTaxConfirmationExchange(ctx context.Context, sel ast.SelectionSet, obj *FURSSOAPExchange) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, invoiceTaxConfirmationExchangeImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferredFieldSet := graphql.NewFieldSet(nil)
+	deferLabelToView := make(map[string]*graphql.FieldSetView)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("InvoiceTaxConfirmationExchange")
+		case "request":
+			out.Values[i] = ec._InvoiceTaxConfirmationExchange_request(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "response":
+			out.Values[i] = ec._InvoiceTaxConfirmationExchange_response(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferLabelToView), math.MaxInt32)))
+
+	ec.ProcessDeferredGroup(graphql.DeferredGroup{
+		Defers:   deferLabelToView,
+		Path:     graphql.GetPath(ctx),
+		FieldSet: deferredFieldSet,
+		Context:  ctx,
+	})
+
+	return out
+}
+
 var missingBankStatementDateImplementors = []string{"MissingBankStatementDate"}
 
 func (ec *executionContext) _MissingBankStatementDate(ctx context.Context, sel ast.SelectionSet, obj *MissingBankStatementDate) graphql.Marshaler {
@@ -20601,6 +20789,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_invoice(ctx, field)
+				if res == graphql.RequiredNull {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "invoiceTaxConfirmationExchange":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_invoiceTaxConfirmationExchange(ctx, field)
 				if res == graphql.RequiredNull {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -23148,6 +23358,13 @@ func (ec *executionContext) marshalOInvoice2ᚖbureaucracyᚋbackendᚐInvoice(c
 		return graphql.Null
 	}
 	return ec._Invoice(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOInvoiceTaxConfirmationExchange2ᚖbureaucracyᚋbackendᚐFURSSOAPExchange(ctx context.Context, sel ast.SelectionSet, v *FURSSOAPExchange) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._InvoiceTaxConfirmationExchange(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalOPriceQuote2ᚖbureaucracyᚋbackendᚐPriceQuote(ctx context.Context, sel ast.SelectionSet, v *PriceQuote) graphql.Marshaler {

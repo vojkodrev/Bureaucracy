@@ -8,6 +8,7 @@ type Resolver struct {
 	CountryRepository      *CountryRepository
 	Customers              *CustomerRepository
 	Invoices               *InvoiceRepository
+	FURSSOAPRequests       *FURSSOAPRequestRepository
 	CreditNotes            *CreditNoteRepository
 	InventoryItems         *InventoryItemRepository
 	GoodsReceipts          *GoodsReceiptRepository
@@ -26,6 +27,7 @@ func NewResolver(
 	countries *CountryRepository,
 	customers *CustomerRepository,
 	invoices *InvoiceRepository,
+	fursSOAPRequests *FURSSOAPRequestRepository,
 	creditNotes *CreditNoteRepository,
 	inventoryItems *InventoryItemRepository,
 	goodsReceipts *GoodsReceiptRepository,
@@ -43,6 +45,7 @@ func NewResolver(
 		CountryRepository:      countries,
 		Customers:              customers,
 		Invoices:               invoices,
+		FURSSOAPRequests:       fursSOAPRequests,
 		CreditNotes:            creditNotes,
 		InventoryItems:         inventoryItems,
 		GoodsReceipts:          goodsReceipts,
