@@ -15,6 +15,7 @@ export type DeliveryNoteDraft = {
     deliveryDate?: Date
     introductoryText: string
     closingText: string
+    purchaseOrderNumber: string
     withoutAmounts: boolean
     items: InvoiceItem[]
 }
@@ -31,6 +32,7 @@ export const emptyDeliveryNoteDraft = (): DeliveryNoteDraft => ({
     deliveryDate: undefined,
     introductoryText: '',
     closingText: '',
+    purchaseOrderNumber: '',
     withoutAmounts: true,
     items: [],
 })

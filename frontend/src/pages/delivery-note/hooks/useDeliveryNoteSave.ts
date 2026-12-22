@@ -55,6 +55,7 @@ export function useDeliveryNoteSave(options: Options) {
                 customerCity: emptyToNull(draft.customerCity),
                 introductoryText: emptyToNull(draft.introductoryText),
                 closingText: emptyToNull(draft.closingText),
+                purchaseOrderNumber: emptyToNull(draft.purchaseOrderNumber),
                 withoutAmounts: draft.withoutAmounts,
                 items: draft.items.map((item, index) => ({
                     id: item.id > 0 ? item.id : null,

@@ -224,6 +224,7 @@ type CreditNote {
   netTotal: Float
   introductoryText: String
   closingText: String
+  purchaseOrderNumber: String
   cancelled: Boolean
   items: [InvoiceItem!]!
 }
@@ -279,6 +280,7 @@ input CreditNoteInput {
   customerCity: String
   introductoryText: String
   closingText: String
+  purchaseOrderNumber: String
   items: [CreditNoteItemInput!]!
 }
 
@@ -332,6 +334,7 @@ type DeliveryNote {
   amount: Float
   introductoryText: String
   closingText: String
+  purchaseOrderNumber: String
   withoutAmounts: Boolean!
   items: [InvoiceItem!]!
 }
@@ -366,6 +369,7 @@ input DeliveryNoteInput {
   customerCity: String
   introductoryText: String
   closingText: String
+  purchaseOrderNumber: String
   withoutAmounts: Boolean!
   items: [DeliveryNoteItemInput!]!
 }

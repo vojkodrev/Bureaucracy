@@ -15,6 +15,7 @@ export type DeliveryNote = {
     amount: number | null
     introductoryText?: string | null
     closingText?: string | null
+    purchaseOrderNumber?: string | null
     withoutAmounts: boolean
     items?: InvoiceItem[]
 }

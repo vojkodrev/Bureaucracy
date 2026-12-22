@@ -85,6 +85,7 @@ func creditNoteAsInvoice(note *CreditNote) *Invoice {
 		NetTotal:            note.NetTotal,
 		IntroductoryText:    note.IntroductoryText,
 		ClosingText:         note.ClosingText,
+		PurchaseOrderNumber: note.PurchaseOrderNumber,
 		Items:               note.Items,
 	}
 }
