@@ -2,7 +2,6 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useConversionState } from '@/hooks/useConversionState'
 import { fetchBusinessYear } from '@/lib/business-year-api'
 import { dateFromSearchValue } from '@/lib/dates'
-import { cityWithoutPostalCode } from '@/lib/postal-address'
 import { currencyCents, sumCurrencyCents } from '@/lib/numbers'
 import { toast } from '@/lib/toast'
 import {
@@ -43,10 +42,7 @@ function draftFromDeliveryNote(note: DeliveryNote): DeliveryNoteDraft {
         customerName: note.customerName ?? '',
         customerAddress: note.customerAddress ?? '',
         customerPostalCode: note.customerPostalCode ?? '',
-        customerCity: cityWithoutPostalCode(
-            note.customerCity,
-            note.customerPostalCode,
-        ),
+        customerCity: note.customerCity ?? '',
         customerCountry: note.customerCountry ?? '',
         issueDate: dateFromValue(note.issueDate),
         deliveryDate: dateFromValue(note.deliveryDate),

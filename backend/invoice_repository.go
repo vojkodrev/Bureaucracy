@@ -628,7 +628,6 @@ func (repository *InvoiceRepository) GetByNumber(
 			r.SifraPartnerja,
 			COALESCE(NULLIF(LTRIM(RTRIM(r.ImePartnerja)), ''), p.Partner, ''),
 			COALESCE(NULLIF(LTRIM(RTRIM(r.NaslovPartnerja)), ''), p.Ulica, ''),
-			p.Posta,
 			r.KrajPartnerja,
 			p.Drzava,
 			COALESCE(NULLIF(LTRIM(RTRIM(d.Drzava)), ''), p.Drzava, ''),
@@ -671,6 +670,7 @@ func (repository *InvoiceRepository) GetByNumber(
 	)
 
 	invoice := &Invoice{}
+	var customerLocation *string
 	var cancelled sql.NullInt16
 	if err := row.Scan(
 		&invoice.ID,
@@ -682,8 +682,7 @@ func (repository *InvoiceRepository) GetByNumber(
 		&invoice.CustomerCode,
 		&invoice.CustomerName,
 		&invoice.CustomerAddress,
-		&invoice.CustomerPostalCode,
-		&invoice.CustomerCity,
+		&customerLocation,
 		&invoice.CustomerCountry,
 		&invoice.CustomerCountryName,
 		&invoice.CustomerTaxID,
@@ -712,6 +711,7 @@ func (repository *InvoiceRepository) GetByNumber(
 		}
 		return nil, fmt.Errorf("get invoice: %w", err)
 	}
+	invoice.CustomerPostalCode, invoice.CustomerCity = splitPostalCodeAndCity(customerLocation, nil)
 	if cancelled.Valid {
 		value := cancelled.Int16 != 0
 		invoice.Cancelled = &value
@@ -1034,6 +1034,7 @@ func (repository *InvoiceRepository) search(
 	invoices := make([]*Invoice, 0)
 	for rows.Next() {
 		invoice := &Invoice{}
+		var customerLocation *string
 		var cancelled sql.NullInt16
 		if err := rows.Scan(
 			&invoice.ID,
@@ -1045,7 +1046,7 @@ func (repository *InvoiceRepository) search(
 			&invoice.CustomerCode,
 			&invoice.CustomerName,
 			&invoice.CustomerAddress,
-			&invoice.CustomerCity,
+			&customerLocation,
 			&invoice.CustomerContact,
 			&invoice.Currency,
 			&invoice.Amount,
@@ -1057,6 +1058,7 @@ func (repository *InvoiceRepository) search(
 		); err != nil {
 			return nil, fmt.Errorf("scan invoice: %w", err)
 		}
+		invoice.CustomerPostalCode, invoice.CustomerCity = splitPostalCodeAndCity(customerLocation, nil)
 		if cancelled.Valid {
 			value := cancelled.Int16 != 0
 			invoice.Cancelled = &value

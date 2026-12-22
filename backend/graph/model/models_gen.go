@@ -93,6 +93,7 @@ type DeliveryNoteInput struct {
 	CustomerCode        *string                  `json:"customerCode,omitempty"`
 	CustomerName        *string                  `json:"customerName,omitempty"`
 	CustomerAddress     *string                  `json:"customerAddress,omitempty"`
+	CustomerPostalCode  *string                  `json:"customerPostalCode,omitempty"`
 	CustomerCity        *string                  `json:"customerCity,omitempty"`
 	IntroductoryText    *string                  `json:"introductoryText,omitempty"`
 	ClosingText         *string                  `json:"closingText,omitempty"`
@@ -177,6 +178,7 @@ type PriceQuoteInput struct {
 	CustomerCode        *string                `json:"customerCode,omitempty"`
 	CustomerName        *string                `json:"customerName,omitempty"`
 	CustomerAddress     *string                `json:"customerAddress,omitempty"`
+	CustomerPostalCode  *string                `json:"customerPostalCode,omitempty"`
 	CustomerCity        *string                `json:"customerCity,omitempty"`
 	IntroductoryText    *string                `json:"introductoryText,omitempty"`
 	ClosingText         *string                `json:"closingText,omitempty"`

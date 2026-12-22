@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"unicode"
 
 	"bureaucracy/backend/lib"
 )
@@ -367,20 +366,6 @@ func newEslogTaxGroup(rate, net, tax float64) eslogTaxGroup {
 	return eslogTaxGroup{Tax: eslogTax{Function: "7", Type: "VAT", Rate: fmt.Sprintf("%g", rate), Category: category}, Amounts: []eslogAmount{{Qualifier: "125", Value: formatEslogAmount(net)}, {Qualifier: "124", Value: formatEslogAmount(tax)}}}
 }
 
-func cityWithoutPostalCode(city, postalCode string) string {
-	city = strings.TrimSpace(city)
-	postalCode = strings.TrimSpace(postalCode)
-	if postalCode == "" || !strings.HasPrefix(city, postalCode) {
-		return city
-	}
-
-	remainder := city[len(postalCode):]
-	trimmedRemainder := strings.TrimLeftFunc(remainder, unicode.IsSpace)
-	if len(trimmedRemainder) == len(remainder) {
-		return city
-	}
-	return trimmedRemainder
-}
 func compactBankValue(value string) string {
 	return strings.NewReplacer(" ", "", "-", "").Replace(strings.TrimSpace(value))
 }

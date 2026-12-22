@@ -52,6 +52,7 @@ export function useDeliveryNoteSave(options: Options) {
                 customerCode: emptyToNull(draft.customerId),
                 customerName: emptyToNull(draft.customerName),
                 customerAddress: emptyToNull(draft.customerAddress),
+                customerPostalCode: emptyToNull(draft.customerPostalCode),
                 customerCity: emptyToNull(draft.customerCity),
                 introductoryText: emptyToNull(draft.introductoryText),
                 closingText: emptyToNull(draft.closingText),

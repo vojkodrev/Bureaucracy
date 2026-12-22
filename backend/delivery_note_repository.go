@@ -32,6 +32,7 @@ func (repository *DeliveryNoteRepository) GetByNumber(
 	documentDatabase := fmt.Sprintf("BIRO%s5", businessYear)
 	masterDatabase := fmt.Sprintf("BIRO%s3", businessYear)
 	note := &DeliveryNote{}
+	var customerLocation, partnerPostalCode *string
 	var withoutAmounts sql.NullInt16
 	err := repository.database.QueryRowContext(ctx, fmt.Sprintf(`
 		SELECT d.RecNo, COALESCE(d.Stevilka, ''), d.DatumIzstavitve, d.RokDobave,
@@ -43,8 +44,8 @@ func (repository *DeliveryNoteRepository) GetByNumber(
 		LEFT JOIN [%s].[dbo].[Partner] partner ON partner.Sifra = d.SifraPartnerja
 		WHERE d.Stevilka = @number`, documentDatabase, masterDatabase), sql.Named("number", number)).Scan(
 		&note.ID, &note.DeliveryNoteNumber, &note.IssueDate, &note.DeliveryDate,
-		&note.CustomerCode, &note.CustomerName, &note.CustomerAddress, &note.CustomerPostalCode,
-		&note.CustomerCity, &note.CustomerCountry, &note.CustomerTaxID, &note.IssuePlace,
+		&note.CustomerCode, &note.CustomerName, &note.CustomerAddress, &partnerPostalCode,
+		&customerLocation, &note.CustomerCountry, &note.CustomerTaxID, &note.IssuePlace,
 		&note.Currency, &note.Amount, &note.IntroductoryText, &note.ClosingText, &note.PurchaseOrderNumber, &withoutAmounts,
 	)
 	if err == sql.ErrNoRows {
@@ -53,6 +54,7 @@ func (repository *DeliveryNoteRepository) GetByNumber(
 	if err != nil {
 		return nil, fmt.Errorf("get delivery note: %w", err)
 	}
+	note.CustomerPostalCode, note.CustomerCity = splitPostalCodeAndCity(customerLocation, partnerPostalCode)
 	note.WithoutAmounts = withoutAmounts.Valid && withoutAmounts.Int16 != 0
 	note.Items, err = repository.getItems(ctx, documentDatabase, masterDatabase, number)
 	if err != nil {
@@ -121,6 +123,14 @@ func (repository *DeliveryNoteRepository) Save(
 			return nil, fmt.Errorf("taxCode is required for delivery note item %d", index+1)
 		}
 	}
+	noteID := 0
+	if input.ID != nil && *input.ID > 0 {
+		noteID = *input.ID
+	}
+	args, err := deliveryNoteArguments(input, noteID)
+	if err != nil {
+		return nil, err
+	}
 	databaseName := fmt.Sprintf("BIRO%s5", businessYear)
 	tx, err := repository.database.BeginTx(ctx, nil)
 	if err != nil {
@@ -134,10 +144,7 @@ func (repository *DeliveryNoteRepository) Save(
 		return nil, err
 	}
 	oldNumber := input.DeliveryNoteNumber
-	noteID := 0
-	args := deliveryNoteArguments(input, noteID)
-	if input.ID != nil && *input.ID > 0 {
-		noteID = *input.ID
+	if noteID > 0 {
 		query := fmt.Sprintf(
 			`SELECT COALESCE(Stevilka, '')
 			 FROM [%s].[dbo].[DobavniceIzdaja] WITH (UPDLOCK, HOLDLOCK)
@@ -151,11 +158,10 @@ func (repository *DeliveryNoteRepository) Save(
 		).Scan(&oldNumber); err != nil {
 			return nil, fmt.Errorf("find delivery note for update: %w", err)
 		}
-		args = deliveryNoteArguments(input, noteID)
 		_, err = tx.ExecContext(ctx, fmt.Sprintf(`UPDATE [%s].[dbo].[DobavniceIzdaja]
 			SET Stevilka=@number, DatumIzstavitve=@issueDate, RokDobave=@deliveryDate,
 				SifraPartnerja=@customerCode, ImePartnerja=@customerName, NaslovPartnerja=@customerAddress,
-				KrajPartnerja=@customerCity, SpremniText=@introductoryText, Klavzula=@closingText,
+				KrajPartnerja=@customerLocation, SpremniText=@introductoryText, Klavzula=@closingText,
 				Narocilnica=@purchaseOrderNumber, Znesek=@amount, BrezZneskov=@withoutAmounts
 			WHERE RecNo=@id`, databaseName), args...)
 	} else {
@@ -164,7 +170,7 @@ func (repository *DeliveryNoteRepository) Save(
 			 KrajPartnerja, SpremniText, Klavzula, Narocilnica, Znesek, BrezZneskov, Storno, Dobavnica, VrstaDobavnice)
 			OUTPUT INSERTED.RecNo VALUES
 			(@number, @issueDate, @deliveryDate, @customerCode, @customerName, @customerAddress,
-			 @customerCity, @introductoryText, @closingText, @purchaseOrderNumber, @amount,
+			 @customerLocation, @introductoryText, @closingText, @purchaseOrderNumber, @amount,
 			 @withoutAmounts, 0, 1, 0)`, databaseName),
 			args...,
 		).Scan(&noteID)
@@ -286,7 +292,11 @@ func (repository *DeliveryNoteRepository) Delete(ctx context.Context, businessYe
 	return nil
 }
 
-func deliveryNoteArguments(input model.DeliveryNoteInput, id int) []any {
+func deliveryNoteArguments(input model.DeliveryNoteInput, id int) ([]any, error) {
+	customerLocation, err := joinPostalCodeAndCity(input.CustomerPostalCode, input.CustomerCity)
+	if err != nil {
+		return nil, err
+	}
 	amount := 0.0
 	for _, item := range input.Items {
 		if item.GrossAmount != nil {
@@ -297,10 +307,11 @@ func deliveryNoteArguments(input model.DeliveryNoteInput, id int) []any {
 		sql.Named("issueDate", nullableInputTime(input.IssueDate)),
 		sql.Named("deliveryDate", nullableInputTime(input.DeliveryDate)),
 		sql.Named("customerCode", input.CustomerCode), sql.Named("customerName", input.CustomerName),
-		sql.Named("customerAddress", input.CustomerAddress), sql.Named("customerCity", input.CustomerCity),
+		sql.Named("customerAddress", input.CustomerAddress),
+		sql.Named("customerLocation", sql.NullString{String: customerLocation, Valid: customerLocation != ""}),
 		sql.Named("introductoryText", input.IntroductoryText), sql.Named("closingText", input.ClosingText),
 		sql.Named("purchaseOrderNumber", input.PurchaseOrderNumber),
-		sql.Named("amount", lib.RoundCurrency(amount)), sql.Named("withoutAmounts", input.WithoutAmounts)}
+		sql.Named("amount", lib.RoundCurrency(amount)), sql.Named("withoutAmounts", input.WithoutAmounts)}, nil
 }
 
 func deliveryNoteItemArguments(
