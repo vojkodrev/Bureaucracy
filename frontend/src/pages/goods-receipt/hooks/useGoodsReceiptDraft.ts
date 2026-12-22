@@ -13,6 +13,12 @@ export type GoodsReceiptDraft = {
     items: GoodsReceiptItem[];
 };
 
+export type GoodsReceiptConversion = {
+    receiptNumber: string | null;
+    receiptDate: string | null;
+    items: GoodsReceiptItem[];
+};
+
 export function goodsReceiptDraft(
     receipt?: GoodsReceipt | null,
     defaultReceivedBy = "",

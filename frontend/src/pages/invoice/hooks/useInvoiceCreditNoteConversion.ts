@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import { storeInvoiceForCreditNote } from '../invoice-credit-note-conversion'
+import { invoiceForCreditNote } from '../invoice-credit-note-conversion'
 import type { InvoiceDraft } from './useInvoiceDraft'
 
 type Options = {
@@ -18,10 +18,10 @@ export function useInvoiceCreditNoteConversion({
 
     const convertToCreditNote = () => {
         try {
-            storeInvoiceForCreditNote(draft)
+            const invoiceConversion = invoiceForCreditNote(draft)
             setError(null)
             allowNavigation()
-            navigate('/credit-note')
+            navigate('/credit-note', { state: { invoiceConversion } })
         } catch (conversionError: unknown) {
             setError(conversionError instanceof Error
                 ? conversionError.message

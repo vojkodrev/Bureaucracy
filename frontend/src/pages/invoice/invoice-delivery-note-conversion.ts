@@ -3,8 +3,6 @@ import type { InvoiceItem } from '@/lib/invoice-types'
 import { fetchDeliveryNoteExists } from '@/pages/delivery-note-search/delivery-note-search-api'
 import type { InvoiceDraft } from './hooks/useInvoiceDraft'
 
-const storageKey = 'invoiceToDeliveryNote'
-
 function stripReferenceYear(reference: string): string {
     return reference.trim().replace(/(.+)\/[1-9]\d{3}$/, '$1').trim()
 }
@@ -32,7 +30,7 @@ export async function findExistingDeliveryNote(
     return null
 }
 
-type StoredInvoice = {
+export type InvoiceForDeliveryNote = {
     deliveryNoteNumber?: string
     serviceDate?: string | null
     customerId: string
@@ -46,8 +44,8 @@ type StoredInvoice = {
     items: InvoiceItem[]
 }
 
-export function storeInvoiceForDeliveryNote(draft: InvoiceDraft, deliveryNoteNumber: string, useToday = false) {
-    const storedInvoice: StoredInvoice = {
+export function invoiceForDeliveryNote(draft: InvoiceDraft, deliveryNoteNumber: string, useToday = false): InvoiceForDeliveryNote {
+    return {
         deliveryNoteNumber,
         serviceDate: dateForApi(useToday ? new Date() : draft.serviceDate),
         customerId: draft.customerId,
@@ -59,17 +57,5 @@ export function storeInvoiceForDeliveryNote(draft: InvoiceDraft, deliveryNoteNum
         introductoryText: draft.introductoryText,
         closingText: draft.closingText,
         items: draft.invoiceItems,
-    }
-    localStorage.setItem(storageKey, JSON.stringify(storedInvoice))
-}
-
-export function takeInvoiceForDeliveryNote(): StoredInvoice | null {
-    const value = localStorage.getItem(storageKey)
-    if (!value) return null
-    localStorage.removeItem(storageKey)
-    try {
-        return JSON.parse(value) as StoredInvoice
-    } catch {
-        return null
     }
 }
