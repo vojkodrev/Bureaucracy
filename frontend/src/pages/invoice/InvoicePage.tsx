@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
 import RecordNavigationLinks from '@/components/RecordNavigationLinks'
@@ -16,6 +15,7 @@ import { dateAfterDays } from '@/lib/dates'
 import { sendDocumentEmail } from '@/lib/document-email'
 import { toast } from '@/lib/toast'
 import GoodsReceiptConversionDialog from '../goods-receipt/GoodsReceiptConversionDialog'
+import { useGoodsReceiptConversionDialog } from '../goods-receipt/hooks/useGoodsReceiptConversionDialog'
 import CustomerInputFields from './CustomerInputFields'
 import GeneralInformationInput from './GeneralInformationInput'
 import { useInvoiceNumberRefresh } from './hooks/useInvoiceNumberRefresh'
@@ -51,11 +51,13 @@ import { useUnsavedInvoiceGuard } from './hooks/useUnsavedInvoiceGuard'
 import { fetchLatestInvoiceNumber, postDeleteInvoice } from './invoice-api'
 
 function InvoicePage() {
-    const [goodsReceiptDialogOpen, setGoodsReceiptDialogOpen] = useState(false)
     const { invoiceNumber: routeInvoiceNumber } = useParams()
     const navigate = useNavigate()
     const draftState = useInvoiceDraft()
     const { draft, setDraft, setField } = draftState
+    const goodsReceiptConversion = useGoodsReceiptConversionDialog(
+        routeInvoiceNumber, draft.serviceDate ?? draft.invoiceDate,
+    )
     const guard = useUnsavedInvoiceGuard(draftState.hasUnsavedChanges)
     const loader = useInvoiceLoader({
         routeInvoiceNumber, replaceDraft: setDraft, markClean: draftState.markClean,
@@ -211,7 +213,7 @@ function InvoicePage() {
                 onTaxConfirm={() => taxConfirmation.request({ canConfirm: canUseSavedInvoice, canSave: save.canSave })}
                 onConvertToDeliveryNote={() => requestConversion(deliveryNoteConversion.convertToDeliveryNote)}
                 onConvertToCreditNote={() => requestConversion(creditNoteConversion.convertToCreditNote)}
-                onConvertToGoodsReceipt={() => requestConversion(() => setGoodsReceiptDialogOpen(true))}
+                onConvertToGoodsReceipt={() => requestConversion(goodsReceiptConversion.openDialog)}
                 onConvertToPriceQuote={() => requestConversion(priceQuoteConversion.convertToPriceQuote)}
                 onConvertToBankStatement={() => requestConversion(bankStatementConversion.convertToBankStatement)}
                 onDuplicate={() => { void duplicate.duplicate() }}
@@ -237,12 +239,11 @@ function InvoicePage() {
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
-        {goodsReceiptDialogOpen && (
+        {goodsReceiptConversion.dialogProps && (
             <GoodsReceiptConversionDialog
+                {...goodsReceiptConversion.dialogProps}
                 source="Invoice"
-                conversionDate={draft.serviceDate ?? draft.invoiceDate}
                 items={draft.invoiceItems}
-                onClose={() => setGoodsReceiptDialogOpen(false)}
                 allowNavigation={guard.allowNavigation}
             />
         )}

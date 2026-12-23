@@ -1,5 +1,5 @@
 ﻿import { useEffect, useRef, useState } from 'react'
-import { Copy, Trash2 } from 'lucide-react'
+import { Copy, MinusIcon, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
 import { fetchGoodsReceiptSearch } from '@/components/goods-receipt-search/goods-receipt-search-api'
@@ -35,6 +35,8 @@ type Props = {
     source: 'Delivery note' | 'Invoice'
     conversionDate: Date | null | undefined
     items: readonly ConversionProduct[]
+    open: boolean
+    onMinimize: () => void
     onClose: () => void
     allowNavigation: () => void
 }
@@ -47,7 +49,9 @@ type ConversionRow = {
     inventoryName: string
 }
 
-export default function GoodsReceiptConversionDialog({ source, conversionDate, items, onClose, allowNavigation }: Props) {
+export default function GoodsReceiptConversionDialog({
+    source, conversionDate, items, open, onMinimize, onClose, allowNavigation,
+}: Props) {
     const navigate = useNavigate()
     const receiptDate = conversionDate ? dateForInput(conversionDate) : ''
     const [destination, setDestination] = useState('new')
@@ -165,9 +169,28 @@ export default function GoodsReceiptConversionDialog({ source, conversionDate, i
         (destination === 'new' || Boolean(receiptNumber.trim()))
 
     return (
-        <Dialog open onOpenChange={(open) => { if (!open && !isPreparing) onClose() }}>
-            <DialogContent className="max-h-[calc(100vh-2rem)] overflow-x-hidden overflow-y-auto sm:max-w-[min(90rem,calc(100%_-_2rem))]">
-                <DialogHeader>
+        <Dialog open={open} onOpenChange={(nextOpen, details) => {
+            if (nextOpen || isPreparing) return
+            if (details.reason === 'escape-key') onMinimize()
+            else onClose()
+        }}>
+            <DialogContent
+                keepMounted
+                className="max-h-[calc(100vh-2rem)] overflow-x-hidden overflow-y-auto sm:max-w-[min(90rem,calc(100%_-_2rem))]"
+            >
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="absolute top-2 right-10"
+                    aria-label="Minimize goods receipt conversion"
+                    title="Minimize goods receipt conversion"
+                    disabled={isPreparing}
+                    onClick={onMinimize}
+                >
+                    <MinusIcon />
+                </Button>
+                <DialogHeader className="pr-14">
                     <DialogTitle>Convert to goods receipt</DialogTitle>
                     <DialogDescription>Choose a receipt and map each product to an inventory item.</DialogDescription>
                 </DialogHeader>

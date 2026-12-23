@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
 import ErrorAlert from '@/components/ErrorAlert'
@@ -15,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 import GoodsReceiptConversionDialog from '../goods-receipt/GoodsReceiptConversionDialog'
+import { useGoodsReceiptConversionDialog } from '../goods-receipt/hooks/useGoodsReceiptConversionDialog'
 import CustomerInputFields from '../invoice/CustomerInputFields'
 import Products from '../invoice/Products'
 import SaveBeforeConversionAlert from '../invoice/SaveBeforeConversionAlert'
@@ -39,9 +39,11 @@ import { useUnsavedDeliveryNoteGuard } from './hooks/useUnsavedDeliveryNoteGuard
 export default function DeliveryNotePage() {
     const { deliveryNoteNumber: routeNumber } = useParams()
     const navigate = useNavigate()
-    const [goodsReceiptDialogOpen, setGoodsReceiptDialogOpen] = useState(false)
     const draftState = useDeliveryNoteDraft()
     const { draft, setDraft, setField } = draftState
+    const goodsReceiptConversion = useGoodsReceiptConversionDialog(
+        routeNumber, draft.deliveryDate ?? draft.issueDate,
+    )
     const guard = useUnsavedDeliveryNoteGuard(
         draftState.hasUnsavedChanges,
     )
@@ -246,14 +248,13 @@ export default function DeliveryNotePage() {
                     onDuplicate={() => { void duplicate.duplicate() }}
                     onDelete={deletion.requestDelete}
                     onConvertToInvoice={() => requestConversion(invoiceConversion.convertToInvoice)}
-                    onConvertToGoodsReceipt={() => requestConversion(() => setGoodsReceiptDialogOpen(true))}
+                    onConvertToGoodsReceipt={() => requestConversion(goodsReceiptConversion.openDialog)}
                 />
-                {goodsReceiptDialogOpen && (
+                {goodsReceiptConversion.dialogProps && (
                     <GoodsReceiptConversionDialog
+                        {...goodsReceiptConversion.dialogProps}
                         source="Delivery note"
-                        conversionDate={draft.deliveryDate ?? draft.issueDate}
                         items={draft.items}
-                        onClose={() => setGoodsReceiptDialogOpen(false)}
                         allowNavigation={guard.allowNavigation}
                     />
                 )}
