@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
+import RecordNavigationLinks from "@/components/RecordNavigationLinks";
 import BankStatementErrors from "./BankStatementErrors";
 import BankStatementGeneralInformation from "./BankStatementGeneralInformation";
 import BankStatementMenu from "./BankStatementMenu";
@@ -31,9 +32,8 @@ function BankStatementPage() {
         disallowNavigation: guard.disallowNavigation,
     });
     const navigation = useBankStatementDateNavigation(
-        draft.statementDate,
+        loader.isLoading || loader.error ? undefined : draft.statementDate,
         routeStatementNumber,
-        navigate,
     );
     const save = useBankStatementSave({
         statementId: loader.statementId,
@@ -66,17 +66,20 @@ function BankStatementPage() {
                 saveError={save.saveError}
             />
             <div className="max-w-5xl">
-                <BankStatementMenu
-                    canSave={save.canSave && !save.isSaving}
-                    canRevert={revert.canRevert}
-                    canNavigatePreviousDate={navigation.canNavigate}
-                    canNavigateNextDate={navigation.canNavigate}
-                    isSaving={save.isSaving}
-                    onSave={() => { void save.requestSave(); }}
-                    onRevert={revert.requestRevert}
-                    onNavigatePreviousDate={navigation.navigatePreviousDate}
-                    onNavigateNextDate={navigation.navigateNextDate}
-                />
+                <div className="mb-6 flex items-center gap-2">
+                    <BankStatementMenu
+                        canSave={save.canSave && !save.isSaving}
+                        canRevert={revert.canRevert}
+                        isSaving={save.isSaving}
+                        onSave={() => { void save.requestSave(); }}
+                        onRevert={revert.requestRevert}
+                    />
+                    <RecordNavigationLinks
+                        recordName="day"
+                        previousPath={navigation.previousPath}
+                        nextPath={navigation.nextPath}
+                    />
+                </div>
                 <BankStatementGeneralInformation
                     statementNumber={draft.statementNumber}
                     statementDate={draft.statementDate}

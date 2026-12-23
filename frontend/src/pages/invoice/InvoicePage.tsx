@@ -1,21 +1,20 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
+import RecordNavigationLinks from '@/components/RecordNavigationLinks'
 import WarningAlert from '@/components/WarningAlert'
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { dateAfterDays } from '@/lib/dates'
 import { sendDocumentEmail } from '@/lib/document-email'
 import { toast } from '@/lib/toast'
-import { cn } from '@/lib/utils'
 import GoodsReceiptConversionDialog from '../goods-receipt/GoodsReceiptConversionDialog'
 import CustomerInputFields from './CustomerInputFields'
 import GeneralInformationInput from './GeneralInformationInput'
@@ -40,7 +39,7 @@ import { useInvoiceEmail } from './hooks/useInvoiceEmail'
 import { useInvoiceHalcomExport } from './hooks/useInvoiceHalcomExport'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useInvoiceLoader } from './hooks/useInvoiceLoader'
-import { useInvoiceNumberNavigation } from './hooks/useInvoiceNumberNavigation'
+import { useRecordNumberNavigation } from '@/hooks/useRecordNumberNavigation'
 import { useInvoicePriceQuoteConversion } from './hooks/useInvoicePriceQuoteConversion'
 import { useInvoicePrint } from './hooks/useInvoicePrint'
 import { useInvoiceRevert } from './hooks/useInvoiceRevert'
@@ -49,9 +48,7 @@ import { useInvoiceXmlExport } from './hooks/useInvoiceXmlExport'
 import { useInvoiceTaxConfirmation } from './hooks/useInvoiceTaxConfirmation'
 import { useSavedInvoiceActions } from './hooks/useSavedInvoiceActions'
 import { useUnsavedInvoiceGuard } from './hooks/useUnsavedInvoiceGuard'
-import { postDeleteInvoice } from './invoice-api'
-
-const invoiceNavigationLinkClassName = cn(buttonVariants({ variant: 'outline', size: 'icon' }))
+import { fetchLatestInvoiceNumber, postDeleteInvoice } from './invoice-api'
 
 function InvoicePage() {
     const [goodsReceiptDialogOpen, setGoodsReceiptDialogOpen] = useState(false)
@@ -64,7 +61,7 @@ function InvoicePage() {
         routeInvoiceNumber, replaceDraft: setDraft, markClean: draftState.markClean,
         clearCleanDraft: draftState.clearCleanDraft, disallowNavigation: guard.disallowNavigation,
     })
-    const navigation = useInvoiceNumberNavigation(routeInvoiceNumber)
+    const navigation = useRecordNumberNavigation(routeInvoiceNumber, 'invoice', '/invoice', fetchLatestInvoiceNumber)
     const dueDate = useInvoiceDueDate({
         customerId: draft.customerId,
         invoiceDate: draft.invoiceDate,
@@ -160,7 +157,7 @@ function InvoicePage() {
         ['halcom', 'Halcom package could not be exported', 'The invoice package could not be prepared.', halcomExport.exportError],
         ['save', 'Invoice could not be saved', 'Your changes were not saved.', save.saveError],
         ['delete', 'Invoice could not be deleted', `The request to delete invoice ${routeInvoiceNumber} failed.`, deletion.error],
-        ['latest', 'Latest invoice number could not be loaded', 'Invoice navigation may be unavailable.', navigation.latestInvoiceNumberError],
+        ['latest', 'Latest invoice number could not be loaded', 'Invoice navigation may be unavailable.', navigation.error],
         ['next', 'Next invoice number could not be loaded', 'The next number could not be assigned to the invoice.', loader.requestErrors.nextInvoiceNumber],
         ['template', 'Invoice text template could not be loaded', 'The new invoice was opened without its default text.', loader.requestErrors.invoiceTextTemplate],
         ['year', 'Business year could not be loaded', 'The invoice business-year details are unavailable.', loader.requestErrors.businessYear],
@@ -219,18 +216,8 @@ function InvoicePage() {
                 onConvertToBankStatement={() => requestConversion(bankStatementConversion.convertToBankStatement)}
                 onDuplicate={() => { void duplicate.duplicate() }}
                 onDelete={deletion.requestDelete} />
-            {navigation.previousInvoicePath ? (
-                <Link to={navigation.previousInvoicePath} className={invoiceNavigationLinkClassName}
-                    aria-label="Previous invoice"><ChevronLeft /></Link>
-            ) : (
-                <Button type="button" variant="outline" size="icon" aria-label="Previous invoice" disabled><ChevronLeft /></Button>
-            )}
-            {navigation.nextInvoicePath ? (
-                <Link to={navigation.nextInvoicePath} className={invoiceNavigationLinkClassName}
-                    aria-label="Next invoice"><ChevronRight /></Link>
-            ) : (
-                <Button type="button" variant="outline" size="icon" aria-label="Next invoice" disabled><ChevronRight /></Button>
-            )}
+            <RecordNavigationLinks recordName="invoice"
+                previousPath={navigation.previousPath} nextPath={navigation.nextPath} />
         </div>
         <AlertDialog open={deletion.dialogOpen} onOpenChange={deletion.onDialogOpenChange}>
             <AlertDialogContent>

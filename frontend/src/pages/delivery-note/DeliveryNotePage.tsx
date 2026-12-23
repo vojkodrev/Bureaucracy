@@ -1,12 +1,12 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
 import ErrorAlert from '@/components/ErrorAlert'
+import RecordNavigationLinks from '@/components/RecordNavigationLinks'
 import WarningAlert from '@/components/WarningAlert'
 import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
 import { useRecordDelete } from '@/hooks/useRecordDelete'
-import { deleteDeliveryNote } from '@/pages/delivery-note-search/delivery-note-search-api'
+import { deleteDeliveryNote, fetchLatestDeliveryNoteNumber } from '@/pages/delivery-note-search/delivery-note-search-api'
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -29,7 +29,7 @@ import { useDeliveryNoteEmail } from './hooks/useDeliveryNoteEmail'
 import { useDeliveryNoteInvoiceConversion } from './hooks/useDeliveryNoteInvoiceConversion'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useDeliveryNoteLoader } from './hooks/useDeliveryNoteLoader'
-import { useDeliveryNoteNumberNavigation } from './hooks/useDeliveryNoteNumberNavigation'
+import { useRecordNumberNavigation } from '@/hooks/useRecordNumberNavigation'
 import { useDeliveryNoteNumberRefresh } from './hooks/useDeliveryNoteNumberRefresh'
 import { useDeliveryNotePrint } from './hooks/useDeliveryNotePrint'
 import { useDeliveryNoteRevert } from './hooks/useDeliveryNoteRevert'
@@ -52,10 +52,7 @@ export default function DeliveryNotePage() {
         clearCleanDraft: draftState.clearCleanDraft,
         disallowNavigation: guard.disallowNavigation,
     })
-    const navigation = useDeliveryNoteNumberNavigation(
-        routeNumber,
-        navigate,
-    )
+    const navigation = useRecordNumberNavigation(routeNumber, 'delivery note', '/delivery-note', fetchLatestDeliveryNoteNumber)
     const invoiceConversion = useDeliveryNoteInvoiceConversion({
         draft,
         businessYear: loader.businessYear,
@@ -260,26 +257,8 @@ export default function DeliveryNotePage() {
                         allowNavigation={guard.allowNavigation}
                     />
                 )}
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    aria-label="Previous delivery note"
-                    disabled={!navigation.canNavigatePrevious}
-                    onClick={navigation.navigatePrevious}
-                >
-                    <ChevronLeft />
-                </Button>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    aria-label="Next delivery note"
-                    disabled={!navigation.canNavigateNext}
-                    onClick={navigation.navigateNext}
-                >
-                    <ChevronRight />
-                </Button>
+                <RecordNavigationLinks recordName="delivery note"
+                    previousPath={navigation.previousPath} nextPath={navigation.nextPath} />
             </div>
 
             <EmailDocumentDialog

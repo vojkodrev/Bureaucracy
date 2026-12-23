@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import ErrorAlert from '@/components/ErrorAlert'
+import RecordNavigationLinks from '@/components/RecordNavigationLinks'
 import WarningAlert from '@/components/WarningAlert'
 import EmailDocumentDialog from '@/components/EmailDocumentDialog'
 import { useDocumentConversionGuard } from '@/hooks/useDocumentConversionGuard'
@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { dateAfterDays } from '@/lib/dates'
 import { sendDocumentEmail } from '@/lib/document-email'
 import { toast } from '@/lib/toast'
-import { deletePriceQuote } from '@/pages/price-quote-search/price-quote-search-api'
+import { deletePriceQuote, fetchLatestPriceQuoteNumber } from '@/pages/price-quote-search/price-quote-search-api'
 import CustomerInputFields from '../invoice/CustomerInputFields'
 import Products from '../invoice/Products'
 import SaveBeforeConversionAlert from '../invoice/SaveBeforeConversionAlert'
@@ -31,7 +31,7 @@ import { usePriceQuoteDueDate } from './hooks/usePriceQuoteDueDate'
 import { usePriceQuoteInvoiceConversion } from './hooks/usePriceQuoteInvoiceConversion'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { usePriceQuoteLoader } from './hooks/usePriceQuoteLoader'
-import { usePriceQuoteNumberNavigation } from './hooks/usePriceQuoteNumberNavigation'
+import { useRecordNumberNavigation } from '@/hooks/useRecordNumberNavigation'
 import { usePriceQuotePrint } from './hooks/usePriceQuotePrint'
 import { usePriceQuoteRevert } from './hooks/usePriceQuoteRevert'
 import { usePriceQuoteSave } from './hooks/usePriceQuoteSave'
@@ -52,7 +52,7 @@ export default function PriceQuotePage() {
         clearCleanDraft: draftState.clearCleanDraft,
         disallowNavigation: guard.disallowNavigation,
     })
-    const navigation = usePriceQuoteNumberNavigation(routeQuoteNumber, navigate)
+    const navigation = useRecordNumberNavigation(routeQuoteNumber, 'price quote', '/price-quote', fetchLatestPriceQuoteNumber)
     const [emailDialogOpen, setEmailDialogOpen] = useState(false)
     const [confirmingEmail, setConfirmingEmail] = useState(false)
     const dueDate = usePriceQuoteDueDate({
@@ -111,7 +111,7 @@ export default function PriceQuotePage() {
         ['print', 'Price quote could not be printed', 'The price quote PDF could not be prepared.', print.printError],
         ['save', 'Price quote could not be saved', 'Your changes were not saved.', save.saveError],
         ['delete', 'Price quote could not be deleted', `The request to delete price quote ${routeQuoteNumber} failed.`, deletion.error],
-        ['latest', 'Latest price quote number could not be loaded', 'Price quote navigation may be unavailable.', navigation.latestPriceQuoteNumberError],
+        ['latest', 'Latest price quote number could not be loaded', 'Price quote navigation may be unavailable.', navigation.error],
         ['next', 'Next price quote number could not be loaded', 'A number could not be assigned to the new price quote.', loader.requestErrors.nextPriceQuoteNumber],
         ['template', 'Price quote text template could not be loaded', 'The new price quote was opened without its default text.', loader.requestErrors.priceQuoteTextTemplate],
         ['year', 'Business year could not be loaded', 'The price quote business-year details are unavailable.', loader.requestErrors.businessYear],
@@ -147,14 +147,8 @@ export default function PriceQuotePage() {
                 onConvertToInvoice={() => requestConversion(invoiceConversion.convertToInvoice)}
                 onRevert={revert.requestRevert} onDuplicate={() => { void duplicate.duplicate() }}
                 onDelete={deletion.requestDelete} />
-            <Button type="button" variant="outline" size="icon" aria-label="Previous price quote"
-                disabled={!navigation.canNavigatePrevious} onClick={navigation.navigatePrevious}>
-                <ChevronLeft />
-            </Button>
-            <Button type="button" variant="outline" size="icon" aria-label="Next price quote"
-                disabled={!navigation.canNavigateNext} onClick={navigation.navigateNext}>
-                <ChevronRight />
-            </Button>
+            <RecordNavigationLinks recordName="price quote"
+                previousPath={navigation.previousPath} nextPath={navigation.nextPath} />
         </div>
         <AlertDialog open={deletion.dialogOpen} onOpenChange={deletion.onDialogOpenChange}>
             <AlertDialogContent>

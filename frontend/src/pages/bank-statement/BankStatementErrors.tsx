@@ -24,8 +24,8 @@ function BankStatementErrors({
         ],
         [
             "navigation",
-            "Bank statement could not be found by date",
-            "There is no bank statement in that direction.",
+            "Bank statement navigation could not be loaded",
+            "The previous or next bank statement could not be looked up by date.",
             navigationError,
         ],
         [
