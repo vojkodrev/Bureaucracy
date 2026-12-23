@@ -1,6 +1,6 @@
 import logging
 import re
-from datetime import date
+from datetime import date, timedelta
 
 import pyodbc
 from injector import inject, singleton
@@ -84,14 +84,15 @@ class MssqlPurchaseReader:
             INNER JOIN [{database}].[dbo].[RacuniSpecifikacija] rs
                 ON rs.Stevilka = r.Stevilka
             WHERE r.DatumDUR >= ?
-              AND r.DatumDUR <= ?
+              AND r.DatumDUR < ?
               AND NULLIF(LTRIM(RTRIM(r.SifraPartnerja)), '') IS NOT NULL
               AND NULLIF(LTRIM(RTRIM(rs.Artikel)), '') IS NOT NULL
               AND ISNULL(r.Storno, 0) = 0
               AND ISNULL(rs.Deleted, 0) = 0
               AND COALESCE(rs.Kolicina, 0) > 0
         """
-        rows = connection.cursor().execute(query, start_date, end_date).fetchall()
+        end_date_exclusive = end_date + timedelta(days=1)
+        rows = connection.cursor().execute(query, start_date, end_date_exclusive).fetchall()
         return [
             Purchase(
                 customer_code=str(row.CustomerCode),
