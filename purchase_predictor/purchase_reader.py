@@ -30,12 +30,9 @@ class MssqlPurchaseReader:
                         self._read_database(connection, database, start_date, final_date)
                     )
                 except pyodbc.Error as error:
-                    self._logger.warning(
-                        "Skipping purchases from %s for business year %s: %s",
-                        database,
-                        year,
-                        error,
-                    )
+                    raise RuntimeError(
+                        f"Failed to read purchases from {database} for business year {year}"
+                    ) from error
 
         purchases.sort(key=lambda item: item.service_date)
         self._logger.info("Read %d purchase lines", len(purchases))
