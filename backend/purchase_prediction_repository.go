@@ -54,25 +54,40 @@ func (repository *PurchasePredictionRepository) Search(
 		}
 		runID = &parsed
 	}
+
+	tx, err := repository.database.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
+	if err != nil {
+		return nil, fmt.Errorf("begin purchase prediction search: %w", err)
+	}
+	defer tx.Rollback()
+
+	var resolvedRunID int64
+	var asOfDate time.Time
+	metadataRow := tx.QueryRowContext(ctx, `SELECT TOP (1) id, as_of_date
+		FROM [Bureaucracy].[dbo].[purchase_prediction_runs]
+		WHERE (@runID IS NULL OR id = @runID)
+		ORDER BY as_of_date DESC, created_at_utc DESC, id DESC`, sql.Named("runID", runID))
+	if err := metadataRow.Scan(&resolvedRunID, &asOfDate); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("purchase prediction snapshot not found")
+		}
+		return nil, fmt.Errorf("read purchase prediction snapshot: %w", err)
+	}
+
 	arguments := []any{
-		sql.Named("runID", runID),
+		sql.Named("runID", resolvedRunID),
 		sql.Named("customerCode", customerCode), sql.Named("customerName", customerName),
 		sql.Named("productCode", productCode), sql.Named("productName", productNamePattern),
 		sql.Named("offset", (page-1)*pageSize), sql.Named("pageSize", pageSize),
 	}
 
 	query := fmt.Sprintf(`
-		DECLARE @resolvedRunID bigint = COALESCE(@runID, (
-			SELECT TOP (1) id
-			FROM [Bureaucracy].[dbo].[purchase_prediction_runs]
-			ORDER BY as_of_date DESC, created_at_utc DESC, id DESC
-		));
 		WITH matching_customers AS (
 			SELECT r.customer_code, MAX(r.score_7_days) highest_score_7_days
 			FROM [Bureaucracy].[dbo].[purchase_prediction_rows] r
 			LEFT JOIN [%s].[dbo].[Partner] c ON c.Sifra = r.customer_code
 			LEFT JOIN [%s].[dbo].[Artikel] p ON p.Artikel = r.product_code
-			WHERE r.run_id = @resolvedRunID
+			WHERE r.run_id = @runID
 				AND (@customerCode IS NULL OR r.customer_code LIKE '%%' + @customerCode + '%%')
 				AND (@customerName IS NULL OR c.Partner LIKE '%%' + @customerName + '%%')
 				AND (@productCode IS NULL OR r.product_code LIKE '%%' + @productCode + '%%')
@@ -91,7 +106,7 @@ func (repository *PurchasePredictionRepository) Search(
 		INNER JOIN paged pg ON pg.customer_code = r.customer_code
 		LEFT JOIN [%s].[dbo].[Partner] c ON c.Sifra = r.customer_code
 		LEFT JOIN [%s].[dbo].[Artikel] p ON p.Artikel = r.product_code
-		WHERE r.run_id = @resolvedRunID
+		WHERE r.run_id = @runID
 		ORDER BY MAX(r.score_7_days) OVER (PARTITION BY r.customer_code) DESC,
 			r.customer_code, r.score_7_days DESC, r.product_code`,
 		databaseName,
@@ -102,27 +117,21 @@ func (repository *PurchasePredictionRepository) Search(
 
 	var totalCount int
 	countQuery := fmt.Sprintf(`
-		DECLARE @resolvedRunID bigint = COALESCE(@runID, (
-			SELECT TOP (1) id
-			FROM [Bureaucracy].[dbo].[purchase_prediction_runs]
-			ORDER BY as_of_date DESC, created_at_utc DESC, id DESC));
 		SELECT COUNT(DISTINCT r.customer_code)
 		FROM [Bureaucracy].[dbo].[purchase_prediction_rows] r
 		LEFT JOIN [%s].[dbo].[Partner] c ON c.Sifra = r.customer_code
 		LEFT JOIN [%s].[dbo].[Artikel] p ON p.Artikel = r.product_code
-		WHERE r.run_id = @resolvedRunID
+		WHERE r.run_id = @runID
 			AND (@customerCode IS NULL OR r.customer_code LIKE '%%' + @customerCode + '%%')
 			AND (@customerName IS NULL OR c.Partner LIKE '%%' + @customerName + '%%')
 			AND (@productCode IS NULL OR r.product_code LIKE '%%' + @productCode + '%%')
 			AND (@productName = '' OR p.Opis LIKE @productName ESCAPE '\')`, databaseName, databaseName)
-	countRow := repository.database.QueryRowContext(
-		ctx, countQuery, arguments...,
-	)
+	countRow := tx.QueryRowContext(ctx, countQuery, arguments...)
 	if err := countRow.Scan(&totalCount); err != nil {
 		return nil, fmt.Errorf("count purchase prediction customers: %w", err)
 	}
 
-	rows, err := repository.database.QueryContext(ctx, query, arguments...)
+	rows, err := tx.QueryContext(ctx, query, arguments...)
 	if err != nil {
 		return nil, fmt.Errorf("search purchase predictions: %w", err)
 	}
@@ -145,17 +154,8 @@ func (repository *PurchasePredictionRepository) Search(
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("read purchase predictions: %w", err)
 	}
-	var resolvedRunID int64
-	var asOfDate time.Time
-	metadataRow := repository.database.QueryRowContext(ctx, `SELECT TOP (1) id, as_of_date
-		FROM [Bureaucracy].[dbo].[purchase_prediction_runs]
-		WHERE (@runID IS NULL OR id = @runID)
-		ORDER BY as_of_date DESC, created_at_utc DESC, id DESC`, sql.Named("runID", runID))
-	if err := metadataRow.Scan(&resolvedRunID, &asOfDate); err != nil {
-		if err == sql.ErrNoRows {
-			return nil, fmt.Errorf("purchase prediction snapshot not found")
-		}
-		return nil, fmt.Errorf("read purchase prediction snapshot: %w", err)
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit purchase prediction search: %w", err)
 	}
 	return &PurchasePredictionPage{Predictions: predictions, SnapshotID: strconv.FormatInt(resolvedRunID, 10), SnapshotName: asOfDate.Format("2006-01-02"), TotalCount: totalCount,
 		Page: page, PageSize: pageSize, TotalPages: int(math.Ceil(float64(totalCount) / float64(pageSize)))}, nil
