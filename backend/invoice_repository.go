@@ -334,37 +334,21 @@ func (repository *InvoiceRepository) Save(ctx context.Context, businessYear stri
 	invoiceID := 0
 	if input.ID != nil && *input.ID > 0 {
 		invoiceID = *input.ID
-		if err = tx.QueryRowContext(ctx, fmt.Sprintf("SELECT COALESCE(Stevilka, '') FROM [%s].[dbo].[Racuni] WHERE RecNo = @id", databaseName), sql.Named("id", invoiceID)).Scan(&oldInvoiceNumber); err != nil {
-			if err == sql.ErrNoRows {
-				return nil, fmt.Errorf("invoice RecNo %d was not found", invoiceID)
-			}
-			return nil, fmt.Errorf("find invoice for update: %w", err)
+		invoiceNumber, taxConfirmed, err := lockInvoiceForWrite(ctx, tx, databaseName, businessYearID, invoiceID)
+		if err != nil {
+			return nil, err
 		}
-		var taxConfirmed bool
-		if err = tx.QueryRowContext(ctx, `SELECT CASE WHEN EXISTS (
-			SELECT 1 FROM [Bureaucracy].[dbo].[invoice_details]
-			WHERE business_year_id=@businessYearID AND invoice_id=@invoiceID
-			  AND NULLIF(LTRIM(RTRIM(zoi)), '') IS NOT NULL
-			  AND NULLIF(LTRIM(RTRIM(eor)), '') IS NOT NULL
-		) THEN 1 ELSE 0 END`, sql.Named("businessYearID", businessYearID), sql.Named("invoiceID", invoiceID)).Scan(&taxConfirmed); err != nil {
-			return nil, fmt.Errorf("check invoice tax confirmation: %w", err)
-		}
+		oldInvoiceNumber = invoiceNumber.String
 		if taxConfirmed {
 			return nil, fmt.Errorf("invoice %s is already tax confirmed and cannot be saved", oldInvoiceNumber)
 		}
 		if input.InvoiceNumber != strings.TrimSpace(oldInvoiceNumber) {
-			var hasCreditNotes bool
-			query := fmt.Sprintf(`SELECT CASE WHEN EXISTS (
-				SELECT 1 FROM [%[1]s].[dbo].[DobropisSpecifikacija] ds WITH (HOLDLOCK)
-				INNER JOIN [%[1]s].[dbo].[Dobropis] d WITH (HOLDLOCK) ON d.Stevilka = ds.Stevilka
-				WHERE ISNULL(ds.Deleted, 0) = 0 AND ISNULL(d.Storno, 0) = 0
-				  AND UPPER(LTRIM(RTRIM(ds.Racun))) = UPPER(LTRIM(RTRIM(@invoiceNumber)))
-			) THEN 1 ELSE 0 END`, databaseName)
-			if err = tx.QueryRowContext(ctx, query, sql.Named("invoiceNumber", oldInvoiceNumber)).Scan(&hasCreditNotes); err != nil {
-				return nil, fmt.Errorf("check invoice credit notes: %w", err)
+			blocker, err := invoiceReferenceBlocker(ctx, tx, businessYear, oldInvoiceNumber)
+			if err != nil {
+				return nil, err
 			}
-			if hasCreditNotes {
-				return nil, fmt.Errorf("invoice %s cannot be renumbered because it has linked credit notes", oldInvoiceNumber)
+			if blocker != "" {
+				return nil, fmt.Errorf("invoice %s cannot be renumbered because %s", oldInvoiceNumber, blocker)
 			}
 		}
 		result, updateErr := tx.ExecContext(ctx, fmt.Sprintf(`
@@ -500,37 +484,16 @@ func (repository *InvoiceRepository) Delete(ctx context.Context, businessYear st
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	var invoiceNumber sql.NullString
-	var blocker string
-	query := fmt.Sprintf(`
-		SELECT invoice.Stevilka, CASE
-			WHEN EXISTS (
-				SELECT 1 FROM [Bureaucracy].[dbo].[invoice_details] WITH (HOLDLOCK)
-				WHERE business_year_id=@businessYearID AND invoice_id=@invoiceID
-				  AND NULLIF(LTRIM(RTRIM(zoi)), '') IS NOT NULL
-				  AND NULLIF(LTRIM(RTRIM(eor)), '') IS NOT NULL
-			) THEN 'it is tax confirmed'
-			WHEN EXISTS (
-				SELECT 1 FROM [%[1]s].[dbo].[DobropisSpecifikacija] item WITH (HOLDLOCK)
-				INNER JOIN [%[1]s].[dbo].[Dobropis] note WITH (HOLDLOCK) ON note.Stevilka=item.Stevilka
-				WHERE ISNULL(item.Deleted, 0)=0 AND ISNULL(note.Storno, 0)=0
-				  AND UPPER(LTRIM(RTRIM(item.Racun)))=UPPER(LTRIM(RTRIM(invoice.Stevilka)))
-			) THEN 'it has linked credit notes'
-			WHEN EXISTS (
-				SELECT 1 FROM [%[1]s].[dbo].[RacuniSpecifikacijaPlacila] WITH (HOLDLOCK)
-				WHERE StevilkaRacuna=invoice.Stevilka
-			) THEN 'it has linked payment records'
-			ELSE '' END
-		FROM [%[1]s].[dbo].[Racuni] invoice WITH (UPDLOCK, HOLDLOCK)
-		WHERE invoice.RecNo=@invoiceID`, databaseName)
-	err = tx.QueryRowContext(ctx, query,
-		sql.Named("businessYearID", businessYearID), sql.Named("invoiceID", invoiceID),
-	).Scan(&invoiceNumber, &blocker)
-	if err == sql.ErrNoRows {
-		return fmt.Errorf("invoice RecNo %d was not found", invoiceID)
-	}
+	invoiceNumber, taxConfirmed, err := lockInvoiceForWrite(ctx, tx, databaseName, businessYearID, invoiceID)
 	if err != nil {
-		return fmt.Errorf("check invoice for deletion: %w", err)
+		return err
+	}
+	if taxConfirmed {
+		return fmt.Errorf("invoice %s cannot be deleted because it is tax confirmed", invoiceNumber.String)
+	}
+	blocker, err := invoiceReferenceBlocker(ctx, tx, businessYear, invoiceNumber.String)
+	if err != nil {
+		return err
 	}
 	if blocker != "" {
 		return fmt.Errorf("invoice %s cannot be deleted because %s", invoiceNumber.String, blocker)
@@ -558,6 +521,65 @@ func (repository *InvoiceRepository) Delete(ctx context.Context, businessYear st
 		return fmt.Errorf("commit invoice deletion: %w", err)
 	}
 	return nil
+}
+
+func lockInvoiceForWrite(ctx context.Context, tx *sql.Tx, databaseName string, businessYearID, invoiceID int) (sql.NullString, bool, error) {
+	var invoiceNumber sql.NullString
+	var taxConfirmed bool
+	query := fmt.Sprintf(`
+		SELECT invoice.Stevilka, CASE WHEN EXISTS (
+			SELECT 1 FROM [Bureaucracy].[dbo].[invoice_details] WITH (HOLDLOCK)
+			WHERE business_year_id=@businessYearID AND invoice_id=@invoiceID
+			  AND NULLIF(LTRIM(RTRIM(zoi)), '') IS NOT NULL
+			  AND NULLIF(LTRIM(RTRIM(eor)), '') IS NOT NULL
+		) THEN 1 ELSE 0 END
+		FROM [%s].[dbo].[Racuni] invoice WITH (UPDLOCK, HOLDLOCK)
+		WHERE invoice.RecNo=@invoiceID`, databaseName)
+	err := tx.QueryRowContext(ctx, query,
+		sql.Named("businessYearID", businessYearID), sql.Named("invoiceID", invoiceID),
+	).Scan(&invoiceNumber, &taxConfirmed)
+	if err == sql.ErrNoRows {
+		return sql.NullString{}, false, fmt.Errorf("invoice RecNo %d was not found", invoiceID)
+	}
+	if err != nil {
+		return sql.NullString{}, false, fmt.Errorf("load invoice for change: %w", err)
+	}
+	return invoiceNumber, taxConfirmed, nil
+}
+
+func invoiceReferenceBlocker(ctx context.Context, tx *sql.Tx, businessYear, invoiceNumber string) (string, error) {
+	if strings.TrimSpace(invoiceNumber) == "" {
+		return "", nil
+	}
+	invoiceDatabaseName := fmt.Sprintf("BIRO%s5", businessYear)
+	bankDatabaseName := fmt.Sprintf("BIRO%s1", businessYear)
+	query := fmt.Sprintf(`
+		SELECT CASE
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[DobropisSpecifikacija] item WITH (HOLDLOCK)
+				INNER JOIN [%[1]s].[dbo].[Dobropis] note WITH (HOLDLOCK) ON note.Stevilka=item.Stevilka
+				WHERE ISNULL(item.Deleted, 0)=0 AND ISNULL(note.Storno, 0)=0
+				  AND UPPER(LTRIM(RTRIM(item.Racun)))=UPPER(LTRIM(RTRIM(@invoiceNumber)))
+			) THEN 'it has linked credit notes'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[RacuniSpecifikacijaPlacila] WITH (HOLDLOCK)
+				WHERE StevilkaRacuna=@invoiceNumber
+			) THEN 'it has linked payment records'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[2]s].[dbo].[BankaZR] WITH (HOLDLOCK)
+				WHERE VDobro > 0
+				  AND UPPER(LTRIM(RTRIM(Stevilka)))=UPPER(LTRIM(RTRIM(@invoiceNumber)))
+			) THEN 'it has linked bank statement transactions'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[Predracuni] WITH (HOLDLOCK)
+				WHERE StevilkaRacuna=@invoiceNumber
+			) THEN 'it has linked price quotes'
+			ELSE '' END`, invoiceDatabaseName, bankDatabaseName)
+	var blocker string
+	if err := tx.QueryRowContext(ctx, query, sql.Named("invoiceNumber", invoiceNumber)).Scan(&blocker); err != nil {
+		return "", fmt.Errorf("check invoice references: %w", err)
+	}
+	return blocker, nil
 }
 
 func invoiceArguments(input model.InvoiceInput, id int) []any {
