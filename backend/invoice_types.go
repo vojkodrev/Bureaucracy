@@ -38,6 +38,8 @@ type Invoice struct {
 	EOR                        *string        `json:"eor"`
 	FURSIssueDateTime          *time.Time     `json:"-"`
 	Items                      []*InvoiceItem `json:"items"`
+
+	defaultIntroductoryText *string
 }
 
 type InvoiceItem struct {

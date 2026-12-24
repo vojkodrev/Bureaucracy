@@ -77,6 +77,8 @@ func (generator *InvoicePrintGenerator) Generate(
 	introText := trimmedString(invoice.IntroductoryText)
 	if deliveryNoteNumber := trimmedString(invoice.DeliveryNoteNumber); deliveryNoteNumber != "" && deliveryNoteNumber != "New" {
 		switch {
+		case introText != "" && introText == trimmedString(invoice.defaultIntroductoryText):
+			introText = "Dobavnica: " + deliveryNoteNumber + "\n" + introText
 		case strings.ContainsAny(introText, "\r\n"):
 			introText += "\nDobavnica: " + deliveryNoteNumber
 		case introText != "":

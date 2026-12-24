@@ -12,17 +12,20 @@ import (
 type InvoicePrintHandler struct {
 	invoices      *InvoiceRepository
 	businessYears *BusinessYearRepository
+	textTemplates *TextTemplateRepository
 	generator     *InvoicePrintGenerator
 }
 
 func NewInvoicePrintHandler(
 	invoices *InvoiceRepository,
 	businessYears *BusinessYearRepository,
+	textTemplates *TextTemplateRepository,
 	generator *InvoicePrintGenerator,
 ) *InvoicePrintHandler {
 	return &InvoicePrintHandler{
 		invoices:      invoices,
 		businessYears: businessYears,
+		textTemplates: textTemplates,
 		generator:     generator,
 	}
 }
@@ -61,6 +64,15 @@ func (handler *InvoicePrintHandler) Handle(context *gin.Context) {
 	if err := validateInvoiceCustomerVATNumber(invoice); err != nil {
 		context.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		return
+	}
+	deliveryNoteNumber := trimmedString(invoice.DeliveryNoteNumber)
+	if deliveryNoteNumber != "" && deliveryNoteNumber != "New" && trimmedString(invoice.IntroductoryText) != "" {
+		textTemplate, err := handler.textTemplates.Get(context.Request.Context(), businessYear, "INVOICE")
+		if err != nil {
+			context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		invoice.defaultIntroductoryText = textTemplate.IntroductoryText
 	}
 	pdf, err := handler.generator.Generate(
 		context.Request.Context(),
