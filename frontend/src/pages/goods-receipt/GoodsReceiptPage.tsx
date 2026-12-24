@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useRecordDelete } from "@/hooks/useRecordDelete";
-import { getAuthUser } from "@/lib/auth";
+import { getAuthUser, hasBillingAccess } from "@/lib/auth";
 import GoodsReceiptErrors from "./GoodsReceiptErrors";
 import GoodsReceiptGeneralInformation from
     "./GoodsReceiptGeneralInformation";
@@ -86,7 +86,7 @@ export default function GoodsReceiptPage() {
         recordName: "Goods receipt",
         searchPath: "/goods-receipts/search",
         deleteRecord: postDeleteGoodsReceipt,
-        disabled: loader.isLoading || Boolean(loader.error) ||
+        disabled: !hasBillingAccess() || loader.isLoading || Boolean(loader.error) ||
             save.isSaving || duplicate.isDuplicating,
         allowNavigation: guard.allowNavigation,
         navigate,
