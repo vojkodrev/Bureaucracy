@@ -274,34 +274,50 @@ func (repository *GoodsReceiptRepository) GetByNumber(ctx context.Context, busin
 	if err != nil {
 		return nil, fmt.Errorf("invalid business year ID: %w", err)
 	}
-	if err := repository.loadItemPhotos(ctx, businessYearID, receipt.Items); err != nil {
+	if err := repository.loadItemPhotos(ctx, receiptDatabase, businessYearID, receiptNumber, mpo, receipt.Items); err != nil {
 		return nil, err
 	}
 	return receipt, nil
 }
 
-func (repository *GoodsReceiptRepository) loadItemPhotos(ctx context.Context, businessYearID int, items []*GoodsReceiptItem) error {
+func (repository *GoodsReceiptRepository) loadItemPhotos(
+	ctx context.Context,
+	receiptDatabase string,
+	businessYearID int,
+	receiptNumber string,
+	mpo *string,
+	items []*GoodsReceiptItem,
+) error {
+	if len(items) == 0 {
+		return nil
+	}
+	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
+		SELECT photo.goods_receipt_item_id, CONVERT(nvarchar(36), photo.file_id)
+		FROM [%s].[dbo].[DobavaSpecifikacija] ds
+		INNER JOIN [Bureaucracy].[dbo].[goods_receipt_item_photos] photo
+			ON photo.business_year_id=@businessYearID AND photo.goods_receipt_item_id=ds.RecNo
+		WHERE ds.Stevilka=@receiptNumber AND ISNULL(ds.MPO, '')=ISNULL(@mpo, '') AND ISNULL(ds.Deleted, 0)=0
+		ORDER BY photo.goods_receipt_item_id, photo.created_at, photo.file_id`, receiptDatabase),
+		sql.Named("businessYearID", businessYearID), sql.Named("receiptNumber", receiptNumber), sql.Named("mpo", mpo))
+	if err != nil {
+		return fmt.Errorf("get goods receipt item photos: %w", err)
+	}
+	defer rows.Close()
+
+	photosByItemID := make(map[int][]*GoodsReceiptItemPhoto)
+	for rows.Next() {
+		var itemID int
+		photo := &GoodsReceiptItemPhoto{}
+		if err := rows.Scan(&itemID, &photo.FileID); err != nil {
+			return fmt.Errorf("scan goods receipt item photo: %w", err)
+		}
+		photosByItemID[itemID] = append(photosByItemID[itemID], photo)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("read goods receipt item photos: %w", err)
+	}
 	for _, item := range items {
-		rows, err := repository.database.QueryContext(ctx, `
-			SELECT CONVERT(nvarchar(36), file_id) FROM [Bureaucracy].[dbo].[goods_receipt_item_photos]
-			WHERE business_year_id=@businessYearID AND goods_receipt_item_id=@itemID
-			ORDER BY created_at, file_id`, sql.Named("businessYearID", businessYearID), sql.Named("itemID", item.ID))
-		if err != nil {
-			return fmt.Errorf("get goods receipt item photos: %w", err)
-		}
-		for rows.Next() {
-			photo := &GoodsReceiptItemPhoto{}
-			if err := rows.Scan(&photo.FileID); err != nil {
-				rows.Close()
-				return fmt.Errorf("scan goods receipt item photo: %w", err)
-			}
-			item.Photos = append(item.Photos, photo)
-		}
-		if err := rows.Err(); err != nil {
-			rows.Close()
-			return fmt.Errorf("read goods receipt item photos: %w", err)
-		}
-		rows.Close()
+		item.Photos = append(item.Photos, photosByItemID[item.ID]...)
 	}
 	return nil
 }
