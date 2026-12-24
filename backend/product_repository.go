@@ -98,8 +98,31 @@ func (repository *ProductRepository) Save(ctx context.Context, businessYear stri
 	}
 
 	if input.ID != nil && *input.ID > 0 {
+		tx, err := repository.database.BeginTx(ctx, nil)
+		if err != nil {
+			return nil, fmt.Errorf("begin updating product: %w", err)
+		}
+		defer func() { _ = tx.Rollback() }()
+
+		oldCode, err := lockMasterRecordCode(ctx, tx, databaseName, "Artikel", "Artikel", *input.ID)
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("product RecNo %d was not found", *input.ID)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("lock product for update: %w", err)
+		}
+		if input.ProductCode != strings.TrimRight(oldCode.String, " ") {
+			blocker, err := productReferenceBlocker(ctx, tx, businessYear, oldCode)
+			if err != nil {
+				return nil, err
+			}
+			if blocker != "" {
+				return nil, fmt.Errorf("product %s code cannot be changed because %s", oldCode.String, blocker)
+			}
+		}
+
 		arguments = append(arguments, sql.Named("id", *input.ID))
-		result, err := repository.database.ExecContext(ctx, fmt.Sprintf(`
+		result, err := tx.ExecContext(ctx, fmt.Sprintf(`
 			UPDATE [%s].[dbo].[Artikel]
 			SET Artikel=@productCode, Opis=@name, Enota=@unit,
 				CenaBrezDavka=@netPrice, CenaZDavkom=@grossPrice,
@@ -111,6 +134,9 @@ func (repository *ProductRepository) Save(ctx context.Context, businessYear stri
 		affected, err := result.RowsAffected()
 		if err != nil || affected != 1 {
 			return nil, fmt.Errorf("product RecNo %d was not found", *input.ID)
+		}
+		if err := tx.Commit(); err != nil {
+			return nil, fmt.Errorf("commit product update: %w", err)
 		}
 	} else {
 		_, err := repository.database.ExecContext(ctx, fmt.Sprintf(`
@@ -137,29 +163,30 @@ func (repository *ProductRepository) Delete(ctx context.Context, businessYear st
 		return fmt.Errorf("productId must be positive")
 	}
 
-	masterDatabase := fmt.Sprintf("BIRO%s3", businessYear)
-	documentDatabase := fmt.Sprintf("BIRO%s5", businessYear)
-	// Document line descriptions are looked up by product code.
-	result, err := repository.database.ExecContext(ctx, fmt.Sprintf(`
-		DELETE product
-		FROM [%[1]s].[dbo].[Artikel] product
-		WHERE product.RecNo = @id
-		  AND NOT EXISTS (
-			SELECT 1 FROM [%[2]s].[dbo].[RacuniSpecifikacija] WITH (HOLDLOCK)
-			WHERE Artikel = product.Artikel AND ISNULL(Deleted, 0) = 0
-		  )
-		  AND NOT EXISTS (
-			SELECT 1 FROM [%[2]s].[dbo].[DobropisSpecifikacija] WITH (HOLDLOCK)
-			WHERE Artikel = product.Artikel AND ISNULL(Deleted, 0) = 0
-		  )
-		  AND NOT EXISTS (
-			SELECT 1 FROM [%[2]s].[dbo].[DobavniceIzdajaSpecifikacija] WITH (HOLDLOCK)
-			WHERE Artikel = product.Artikel AND ISNULL(Deleted, 0) = 0
-		  )
-		  AND NOT EXISTS (
-			SELECT 1 FROM [%[2]s].[dbo].[PredracuniSpecifikacija] WITH (HOLDLOCK)
-			WHERE Artikel = product.Artikel AND ISNULL(Deleted, 0) = 0
-		  )`, masterDatabase, documentDatabase), sql.Named("id", productID))
+	databaseName := fmt.Sprintf("BIRO%s3", businessYear)
+	tx, err := repository.database.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin deleting product: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	code, err := lockMasterRecordCode(ctx, tx, databaseName, "Artikel", "Artikel", productID)
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("product RecNo %d was not found", productID)
+	}
+	if err != nil {
+		return fmt.Errorf("lock product for deletion: %w", err)
+	}
+	blocker, err := productReferenceBlocker(ctx, tx, businessYear, code)
+	if err != nil {
+		return err
+	}
+	if blocker != "" {
+		return fmt.Errorf("product %s cannot be deleted because %s", code.String, blocker)
+	}
+
+	result, err := tx.ExecContext(ctx, fmt.Sprintf(`DELETE FROM [%s].[dbo].[Artikel] WHERE RecNo=@id`, databaseName),
+		sql.Named("id", productID))
 	if err != nil {
 		return fmt.Errorf("delete product: %w", err)
 	}
@@ -168,9 +195,40 @@ func (repository *ProductRepository) Delete(ctx context.Context, businessYear st
 		return fmt.Errorf("check deleted product: %w", err)
 	}
 	if affected != 1 {
-		return fmt.Errorf("product has already been removed or is used on a document")
+		return fmt.Errorf("product RecNo %d was not found", productID)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit product deletion: %w", err)
 	}
 	return nil
+}
+
+func productReferenceBlocker(ctx context.Context, tx *sql.Tx, businessYear string, code sql.NullString) (string, error) {
+	documentDatabase := fmt.Sprintf("BIRO%s5", businessYear)
+	query := fmt.Sprintf(`
+		SELECT CASE
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[RacuniSpecifikacija] WITH (HOLDLOCK)
+				WHERE Artikel=@code AND ISNULL(Deleted, 0)=0
+			) THEN 'it is used on an invoice'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[DobropisSpecifikacija] WITH (HOLDLOCK)
+				WHERE Artikel=@code AND ISNULL(Deleted, 0)=0
+			) THEN 'it is used on a credit note'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[DobavniceIzdajaSpecifikacija] WITH (HOLDLOCK)
+				WHERE Artikel=@code AND ISNULL(Deleted, 0)=0
+			) THEN 'it is used on a delivery note'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[PredracuniSpecifikacija] WITH (HOLDLOCK)
+				WHERE Artikel=@code AND ISNULL(Deleted, 0)=0
+			) THEN 'it is used on a price quote'
+			ELSE '' END`, documentDatabase)
+	var blocker string
+	if err := tx.QueryRowContext(ctx, query, sql.Named("code", code)).Scan(&blocker); err != nil {
+		return "", fmt.Errorf("check product references: %w", err)
+	}
+	return blocker, nil
 }
 
 func trimmedProductString(value *string) *string {

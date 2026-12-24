@@ -161,8 +161,31 @@ func (repository *CustomerRepository) Save(ctx context.Context, businessYear str
 		sql.Named("paymentTerm", input.PaymentTerm), sql.Named("discount", input.Discount),
 	}
 	if input.ID != nil && *input.ID > 0 {
+		tx, err := repository.database.BeginTx(ctx, nil)
+		if err != nil {
+			return nil, fmt.Errorf("begin updating customer: %w", err)
+		}
+		defer func() { _ = tx.Rollback() }()
+
+		oldCode, err := lockMasterRecordCode(ctx, tx, databaseName, "Partner", "Sifra", *input.ID)
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("customer RecNo %d was not found", *input.ID)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("lock customer for update: %w", err)
+		}
+		if input.CustomerID != strings.TrimRight(oldCode.String, " ") {
+			blocker, err := customerReferenceBlocker(ctx, tx, businessYear, oldCode)
+			if err != nil {
+				return nil, err
+			}
+			if blocker != "" {
+				return nil, fmt.Errorf("customer %s code cannot be changed because %s", oldCode.String, blocker)
+			}
+		}
+
 		arguments = append(arguments, sql.Named("id", *input.ID))
-		result, err := repository.database.ExecContext(ctx, fmt.Sprintf(`
+		result, err := tx.ExecContext(ctx, fmt.Sprintf(`
 			UPDATE [%s].[dbo].[Partner]
 			SET Sifra=@customerID, Partner=@name, Ulica=@address, Posta=@postalCode,
 				Kraj=@city, Drzava=@country, Kontakt=@contact, Email=@email,
@@ -177,6 +200,9 @@ func (repository *CustomerRepository) Save(ctx context.Context, businessYear str
 		affected, err := result.RowsAffected()
 		if err != nil || affected != 1 {
 			return nil, fmt.Errorf("customer RecNo %d was not found", *input.ID)
+		}
+		if err := tx.Commit(); err != nil {
+			return nil, fmt.Errorf("commit customer update: %w", err)
 		}
 	} else {
 		_, err := repository.database.ExecContext(ctx, fmt.Sprintf(`
@@ -204,33 +230,30 @@ func (repository *CustomerRepository) Delete(ctx context.Context, businessYear s
 		return fmt.Errorf("customerId must be positive")
 	}
 
-	masterDatabase := fmt.Sprintf("BIRO%s3", businessYear)
-	documentDatabase := fmt.Sprintf("BIRO%s5", businessYear)
-	bankDatabase := fmt.Sprintf("BIRO%s1", businessYear)
-	result, err := repository.database.ExecContext(ctx, fmt.Sprintf(`
-		DELETE customer
-		FROM [%[1]s].[dbo].[Partner] customer
-		WHERE customer.RecNo = @id
-		  AND NOT EXISTS (
-			SELECT 1 FROM [%[2]s].[dbo].[Racuni] WITH (HOLDLOCK)
-			WHERE SifraPartnerja = customer.Sifra
-		  )
-		  AND NOT EXISTS (
-			SELECT 1 FROM [%[2]s].[dbo].[Dobropis] WITH (HOLDLOCK)
-			WHERE SifraPartnerja = customer.Sifra
-		  )
-		  AND NOT EXISTS (
-			SELECT 1 FROM [%[2]s].[dbo].[DobavniceIzdaja] WITH (HOLDLOCK)
-			WHERE SifraPartnerja = customer.Sifra
-		  )
-		  AND NOT EXISTS (
-			SELECT 1 FROM [%[2]s].[dbo].[Predracuni] WITH (HOLDLOCK)
-			WHERE SifraPartnerja = customer.Sifra
-		  )
-		  AND NOT EXISTS (
-			SELECT 1 FROM [%[3]s].[dbo].[BankaZR] WITH (HOLDLOCK)
-			WHERE SifraPartnerja = customer.Sifra
-		  )`, masterDatabase, documentDatabase, bankDatabase), sql.Named("id", customerID))
+	databaseName := fmt.Sprintf("BIRO%s3", businessYear)
+	tx, err := repository.database.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin deleting customer: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	code, err := lockMasterRecordCode(ctx, tx, databaseName, "Partner", "Sifra", customerID)
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("customer RecNo %d was not found", customerID)
+	}
+	if err != nil {
+		return fmt.Errorf("lock customer for deletion: %w", err)
+	}
+	blocker, err := customerReferenceBlocker(ctx, tx, businessYear, code)
+	if err != nil {
+		return err
+	}
+	if blocker != "" {
+		return fmt.Errorf("customer %s cannot be deleted because %s", code.String, blocker)
+	}
+
+	result, err := tx.ExecContext(ctx, fmt.Sprintf(`DELETE FROM [%s].[dbo].[Partner] WHERE RecNo=@id`, databaseName),
+		sql.Named("id", customerID))
 	if err != nil {
 		return fmt.Errorf("delete customer: %w", err)
 	}
@@ -239,9 +262,43 @@ func (repository *CustomerRepository) Delete(ctx context.Context, businessYear s
 		return fmt.Errorf("check deleted customer: %w", err)
 	}
 	if affected != 1 {
-		return fmt.Errorf("customer has already been removed or is used on a document or bank transaction")
+		return fmt.Errorf("customer RecNo %d was not found", customerID)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit customer deletion: %w", err)
 	}
 	return nil
+}
+
+func customerReferenceBlocker(ctx context.Context, tx *sql.Tx, businessYear string, code sql.NullString) (string, error) {
+	documentDatabase := fmt.Sprintf("BIRO%s5", businessYear)
+	bankDatabase := fmt.Sprintf("BIRO%s1", businessYear)
+	query := fmt.Sprintf(`
+		SELECT CASE
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[Racuni] WITH (HOLDLOCK) WHERE SifraPartnerja=@code
+			) THEN 'it is used on an invoice'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[Dobropis] WITH (HOLDLOCK) WHERE SifraPartnerja=@code
+			) THEN 'it is used on a credit note'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[DobavniceIzdaja] WITH (HOLDLOCK) WHERE SifraPartnerja=@code
+			) THEN 'it is used on a delivery note'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[Predracuni] WITH (HOLDLOCK) WHERE SifraPartnerja=@code
+			) THEN 'it is used on a price quote'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[1]s].[dbo].[Dobava] WITH (HOLDLOCK) WHERE SifraDobavitelja=@code
+			) THEN 'it is used as a supplier on a goods receipt'
+			WHEN EXISTS (
+				SELECT 1 FROM [%[2]s].[dbo].[BankaZR] WITH (HOLDLOCK) WHERE SifraPartnerja=@code
+			) THEN 'it is used on a bank statement transaction'
+			ELSE '' END`, documentDatabase, bankDatabase)
+	var blocker string
+	if err := tx.QueryRowContext(ctx, query, sql.Named("code", code)).Scan(&blocker); err != nil {
+		return "", fmt.Errorf("check customer references: %w", err)
+	}
+	return blocker, nil
 }
 
 func trimmedCustomerString(value *string) *string {

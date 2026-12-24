@@ -71,14 +71,43 @@ func (repository *InventoryItemRepository) Save(ctx context.Context, businessYea
 	databaseName := fmt.Sprintf("BIRO%s3", businessYear)
 	arguments := []any{sql.Named("productCode", input.ProductCode), sql.Named("name", input.Name), sql.Named("unit", input.Unit), sql.Named("minimumStockLevel", input.MinimumStockLevel)}
 	if input.ID != nil && *input.ID > 0 {
+		tx, err := repository.database.BeginTx(ctx, nil)
+		if err != nil {
+			return nil, fmt.Errorf("begin updating inventory item: %w", err)
+		}
+		defer func() { _ = tx.Rollback() }()
+
+		oldCode, err := lockMasterRecordCode(ctx, tx, databaseName, "ArtikelNabava", "Artikel", *input.ID)
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("inventory item RecNo %d was not found", *input.ID)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("lock inventory item for update: %w", err)
+		}
+		if input.ProductCode != strings.TrimRight(oldCode.String, " ") {
+			usedOnReceipt, err := inventoryItemUsedOnReceipt(ctx, tx, businessYear, oldCode)
+			if err != nil {
+				return nil, err
+			}
+			if usedOnReceipt {
+				return nil, fmt.Errorf("inventory item %s code cannot be changed because it is used on a goods receipt", oldCode.String)
+			}
+		}
+
 		arguments = append(arguments, sql.Named("id", *input.ID))
-		result, err := repository.database.ExecContext(ctx, fmt.Sprintf(`UPDATE [%s].[dbo].[ArtikelNabava] SET Artikel=@productCode, Opis=@name, Enota=@unit, MinimalnaZaloga=@minimumStockLevel WHERE RecNo=@id`, databaseName), arguments...)
+		result, err := tx.ExecContext(ctx, fmt.Sprintf(`
+			UPDATE [%s].[dbo].[ArtikelNabava]
+			SET Artikel=@productCode, Opis=@name, Enota=@unit, MinimalnaZaloga=@minimumStockLevel
+			WHERE RecNo=@id`, databaseName), arguments...)
 		if err != nil {
 			return nil, fmt.Errorf("update inventory item: %w", err)
 		}
 		affected, err := result.RowsAffected()
 		if err != nil || affected != 1 {
 			return nil, fmt.Errorf("inventory item RecNo %d was not found", *input.ID)
+		}
+		if err := tx.Commit(); err != nil {
+			return nil, fmt.Errorf("commit inventory item update: %w", err)
 		}
 	} else {
 		_, err := repository.database.ExecContext(ctx, fmt.Sprintf(`INSERT INTO [%s].[dbo].[ArtikelNabava] (Artikel, Opis, Enota, MinimalnaZaloga) VALUES (@productCode, @name, @unit, @minimumStockLevel)`, databaseName), arguments...)
@@ -97,16 +126,30 @@ func (repository *InventoryItemRepository) Delete(ctx context.Context, businessY
 		return fmt.Errorf("inventoryItemId must be positive")
 	}
 
-	inventoryDatabase := fmt.Sprintf("BIRO%s3", businessYear)
-	receiptDatabase := fmt.Sprintf("BIRO%s5", businessYear)
-	result, err := repository.database.ExecContext(ctx, fmt.Sprintf(`
-		DELETE inventory
-		FROM [%s].[dbo].[ArtikelNabava] inventory
-		WHERE inventory.RecNo = @id
-		  AND NOT EXISTS (
-			SELECT 1 FROM [%s].[dbo].[DobavaSpecifikacija] receiptItem WITH (HOLDLOCK)
-			WHERE receiptItem.Artikel = inventory.Artikel AND ISNULL(receiptItem.Deleted, 0) = 0
-		  )`, inventoryDatabase, receiptDatabase), sql.Named("id", inventoryItemID))
+	databaseName := fmt.Sprintf("BIRO%s3", businessYear)
+	tx, err := repository.database.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin deleting inventory item: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	code, err := lockMasterRecordCode(ctx, tx, databaseName, "ArtikelNabava", "Artikel", inventoryItemID)
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("inventory item RecNo %d was not found", inventoryItemID)
+	}
+	if err != nil {
+		return fmt.Errorf("lock inventory item for deletion: %w", err)
+	}
+	usedOnReceipt, err := inventoryItemUsedOnReceipt(ctx, tx, businessYear, code)
+	if err != nil {
+		return err
+	}
+	if usedOnReceipt {
+		return fmt.Errorf("inventory item %s cannot be deleted because it is used on a goods receipt", code.String)
+	}
+
+	result, err := tx.ExecContext(ctx, fmt.Sprintf(`DELETE FROM [%s].[dbo].[ArtikelNabava] WHERE RecNo=@id`, databaseName),
+		sql.Named("id", inventoryItemID))
 	if err != nil {
 		return fmt.Errorf("delete inventory item: %w", err)
 	}
@@ -115,9 +158,26 @@ func (repository *InventoryItemRepository) Delete(ctx context.Context, businessY
 		return fmt.Errorf("check deleted inventory item: %w", err)
 	}
 	if affected != 1 {
-		return fmt.Errorf("inventory item has already been removed or is used on a goods receipt")
+		return fmt.Errorf("inventory item RecNo %d was not found", inventoryItemID)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit inventory item deletion: %w", err)
 	}
 	return nil
+}
+
+func inventoryItemUsedOnReceipt(ctx context.Context, tx *sql.Tx, businessYear string, code sql.NullString) (bool, error) {
+	receiptDatabase := fmt.Sprintf("BIRO%s5", businessYear)
+	query := fmt.Sprintf(`
+		SELECT CASE WHEN EXISTS (
+			SELECT 1 FROM [%s].[dbo].[DobavaSpecifikacija] WITH (HOLDLOCK)
+			WHERE Artikel=@code AND ISNULL(Deleted, 0)=0
+		) THEN 1 ELSE 0 END`, receiptDatabase)
+	var usedOnReceipt bool
+	if err := tx.QueryRowContext(ctx, query, sql.Named("code", code)).Scan(&usedOnReceipt); err != nil {
+		return false, fmt.Errorf("check inventory item references: %w", err)
+	}
+	return usedOnReceipt, nil
 }
 
 func (repository *InventoryItemRepository) Search(
