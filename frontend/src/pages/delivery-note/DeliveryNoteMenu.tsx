@@ -1,4 +1,4 @@
-import { Copy, Mail, PackageCheck, Printer, Receipt, Save, Trash2, Undo2 } from 'lucide-react'
+import { CalendarArrowUp, Copy, Mail, PackageCheck, Printer, Receipt, Save, Trash2, Undo2 } from 'lucide-react'
 import {
     Menubar,
     MenubarContent,
@@ -16,6 +16,7 @@ type Props = {
     canRevert: boolean
     canDuplicate: boolean
     canDelete: boolean
+    canMove: boolean
     isSaving: boolean
     isDuplicating: boolean
     onSave: () => void
@@ -24,6 +25,7 @@ type Props = {
     onRevert: () => void
     onDuplicate: () => void
     onDelete: () => void
+    onMove: () => void
     onConvertToInvoice: () => void
     onConvertToGoodsReceipt: () => void
 }
@@ -58,7 +60,7 @@ export default function DeliveryNoteMenu(props: Props) {
             </MenubarMenu>
             <MenubarMenu>
                 <MenubarTrigger>Edit</MenubarTrigger>
-                <MenubarContent className="min-w-44 whitespace-nowrap">
+                <MenubarContent className="w-max min-w-60 whitespace-nowrap">
                     <MenubarItem
                         disabled={!props.canRevert}
                         onClick={props.onRevert}
@@ -74,6 +76,9 @@ export default function DeliveryNoteMenu(props: Props) {
                     >
                         <Copy />
                         {props.isDuplicating ? 'Duplicating…' : 'Duplicate'}
+                    </MenubarItem>
+                    <MenubarItem disabled={!props.canMove} onClick={props.onMove}>
+                        <CalendarArrowUp />Move to business year
                     </MenubarItem>
                     <MenubarSeparator />
                     <MenubarItem variant="destructive" disabled={!props.canDelete} onClick={props.onDelete}>

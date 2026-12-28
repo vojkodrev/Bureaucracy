@@ -249,9 +249,128 @@ func (repository *DeliveryNoteRepository) Delete(ctx context.Context, businessYe
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	number, err := lockDeliveryNoteNumber(ctx, tx, databaseName, deliveryNoteID)
+	if err != nil {
+		return err
+	}
+	if err := deleteDeliveryNoteRows(ctx, tx, databaseName, deliveryNoteID, number); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit delivery note deletion: %w", err)
+	}
+	return nil
+}
+
+func (repository *DeliveryNoteRepository) Move(ctx context.Context, businessYear, targetBusinessYear string, deliveryNoteID int) (string, error) {
+	if !businessYearPattern.MatchString(businessYear) || !businessYearPattern.MatchString(targetBusinessYear) {
+		return "", fmt.Errorf("business year codes must contain only digits")
+	}
+	if businessYear == targetBusinessYear {
+		return "", fmt.Errorf("select a different business year")
+	}
+	if deliveryNoteID <= 0 {
+		return "", fmt.Errorf("deliveryNoteId must be positive")
+	}
+
+	sourceDatabase := fmt.Sprintf("BIRO%s5", businessYear)
+	targetDatabase := fmt.Sprintf("BIRO%s5", targetBusinessYear)
+	tx, err := repository.database.BeginTx(ctx, nil)
+	if err != nil {
+		return "", fmt.Errorf("begin moving delivery note: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var targetExists bool
+	if err := tx.QueryRowContext(ctx, `
+		SELECT CASE WHEN EXISTS (
+			SELECT 1 FROM [Birokrat].[dbo].[PoslovnaLeta] WITH (HOLDLOCK) WHERE Oznaka=@code
+		) THEN 1 ELSE 0 END`, sql.Named("code", targetBusinessYear)).Scan(&targetExists); err != nil {
+		return "", fmt.Errorf("find destination business year: %w", err)
+	}
+	if !targetExists {
+		return "", fmt.Errorf("destination business year %s was not found", targetBusinessYear)
+	}
+
+	number, err := lockDeliveryNoteNumber(ctx, tx, sourceDatabase, deliveryNoteID)
+	if err != nil {
+		return "", err
+	}
+	nextNumber, err := nextDeliveryNoteMoveNumber(ctx, tx, targetDatabase)
+	if err != nil {
+		return "", err
+	}
+
+	var numberInUse bool
+	err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT CASE WHEN EXISTS (
+			SELECT 1 FROM [%s].[dbo].[DobavniceIzdajaSpecifikacija] WITH (UPDLOCK, HOLDLOCK) WHERE Stevilka=@number
+		) THEN 1 ELSE 0 END`, targetDatabase), sql.Named("number", nextNumber)).Scan(&numberInUse)
+	if err != nil {
+		return "", fmt.Errorf("check destination delivery note items: %w", err)
+	}
+	if numberInUse {
+		return "", fmt.Errorf("delivery note items already use number %s in the destination business year", nextNumber)
+	}
+
+	if err := copyDeliveryNoteRows(ctx, tx, sourceDatabase, targetDatabase, "DobavniceIzdaja", "RecNo", deliveryNoteID, nextNumber); err != nil {
+		return "", fmt.Errorf("copy delivery note to destination business year: %w", err)
+	}
+	if err := copyDeliveryNoteRows(ctx, tx, sourceDatabase, targetDatabase, "DobavniceIzdajaSpecifikacija", "Stevilka", number, nextNumber); err != nil {
+		return "", fmt.Errorf("copy delivery note items to destination business year: %w", err)
+	}
+	if err := deleteDeliveryNoteRows(ctx, tx, sourceDatabase, deliveryNoteID, number); err != nil {
+		return "", err
+	}
+	if err := tx.Commit(); err != nil {
+		return "", fmt.Errorf("commit delivery note move: %w", err)
+	}
+	return nextNumber, nil
+}
+
+func nextDeliveryNoteMoveNumber(ctx context.Context, tx *sql.Tx, databaseName string) (string, error) {
+	var nextNumber string
+	var latestWidth int
+	err := tx.QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT TOP (1) CONVERT(varchar(20), number.NumericValue + 1), LEN(number.Code)
+		FROM [%s].[dbo].[DobavniceIzdaja] WITH (UPDLOCK, HOLDLOCK)
+		CROSS APPLY (VALUES (LTRIM(RTRIM(Stevilka)), TRY_CONVERT(bigint, Stevilka))) number(Code, NumericValue)
+		WHERE number.Code <> '' AND number.Code NOT LIKE '%%[^0-9]%%' AND number.NumericValue IS NOT NULL
+		ORDER BY number.NumericValue DESC, LEN(number.Code) DESC`, databaseName)).Scan(&nextNumber, &latestWidth)
+	if err == sql.ErrNoRows {
+		return "00001", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("allocate destination delivery note number: %w", err)
+	}
+	return strings.Repeat("0", max(0, max(5, latestWidth)-len(nextNumber))) + nextNumber, nil
+}
+
+func copyDeliveryNoteRows(ctx context.Context, tx *sql.Tx, sourceDatabase, targetDatabase, table, key string, value any, nextNumber string) error {
+	var columns string
+	if err := tx.QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT STRING_AGG(CONVERT(nvarchar(max), QUOTENAME(c.name)), N',')
+		FROM [%[1]s].sys.columns c
+		JOIN [%[1]s].sys.tables t ON t.object_id=c.object_id
+		JOIN [%[1]s].sys.schemas s ON s.schema_id=t.schema_id
+		WHERE s.name=N'dbo' AND t.name=@table
+			AND c.is_identity=0 AND c.is_computed=0 AND c.is_hidden=0
+			AND c.generated_always_type=0 AND c.system_type_id<>189 AND c.name<>N'Stevilka'`, sourceDatabase),
+		sql.Named("table", table)).Scan(&columns); err != nil {
+		return fmt.Errorf("read delivery note table columns: %w", err)
+	}
+	_, err := tx.ExecContext(ctx, fmt.Sprintf(`
+		INSERT INTO [%[1]s].[dbo].[%[2]s] (Stevilka, %[3]s)
+		SELECT @nextNumber, %[3]s FROM [%[4]s].[dbo].[%[2]s] WITH (UPDLOCK, HOLDLOCK)
+		WHERE [%[5]s]=@value`, targetDatabase, table, columns, sourceDatabase, key),
+		sql.Named("value", value), sql.Named("nextNumber", nextNumber))
+	return err
+}
+
+func lockDeliveryNoteNumber(ctx context.Context, tx *sql.Tx, databaseName string, deliveryNoteID int) (sql.NullString, error) {
 	var number sql.NullString
 	var sharedNumber bool
-	err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+	err := tx.QueryRowContext(ctx, fmt.Sprintf(`
 		SELECT note.Stevilka, CASE WHEN EXISTS (
 			SELECT 1 FROM [%[1]s].[dbo].[DobavniceIzdaja] other WITH (UPDLOCK, HOLDLOCK)
 			WHERE other.Stevilka=note.Stevilka AND other.RecNo<>note.RecNo
@@ -259,15 +378,18 @@ func (repository *DeliveryNoteRepository) Delete(ctx context.Context, businessYe
 		FROM [%[1]s].[dbo].[DobavniceIzdaja] note WITH (UPDLOCK, HOLDLOCK)
 		WHERE note.RecNo=@id`, databaseName), sql.Named("id", deliveryNoteID)).Scan(&number, &sharedNumber)
 	if err == sql.ErrNoRows {
-		return fmt.Errorf("delivery note RecNo %d was not found", deliveryNoteID)
+		return number, fmt.Errorf("delivery note RecNo %d was not found", deliveryNoteID)
 	}
 	if err != nil {
-		return fmt.Errorf("find delivery note for deletion: %w", err)
+		return number, fmt.Errorf("find delivery note: %w", err)
 	}
 	if sharedNumber {
-		return fmt.Errorf("delivery note %s cannot be deleted because another delivery note has the same number", number.String)
+		return number, fmt.Errorf("another delivery note has the same number %s", number.String)
 	}
+	return number, nil
+}
 
+func deleteDeliveryNoteRows(ctx context.Context, tx *sql.Tx, databaseName string, deliveryNoteID int, number sql.NullString) error {
 	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`
 		DELETE FROM [%s].[dbo].[DobavniceIzdajaSpecifikacija] WHERE Stevilka=@number`, databaseName),
 		sql.Named("number", number)); err != nil {
@@ -285,9 +407,6 @@ func (repository *DeliveryNoteRepository) Delete(ctx context.Context, businessYe
 	}
 	if affected != 1 {
 		return fmt.Errorf("delete delivery note RecNo %d affected %d rows", deliveryNoteID, affected)
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit delivery note deletion: %w", err)
 	}
 	return nil
 }

@@ -220,6 +220,19 @@ export async function deleteDeliveryNote(deliveryNoteId: number) {
     if (!result.data?.deleteDeliveryNote) throw new Error('Deleting delivery note failed')
 }
 
+export async function moveDeliveryNote(
+    deliveryNoteId: number,
+    targetBusinessYear: string,
+): Promise<string> {
+    const result = await postGraphql<{ data?: { moveDeliveryNote: string } }>(`
+        mutation MoveDeliveryNote($businessYear: String!, $deliveryNoteId: Int!, $targetBusinessYear: String!) {
+            moveDeliveryNote(businessYear: $businessYear, deliveryNoteId: $deliveryNoteId, targetBusinessYear: $targetBusinessYear)
+        }
+    `, { businessYear: getSelectedBusinessYear(), deliveryNoteId, targetBusinessYear })
+    if (!result.data?.moveDeliveryNote) throw new Error('Moving delivery note failed')
+    return result.data.moveDeliveryNote
+}
+
 export function deliveryNotePdfUrl(number: string): string {
     const url = new URL(graphqlUrl)
     url.pathname = `/api/delivery-notes/${encodeURIComponent(number)}/pdf`

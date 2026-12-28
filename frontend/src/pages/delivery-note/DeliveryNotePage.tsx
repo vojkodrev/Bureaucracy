@@ -21,6 +21,7 @@ import SaveBeforeConversionAlert from '../invoice/SaveBeforeConversionAlert'
 import DeliveryNoteAlert from './DeliveryNoteAlert'
 import DeliveryNoteGeneralInformation from './DeliveryNoteGeneralInformation'
 import DeliveryNoteMenu from './DeliveryNoteMenu'
+import DeliveryNoteMoveDialog from './DeliveryNoteMoveDialog'
 import DeliveryNoteNumberAlert from './DeliveryNoteNumberAlert'
 import DeliveryNoteSummary from './DeliveryNoteSummary'
 import { useDeliveryNoteDraft } from './hooks/useDeliveryNoteDraft'
@@ -29,6 +30,7 @@ import { useDeliveryNoteEmail } from './hooks/useDeliveryNoteEmail'
 import { useDeliveryNoteInvoiceConversion } from './hooks/useDeliveryNoteInvoiceConversion'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useDeliveryNoteLoader } from './hooks/useDeliveryNoteLoader'
+import { useDeliveryNoteMoveDialog } from './hooks/useDeliveryNoteMoveDialog'
 import { useRecordNumberNavigation } from '@/hooks/useRecordNumberNavigation'
 import { useDeliveryNoteNumberRefresh } from './hooks/useDeliveryNoteNumberRefresh'
 import { useDeliveryNotePrint } from './hooks/useDeliveryNotePrint'
@@ -39,6 +41,7 @@ import { useUnsavedDeliveryNoteGuard } from './hooks/useUnsavedDeliveryNoteGuard
 export default function DeliveryNotePage() {
     const { deliveryNoteNumber: routeNumber } = useParams()
     const navigate = useNavigate()
+    const moveDialog = useDeliveryNoteMoveDialog(routeNumber)
     const draftState = useDeliveryNoteDraft()
     const { draft, setDraft, setField } = draftState
     const goodsReceiptConversion = useGoodsReceiptConversionDialog(
@@ -234,6 +237,7 @@ export default function DeliveryNotePage() {
                     canEmail={print.canRequestPrint}
                     canRevert={revert.canRevert}
                     canDelete={deletion.canDelete}
+                    canMove={deletion.canDelete}
                     canDuplicate={
                         loader.deliveryNoteId != null
                         && !loader.isLoading
@@ -247,6 +251,7 @@ export default function DeliveryNotePage() {
                     onRevert={revert.requestRevert}
                     onDuplicate={() => { void duplicate.duplicate() }}
                     onDelete={deletion.requestDelete}
+                    onMove={moveDialog.openDialog}
                     onConvertToInvoice={() => requestConversion(invoiceConversion.convertToInvoice)}
                     onConvertToGoodsReceipt={() => requestConversion(goodsReceiptConversion.openDialog)}
                 />
@@ -256,6 +261,13 @@ export default function DeliveryNotePage() {
                         source="Delivery note"
                         items={draft.items}
                         allowNavigation={guard.allowNavigation}
+                    />
+                )}
+                {moveDialog.dialogProps && loader.deliveryNoteId != null && (
+                    <DeliveryNoteMoveDialog
+                        {...moveDialog.dialogProps}
+                        deliveryNoteId={loader.deliveryNoteId}
+                        hasUnsavedChanges={draftState.hasUnsavedChanges}
                     />
                 )}
                 <RecordNavigationLinks recordName="delivery note"

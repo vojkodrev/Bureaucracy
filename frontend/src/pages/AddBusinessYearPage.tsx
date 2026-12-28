@@ -1,31 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import BusinessYearSelect from '@/components/BusinessYearSelect'
 import ErrorAlert from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
-import {
-    Combobox,
-    ComboboxContent,
-    ComboboxEmpty,
-    ComboboxInput,
-    ComboboxItem,
-    ComboboxList,
-} from '@/components/ui/combobox'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
 import { createBusinessYear, fetchBusinessYearCodes } from '@/lib/business-year-api'
 import { toast } from '@/lib/toast'
 
-type SourceBusinessYearOption = {
-    code: string
-    label: string
-}
-
 export default function AddBusinessYearPage() {
     const navigate = useNavigate()
-    const [sourceOptions, setSourceOptions] = useState<SourceBusinessYearOption[] | null>(null)
+    const [sourceOptions, setSourceOptions] = useState<Awaited<ReturnType<typeof fetchBusinessYearCodes>> | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [createError, setCreateError] = useState<string | null>(null)
     const [isCreating, setIsCreating] = useState(false)
@@ -38,9 +26,7 @@ export default function AddBusinessYearPage() {
         void fetchBusinessYearCodes(controller.signal)
             .then((businessYears) => {
                 if (controller.signal.aborted) return
-                setSourceOptions(businessYears.flatMap(({ code, year }) =>
-                    code ? [{ code, label: `${code} — ${year ?? 'Unknown year'}` }] : [],
-                ))
+                setSourceOptions(businessYears.filter(({ code }) => code))
             })
             .catch((requestError: unknown) => {
                 if (controller.signal.aborted) return
@@ -112,30 +98,13 @@ export default function AddBusinessYearPage() {
                                 </Field>
                                 <Field>
                                     <FieldLabel htmlFor="business-year-derived-from">Derived from</FieldLabel>
-                                    <Combobox
-                                        items={sourceOptions ?? []}
+                                    <BusinessYearSelect
+                                        id="business-year-derived-from"
+                                        years={sourceOptions ?? []}
                                         name="derivedFrom"
                                         disabled={sourceDisabled}
-                                        required
-                                        itemToStringLabel={(option) => option.label}
-                                        itemToStringValue={(option) => option.code}
-                                    >
-                                        <ComboboxInput
-                                            id="business-year-derived-from"
-                                            disabled={sourceDisabled}
-                                            placeholder={isLoading ? 'Loading business years…' : 'Select a business year'}
-                                        />
-                                        <ComboboxContent>
-                                            <ComboboxEmpty>No business years found</ComboboxEmpty>
-                                            <ComboboxList>
-                                                {(option: SourceBusinessYearOption) => (
-                                                    <ComboboxItem key={option.code} value={option}>
-                                                        {option.label}
-                                                    </ComboboxItem>
-                                                )}
-                                            </ComboboxList>
-                                        </ComboboxContent>
-                                    </Combobox>
+                                        loading={isLoading}
+                                    />
                                 </Field>
                             </fieldset>
                         </FieldGroup>

@@ -95,6 +95,10 @@ func (r *mutationResolver) DeleteDeliveryNote(ctx context.Context, businessYear 
 	return err == nil, err
 }
 
+func (r *mutationResolver) MoveDeliveryNote(ctx context.Context, businessYear string, deliveryNoteID int, targetBusinessYear string) (string, error) {
+	return r.DeliveryNotes.Move(ctx, businessYear, targetBusinessYear, deliveryNoteID)
+}
+
 // SaveProduct is the resolver for the saveProduct field.
 func (r *mutationResolver) SaveProduct(ctx context.Context, businessYear string, product model.ProductInput) (*Product, error) {
 	return r.Products.Save(ctx, businessYear, product)
