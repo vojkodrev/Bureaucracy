@@ -1,4 +1,5 @@
 import { getSelectedBusinessYear } from '@/lib/business-year'
+import { optionalDate } from '@/lib/dates'
 import { postGraphql } from '@/lib/graphql'
 import { defaultPage, defaultPageSize, maximumPageSize, positiveInteger } from '@/lib/pagination'
 import type { PriceQuotePage, PriceQuoteSearchCriteria } from './types'
@@ -34,7 +35,8 @@ export async function fetchPriceQuotes(
         businessYear: getSelectedBusinessYear(),
         quoteNumber: optional(search.quoteNumber), customerId: optional(search.customerId),
         customerName: optional(search.customerName), productCode: optional(search.productCode),
-        productName: optional(search.productName), issuedFrom: optional(search.from), issuedTo: optional(search.to),
+        productName: optional(search.productName),
+        issuedFrom: optionalDate(search.from), issuedTo: optionalDate(search.to),
         sortBy: optional(search.sortBy), sortDirection: optional(search.sortDirection),
         page: positiveInteger(search.page, defaultPage),
         pageSize: Math.min(positiveInteger(search.pageSize, defaultPageSize), maximumPageSize),

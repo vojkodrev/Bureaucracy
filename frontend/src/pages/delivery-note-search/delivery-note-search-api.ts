@@ -1,4 +1,5 @@
 import { getSelectedBusinessYear } from '@/lib/business-year'
+import { optionalDate } from '@/lib/dates'
 import { postGraphql } from '@/lib/graphql'
 import { nextPaddedNumber } from '@/lib/numbers'
 import {
@@ -123,8 +124,8 @@ export async function fetchDeliveryNotes(
         customerName: optional(search.customerName),
         productCode: optional(search.productCode),
         productName: optional(search.productName),
-        issuedFrom: optional(search.from),
-        issuedTo: optional(search.to),
+        issuedFrom: optionalDate(search.from),
+        issuedTo: optionalDate(search.to),
         sortBy: optional(search.sortBy),
         sortDirection: optional(search.sortDirection),
         page: positiveInteger(search.page, defaultPage),
