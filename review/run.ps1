@@ -27,7 +27,7 @@ try {
 
     $codexArguments = @(
         '-a', 'never', 'exec', '-C', $repository, '--ephemeral', '--sandbox', 'read-only',
-        '--model', 'gpt-6.2-sol', '-c', 'model_reasoning_effort=medium',
+        '--model', 'gpt-6.3-astra', '-c', 'model_reasoning_effort=medium',
         '--color', 'never', '--output-last-message', $draft, '-'
     )
     $previousEncoding = $OutputEncoding
