@@ -1,7 +1,6 @@
 import ErrorAlert from "@/components/ErrorAlert";
 import { ComponentMode } from "@/lib/component-mode";
 import type { InventoryItem } from "@/lib/inventory-item-types";
-import { useInventoryItemGoodsReceiptCounts } from "./hooks/useInventoryItemGoodsReceiptCounts";
 import { useInventoryItemSearchResults } from "./hooks/useInventoryItemSearchResults";
 import { useInventoryItemSearchState } from "./hooks/useInventoryItemSearchState";
 import InventoryItemSearchForm from "./InventoryItemSearchForm";
@@ -27,10 +26,6 @@ export default function InventoryItemSearch({
         search,
         searchKey,
         similarName,
-    );
-    const goodsReceiptCounts = useInventoryItemGoodsReceiptCounts(
-        itemPage,
-        searchKey,
     );
 
     return (
@@ -62,9 +57,6 @@ export default function InventoryItemSearch({
                     isLoading={isLoading}
                     mode={mode}
                     showSearchFields={showSearchFields}
-                    goodsReceiptCounts={goodsReceiptCounts.counts}
-                    goodsReceiptCountsLoading={goodsReceiptCounts.isLoading}
-                    goodsReceiptCountsError={goodsReceiptCounts.error}
                     onPageChange={(page) =>
                         searchState.changePage(page, itemPage?.pageSize)
                     }

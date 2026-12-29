@@ -5,6 +5,7 @@ export type InventoryItem = {
     unit: string | null
     minimumStockLevel: number | null
     currentStock: number | null
+    goodsReceiptCount: number | null
 }
 
 export type InventoryItemPage = {

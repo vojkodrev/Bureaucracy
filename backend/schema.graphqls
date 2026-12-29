@@ -515,11 +515,7 @@ type InventoryItem {
   unit: String
   minimumStockLevel: Float
   currentStock: Float
-}
-
-type InventoryItemGoodsReceiptCount {
-  productCode: String!
-  goodsReceiptCount: Int!
+  goodsReceiptCount: Int
 }
 
 type InventoryItemPage {
@@ -843,11 +839,6 @@ type Query {
   ): InventoryItemPage!
 
   inventoryItem(businessYear: String!, inventoryItemCode: String!): InventoryItem
-
-  inventoryItemGoodsReceiptCounts(
-    businessYear: String!
-    inventoryItemCodes: [String!]!
-  ): [InventoryItemGoodsReceiptCount!]!
 
   productInvoiceCounts(
     businessYear: String!

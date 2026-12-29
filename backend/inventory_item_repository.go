@@ -215,12 +215,12 @@ func (repository *InventoryItemRepository) Search(
 		sql.Named("inventoryItemName", lib.WordsLikePattern(inventoryItemName)),
 	}
 	if similaritySearch == "" {
-		return repository.searchInventoryItemsNormally(
-			ctx, databaseName, arguments, orderBy, page, pageSize,
+		return repository.searchInventoryItems(
+			ctx, databaseName, fmt.Sprintf("BIRO%s5", businessYear), arguments, orderBy, page, pageSize,
 		)
 	}
 	return repository.searchInventoryItemsBySimilarity(
-		ctx, databaseName, arguments, orderBy, *similarName,
+		ctx, databaseName, fmt.Sprintf("BIRO%s5", businessYear), arguments, orderBy, *similarName,
 		similarityDistanceLimit(similaritySearch), sortBy != nil, page, pageSize,
 	)
 }
@@ -256,6 +256,19 @@ func (repository *InventoryItemRepository) SearchLowStock(
 	)
 }
 
+func inventoryStockJoin(receiptDatabase string) string {
+	return fmt.Sprintf(`LEFT JOIN (
+			SELECT item.Artikel AS ProductCode, COUNT(DISTINCT receipt.RecNo) AS GoodsReceiptCount,
+			       SUM(COALESCE(item.Kolicina, 0)) AS CurrentStock
+			FROM [%s].[dbo].[DobavaSpecifikacija] item
+			INNER JOIN [%s].[dbo].[Dobava] receipt
+				ON receipt.Stevilka = item.Stevilka
+				AND ISNULL(receipt.MPO, '') = ISNULL(item.MPO, '')
+			WHERE ISNULL(item.Deleted, 0) = 0
+			GROUP BY item.Artikel
+		) stock ON stock.ProductCode = inventory.Artikel`, receiptDatabase, receiptDatabase)
+}
+
 func (repository *InventoryItemRepository) searchLowStockInventoryItems(
 	ctx context.Context,
 	inventoryDatabase string,
@@ -272,20 +285,12 @@ func (repository *InventoryItemRepository) searchLowStockInventoryItems(
 	}
 	fromAndFilters := fmt.Sprintf(`
 		FROM [%s].[dbo].[ArtikelNabava] inventory
-		LEFT JOIN (
-			SELECT item.Artikel AS ProductCode, SUM(COALESCE(item.Kolicina, 0)) AS CurrentStock
-			FROM [%s].[dbo].[DobavaSpecifikacija] item
-			INNER JOIN [%s].[dbo].[Dobava] receipt
-				ON receipt.Stevilka = item.Stevilka
-				AND ISNULL(receipt.MPO, '') = ISNULL(item.MPO, '')
-			WHERE ISNULL(item.Deleted, 0) = 0
-			GROUP BY item.Artikel
-		) stock ON stock.ProductCode = inventory.Artikel
+		%s
 		WHERE (@inventoryItemCode = '' OR inventory.Artikel LIKE @inventoryItemCode ESCAPE '\')
 		  AND (@inventoryItemName = '' OR inventory.Opis LIKE @inventoryItemName ESCAPE '\')
 		  AND inventory.MinimalnaZaloga > 0
 		  AND COALESCE(stock.CurrentStock, 0) <= inventory.MinimalnaZaloga * 1.2`,
-		inventoryDatabase, receiptDatabase, receiptDatabase)
+		inventoryDatabase, inventoryStockJoin(receiptDatabase))
 
 	var totalCount int
 	if err := repository.database.QueryRowContext(ctx,
@@ -299,7 +304,7 @@ func (repository *InventoryItemRepository) searchLowStockInventoryItems(
 	)
 	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
 		SELECT inventory.RecNo, inventory.Artikel, inventory.Opis, inventory.Enota,
-		       inventory.MinimalnaZaloga, COALESCE(stock.CurrentStock, 0)
+		       inventory.MinimalnaZaloga, COALESCE(stock.CurrentStock, 0), COALESCE(stock.GoodsReceiptCount, 0)
 		%s
 		ORDER BY %s
 		OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`, fromAndFilters, orderBy), arguments...)
@@ -312,7 +317,7 @@ func (repository *InventoryItemRepository) searchLowStockInventoryItems(
 	for rows.Next() {
 		item := &InventoryItem{}
 		if err := rows.Scan(&item.ID, &item.ProductCode, &item.Name, &item.Unit,
-			&item.MinimumStockLevel, &item.CurrentStock); err != nil {
+			&item.MinimumStockLevel, &item.CurrentStock, &item.GoodsReceiptCount); err != nil {
 			return nil, fmt.Errorf("scan inventory item near minimum stock: %w", err)
 		}
 		items = append(items, item)
@@ -328,9 +333,10 @@ func (repository *InventoryItemRepository) searchLowStockInventoryItems(
 		PageSize: pageSize, TotalPages: totalPages}, nil
 }
 
-func (repository *InventoryItemRepository) searchInventoryItemsNormally(
+func (repository *InventoryItemRepository) searchInventoryItems(
 	ctx context.Context,
 	databaseName string,
+	receiptDatabase string,
 	arguments []any,
 	orderBy string,
 	page int,
@@ -353,12 +359,13 @@ func (repository *InventoryItemRepository) searchInventoryItemsNormally(
 		sql.Named("pageSize", pageSize),
 	)
 	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
-		SELECT RecNo, Artikel, Opis, Enota, MinimalnaZaloga
-		FROM [%s].[dbo].[ArtikelNabava]
+		SELECT RecNo, Artikel, Opis, Enota, MinimalnaZaloga, COALESCE(stock.GoodsReceiptCount, 0)
+		FROM [%s].[dbo].[ArtikelNabava] inventory
+		%s
 		WHERE (@inventoryItemCode = '' OR Artikel LIKE @inventoryItemCode ESCAPE '\')
 		  AND (@inventoryItemName = '' OR Opis LIKE @inventoryItemName ESCAPE '\')
 		ORDER BY %s
-		OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`, databaseName, orderBy),
+		OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`, databaseName, inventoryStockJoin(receiptDatabase), orderBy),
 		arguments...,
 	)
 	if err != nil {
@@ -384,6 +391,7 @@ func (repository *InventoryItemRepository) searchInventoryItemsNormally(
 func (repository *InventoryItemRepository) searchInventoryItemsBySimilarity(
 	ctx context.Context,
 	databaseName string,
+	receiptDatabase string,
 	arguments []any,
 	orderBy string,
 	similarName string,
@@ -396,8 +404,7 @@ func (repository *InventoryItemRepository) searchInventoryItemsBySimilarity(
 		sql.Named("similarName", similarName),
 		sql.Named("maximumDistance", maximumDistance),
 	)
-	fromAndFilters := `
-		FROM [dbo].[ArtikelNabava]
+	similarityFilters := `
 		CROSS APPLY (VALUES (
 			LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
 				LTRIM(RTRIM(@similarName)), ' ', ''), '-', ''), '_', ''), '.', ''), '/', ''), '\', '')),
@@ -414,7 +421,7 @@ func (repository *InventoryItemRepository) searchInventoryItemsBySimilarity(
 
 	var totalCount int
 	err := repository.database.QueryRowContext(ctx,
-		fmt.Sprintf("USE [%s]; SELECT COUNT(*) %s", databaseName, fromAndFilters),
+		fmt.Sprintf("USE [%s]; SELECT COUNT(*) FROM [dbo].[ArtikelNabava] %s", databaseName, similarityFilters),
 		arguments...,
 	).Scan(&totalCount)
 	if err != nil {
@@ -431,11 +438,13 @@ func (repository *InventoryItemRepository) searchInventoryItemsBySimilarity(
 	)
 	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
 		USE [%s];
-		SELECT RecNo, Artikel, Opis, Enota, MinimalnaZaloga
+		SELECT RecNo, Artikel, Opis, Enota, MinimalnaZaloga, COALESCE(stock.GoodsReceiptCount, 0)
+		FROM [dbo].[ArtikelNabava] inventory
+		%s
 		%s
 		ORDER BY %s
 		OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`,
-		databaseName, fromAndFilters, resultOrderBy), arguments...)
+		databaseName, inventoryStockJoin(receiptDatabase), similarityFilters, resultOrderBy), arguments...)
 	if err != nil {
 		return nil, fmt.Errorf("search similar inventory items: %w", err)
 	}
@@ -458,7 +467,7 @@ func scanInventoryItems(rows *sql.Rows) ([]*InventoryItem, error) {
 	for rows.Next() {
 		item := &InventoryItem{}
 		if err := rows.Scan(&item.ID, &item.ProductCode, &item.Name, &item.Unit,
-			&item.MinimumStockLevel); err != nil {
+			&item.MinimumStockLevel, &item.GoodsReceiptCount); err != nil {
 			return nil, fmt.Errorf("scan inventory item: %w", err)
 		}
 		items = append(items, item)

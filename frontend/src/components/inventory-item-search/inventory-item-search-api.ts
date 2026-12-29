@@ -15,16 +15,6 @@ type SearchInventoryItemsResponse = {
     errors?: { message: string }[]
 }
 
-type InventoryItemGoodsReceiptCountsResponse = {
-    data?: {
-        inventoryItemGoodsReceiptCounts: {
-            productCode: string
-            goodsReceiptCount: number
-        }[]
-    }
-    errors?: { message: string }[]
-}
-
 const itemListQuery = `
     query SearchInventoryItems(
         $businessYear: String!
@@ -46,7 +36,7 @@ const itemListQuery = `
             page: $page
             pageSize: $pageSize
         ) {
-            items { id productCode name unit minimumStockLevel currentStock }
+            items { id productCode name unit minimumStockLevel currentStock goodsReceiptCount }
             totalCount
             page
             pageSize
@@ -74,7 +64,7 @@ const lowStockQuery = `
             page: $page
             pageSize: $pageSize
         ) {
-            items { id productCode name unit minimumStockLevel currentStock }
+            items { id productCode name unit minimumStockLevel currentStock goodsReceiptCount }
             totalCount
             page
             pageSize
@@ -127,29 +117,4 @@ function searchVariables(search: InventoryItemSearchCriteria) {
             maximumPageSize,
         ),
     }
-}
-
-const inventoryItemGoodsReceiptCountsQuery = `
-    query InventoryItemGoodsReceiptCounts($businessYear: String!, $inventoryItemCodes: [String!]!) {
-        inventoryItemGoodsReceiptCounts(businessYear: $businessYear, inventoryItemCodes: $inventoryItemCodes) {
-            productCode
-            goodsReceiptCount
-        }
-    }
-`
-
-export async function fetchInventoryItemGoodsReceiptCounts(
-    inventoryItemCodes: string[],
-    signal?: AbortSignal,
-): Promise<Record<string, number>> {
-    const result = await postGraphql<InventoryItemGoodsReceiptCountsResponse>(
-        inventoryItemGoodsReceiptCountsQuery,
-        { businessYear: getSelectedBusinessYear(), inventoryItemCodes },
-        signal,
-    )
-    return Object.fromEntries(
-        (result.data?.inventoryItemGoodsReceiptCounts ?? []).map(
-            ({ productCode, goodsReceiptCount }) => [productCode, goodsReceiptCount],
-        ),
-    )
 }

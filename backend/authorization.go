@@ -20,7 +20,7 @@ var storageGraphQLFields = map[string]struct{}{
 	"goodsReceipt": {}, "goodsReceiptStorages": {}, "latestInventoryItemPhotos": {},
 	"inventoryItem": {}, "product": {}, "productInvoiceCounts": {}, "searchGoodsReceipts": {},
 	"searchInventoryItems": {}, "searchLowStockInventoryItems": {},
-	"inventoryItemGoodsReceiptCounts": {}, "searchProducts": {},
+	"searchProducts": {},
 	"searchPurchasePredictions": {}, "purchasePredictionSnapshots": {}, "taxCodes": {},
 	"saveGoodsReceipt": {}, "saveInventoryItem": {}, "deleteInventoryItem": {},
 }

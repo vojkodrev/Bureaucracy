@@ -14,9 +14,6 @@ type Props = {
     isLoading: boolean;
     mode: ComponentMode;
     showSearchFields: boolean;
-    goodsReceiptCounts: Record<string, number>;
-    goodsReceiptCountsLoading: boolean;
-    goodsReceiptCountsError: boolean;
     onPageChange: (page: number) => void;
     onPageSizeChange: (pageSize: number) => void;
     onSort: (sortBy: InventoryItemSortColumn) => void;
@@ -25,7 +22,6 @@ type Props = {
 
 export default function InventoryItemListResults({
     search, itemPage, items, isLoading, mode, showSearchFields,
-    goodsReceiptCounts, goodsReceiptCountsLoading, goodsReceiptCountsError,
     onPageChange, onPageSizeChange, onSort, onInventoryItemSelect,
 }: Props) {
     const hasLinkedRows = mode !== ComponentMode.Dialog;
@@ -74,8 +70,7 @@ export default function InventoryItemListResults({
                             <SearchResultCell to={to} linkLabel={label}>{item.unit ?? "—"}</SearchResultCell>
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{item.minimumStockLevel?.toLocaleString("en-IE") ?? "—"}</SearchResultCell>
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">
-                                {goodsReceiptCountsLoading ? "…" : goodsReceiptCountsError ? "—"
-                                    : item.productCode ? goodsReceiptCounts[item.productCode] ?? 0 : 0}
+                                {item.goodsReceiptCount}
                             </SearchResultCell>
                         </TableRow>
                     );
