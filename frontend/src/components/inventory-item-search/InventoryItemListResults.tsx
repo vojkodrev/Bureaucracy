@@ -1,7 +1,7 @@
 import SearchResultCell from "@/components/SearchResultCell";
 import Pager from "@/components/Pager";
 import SortableTableHead from "@/components/SortableTableHead";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { ComponentMode } from "@/lib/component-mode";
 import type { InventoryItem, InventoryItemPage } from "@/lib/inventory-item-types";
 import { inventoryItemSortColumns } from "./inventory-item-search-columns";
@@ -25,7 +25,7 @@ export default function InventoryItemListResults({
     onPageChange, onPageSizeChange, onSort, onInventoryItemSelect,
 }: Props) {
     const hasLinkedRows = mode !== ComponentMode.Dialog;
-    const columnCount = inventoryItemSortColumns.length + 1;
+    const columnCount = inventoryItemSortColumns.length;
     const firstItem = itemPage && itemPage.totalCount > 0
         ? (itemPage.page - 1) * itemPage.pageSize + 1 : 0;
     const lastItem = itemPage
@@ -46,7 +46,6 @@ export default function InventoryItemListResults({
                         direction={search.sortBy === key ? search.sortDirection : ""}
                         alignRight={alignRight} onSort={() => onSort(key)} />
                 ))}
-                <TableHead className="text-right">Goods receipts</TableHead>
             </TableRow></TableHeader>
             <TableBody>
                 {isLoading && !items.length && <EmptyRow columns={columnCount}>Loading inventory items…</EmptyRow>}

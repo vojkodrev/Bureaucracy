@@ -3,6 +3,7 @@ export type InventoryItemSortColumn =
     | 'name'
     | 'unit'
     | 'minimumStockLevel'
+    | 'goodsReceiptCount'
 
 export type InventoryItemSearchCriteria = {
     inventoryItemCode: string

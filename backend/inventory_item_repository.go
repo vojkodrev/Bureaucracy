@@ -304,7 +304,7 @@ func (repository *InventoryItemRepository) searchLowStockInventoryItems(
 	)
 	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
 		SELECT inventory.RecNo, inventory.Artikel, inventory.Opis, inventory.Enota,
-		       inventory.MinimalnaZaloga, COALESCE(stock.CurrentStock, 0), COALESCE(stock.GoodsReceiptCount, 0)
+		       inventory.MinimalnaZaloga, COALESCE(stock.CurrentStock, 0), COALESCE(stock.GoodsReceiptCount, 0) AS GoodsReceiptCount
 		%s
 		ORDER BY %s
 		OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`, fromAndFilters, orderBy), arguments...)
@@ -359,7 +359,7 @@ func (repository *InventoryItemRepository) searchInventoryItems(
 		sql.Named("pageSize", pageSize),
 	)
 	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
-		SELECT RecNo, Artikel, Opis, Enota, MinimalnaZaloga, COALESCE(stock.GoodsReceiptCount, 0)
+		SELECT RecNo, Artikel, Opis, Enota, MinimalnaZaloga, COALESCE(stock.GoodsReceiptCount, 0) AS GoodsReceiptCount
 		FROM [%s].[dbo].[ArtikelNabava] inventory
 		%s
 		WHERE (@inventoryItemCode = '' OR Artikel LIKE @inventoryItemCode ESCAPE '\')
@@ -438,7 +438,7 @@ func (repository *InventoryItemRepository) searchInventoryItemsBySimilarity(
 	)
 	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
 		USE [%s];
-		SELECT RecNo, Artikel, Opis, Enota, MinimalnaZaloga, COALESCE(stock.GoodsReceiptCount, 0)
+		SELECT RecNo, Artikel, Opis, Enota, MinimalnaZaloga, COALESCE(stock.GoodsReceiptCount, 0) AS GoodsReceiptCount
 		FROM [dbo].[ArtikelNabava] inventory
 		%s
 		%s
@@ -491,6 +491,7 @@ func inventoryItemOrderBy(sortBy *string, sortDirection *string) (string, error)
 		"name":              "Opis",
 		"unit":              "Enota",
 		"minimumStockLevel": "MinimalnaZaloga",
+		"goodsReceiptCount": "GoodsReceiptCount",
 	}
 	column, ok := columns[*sortBy]
 	if !ok {

@@ -47,7 +47,6 @@ export default function InventoryItemLowStockResults({
                         alignRight={alignRight} onSort={() => onSort(key)} />
                 ))}
                 <TableHead className="text-right">Current stock</TableHead>
-                <TableHead className="text-right">Goods receipts</TableHead>
                 <TableHead>Status</TableHead>
             </TableRow></TableHeader>
             <TableBody>
@@ -75,8 +74,8 @@ export default function InventoryItemLowStockResults({
                             <SearchResultCell to={to} linkLabel={label}>{item.name ?? "—"}</SearchResultCell>
                             <SearchResultCell to={to} linkLabel={label}>{item.unit ?? "—"}</SearchResultCell>
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{minimumStock.toLocaleString("en-IE")}</SearchResultCell>
-                            <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{currentStock.toLocaleString("en-IE")}</SearchResultCell>
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{item.goodsReceiptCount}</SearchResultCell>
+                            <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{currentStock.toLocaleString("en-IE")}</SearchResultCell>
                             <SearchResultCell to={to} linkLabel={label}>
                                 <Alert
                                     variant={currentStock < minimumStock ? "destructive" : "warning"}
@@ -96,5 +95,5 @@ export default function InventoryItemLowStockResults({
 }
 
 function EmptyRow({ children }: { children: React.ReactNode }) {
-    return <TableRow><TableCell colSpan={inventoryItemSortColumns.length + 3} className="h-24 text-center text-muted-foreground">{children}</TableCell></TableRow>;
+    return <TableRow><TableCell colSpan={inventoryItemSortColumns.length + 2} className="h-24 text-center text-muted-foreground">{children}</TableCell></TableRow>;
 }
