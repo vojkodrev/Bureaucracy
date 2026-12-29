@@ -13,4 +13,5 @@ export const productSortColumns: {
     { key: 'grossPrice', label: 'Gross price', alignRight: true, containsPricing: true },
     { key: 'taxCode', label: 'Tax code', containsPricing: true },
     { key: 'taxRate', label: 'Tax rate', alignRight: true, containsPricing: true },
+    { key: 'invoiceCount', label: 'Invoices', alignRight: true },
 ]

@@ -6,6 +6,7 @@ export type ProductSortColumn =
     | 'grossPrice'
     | 'taxCode'
     | 'taxRate'
+    | 'invoiceCount'
 
 export type SortDirection = 'asc' | 'desc'
 

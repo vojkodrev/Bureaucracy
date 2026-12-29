@@ -474,9 +474,8 @@ func (r *queryResolver) InventoryItem(ctx context.Context, businessYear string, 
 	return r.InventoryItems.GetByCode(ctx, businessYear, inventoryItemCode)
 }
 
-// ProductInvoiceCounts is the resolver for the productInvoiceCounts field.
-func (r *queryResolver) ProductInvoiceCounts(ctx context.Context, businessYear string, productCodes []string) ([]*ProductInvoiceCount, error) {
-	return r.Products.InvoiceCounts(ctx, businessYear, productCodes)
+func (r *queryResolver) ProductInvoiceCount(ctx context.Context, businessYear string, productCode string) (int, error) {
+	return r.Products.InvoiceCount(ctx, businessYear, productCode)
 }
 
 // TaxCodes is the resolver for the taxCodes field.

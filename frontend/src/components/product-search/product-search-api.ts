@@ -16,13 +16,6 @@ type SearchProductsResponse = {
     errors?: { message: string }[]
 }
 
-type ProductInvoiceCountsResponse = {
-    data?: {
-        productInvoiceCounts: { productCode: string, invoiceCount: number }[]
-    }
-    errors?: { message: string }[]
-}
-
 function searchProductsQuery() {
     const pricingFields = isStorageOnlyUser() ? '' : 'netPrice grossPrice taxRate taxCode'
     return `
@@ -51,6 +44,7 @@ function searchProductsQuery() {
                 productCode
                 name
                 unit
+                invoiceCount
                 ${pricingFields}
             }
             totalCount
@@ -61,15 +55,6 @@ function searchProductsQuery() {
     }
 `
 }
-
-const productInvoiceCountsQuery = `
-    query ProductInvoiceCounts($businessYear: String!, $productCodes: [String!]!) {
-        productInvoiceCounts(businessYear: $businessYear, productCodes: $productCodes) {
-            productCode
-            invoiceCount
-        }
-    }
-`
 
 export async function fetchProductSearch(
     search: ProductSearchForm,
@@ -90,18 +75,4 @@ export async function fetchProductSearch(
         ),
     }, signal)
     return result.data?.searchProducts ?? null
-}
-
-export async function fetchProductInvoiceCounts(
-    productCodes: string[],
-    signal?: AbortSignal,
-): Promise<Record<string, number>> {
-    const result = await postGraphql<ProductInvoiceCountsResponse>(productInvoiceCountsQuery, {
-        businessYear: getSelectedBusinessYear(), productCodes,
-    }, signal)
-    return Object.fromEntries(
-        (result.data?.productInvoiceCounts ?? []).map(
-            ({ productCode, invoiceCount }) => [productCode, invoiceCount],
-        ),
-    )
 }

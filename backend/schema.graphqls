@@ -465,11 +465,7 @@ type Product {
   grossPrice: Float
   taxRate: Float
   taxCode: String
-}
-
-type ProductInvoiceCount {
-  productCode: String!
-  invoiceCount: Int!
+  invoiceCount: Int
 }
 
 type ProductPage {
@@ -840,10 +836,7 @@ type Query {
 
   inventoryItem(businessYear: String!, inventoryItemCode: String!): InventoryItem
 
-  productInvoiceCounts(
-    businessYear: String!
-    productCodes: [String!]!
-  ): [ProductInvoiceCount!]!
+  productInvoiceCount(businessYear: String!, productCode: String!): Int!
 
   taxCodes(businessYear: String!): [TaxCode!]!
 }

@@ -8,6 +8,7 @@ export type Product = {
     grossPrice: number | null
     taxRate: number | null
     taxCode: string | null
+    invoiceCount?: number | null
 }
 
 export type ProductPage = {

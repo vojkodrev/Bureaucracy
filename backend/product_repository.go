@@ -276,22 +276,29 @@ func (repository *ProductRepository) Search(
 	}
 
 	databaseName := fmt.Sprintf("BIRO%s3", businessYear)
+	invoiceJoin := fmt.Sprintf(`LEFT JOIN (
+			SELECT Artikel AS ProductCode, COUNT(DISTINCT Stevilka) AS InvoiceCount
+			FROM [BIRO%s5].[dbo].[RacuniSpecifikacija]
+			WHERE ISNULL(Deleted, 0) = 0
+			GROUP BY Artikel
+		) invoices ON invoices.ProductCode = product.Artikel`, businessYear)
 	queryArguments := []any{
 		sql.Named("productCode", lib.OptionalLikePattern(productCode)),
 		sql.Named("productName", lib.WordsLikePattern(productName)),
 	}
 
 	if similaritySearch == "" {
-		return repository.searchProductsNormally(ctx, databaseName, queryArguments, orderBy, page, pageSize)
+		return repository.searchProducts(ctx, databaseName, invoiceJoin, queryArguments, orderBy, page, pageSize)
 	}
 
-	return repository.searchProductsBySimilarity(ctx, databaseName, queryArguments, orderBy,
+	return repository.searchProductsBySimilarity(ctx, databaseName, invoiceJoin, queryArguments, orderBy,
 		*similarName, similarityDistanceLimit(similaritySearch), sortBy != nil, page, pageSize)
 }
 
-func (repository *ProductRepository) searchProductsNormally(
+func (repository *ProductRepository) searchProducts(
 	ctx context.Context,
 	databaseName string,
+	invoiceJoin string,
 	queryArguments []any,
 	orderBy string,
 	page int,
@@ -323,12 +330,14 @@ func (repository *ProductRepository) searchProductsNormally(
 			CenaBrezDavka,
 			CenaZDavkom,
 			CAST(Davek AS float),
-			SifraDavka
-		FROM [%s].[dbo].[Artikel]
+			SifraDavka,
+			COALESCE(invoices.InvoiceCount, 0) AS InvoiceCount
+		FROM [%s].[dbo].[Artikel] product
+		%s
 		WHERE (@productCode = '' OR Artikel LIKE @productCode ESCAPE '\')
 		  AND (@productName = '' OR Opis LIKE @productName ESCAPE '\')
 		ORDER BY %s
-		OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`, databaseName, orderBy),
+		OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`, databaseName, invoiceJoin, orderBy),
 		queryArguments...,
 	)
 	if err != nil {
@@ -348,7 +357,7 @@ func (repository *ProductRepository) searchProductsNormally(
 			&product.NetPrice,
 			&product.GrossPrice,
 			&product.TaxRate,
-			&product.TaxCode,
+			&product.TaxCode, &product.InvoiceCount,
 		); err != nil {
 			return nil, fmt.Errorf("scan product: %w", err)
 		}
@@ -375,6 +384,7 @@ func (repository *ProductRepository) searchProductsNormally(
 func (repository *ProductRepository) searchProductsBySimilarity(
 	ctx context.Context,
 	databaseName string,
+	invoiceJoin string,
 	queryArguments []any,
 	orderBy string,
 	similarName string,
@@ -424,8 +434,10 @@ func (repository *ProductRepository) searchProductsBySimilarity(
 	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
 		USE [%s];
 		SELECT RecNo, Artikel, Opis, BarKoda, Enota, CenaBrezDavka,
-			CenaZDavkom, CAST(Davek AS float), SifraDavka
-		FROM [dbo].[Artikel]
+			CenaZDavkom, CAST(Davek AS float), SifraDavka,
+			COALESCE(invoices.InvoiceCount, 0) AS InvoiceCount
+		FROM [dbo].[Artikel] product
+		%s
 		CROSS APPLY (VALUES (
 			LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
 				LTRIM(RTRIM(@similarName)), ' ', ''), '-', ''), '_', ''), '.', ''), '/', ''), '\', '')),
@@ -442,7 +454,7 @@ func (repository *ProductRepository) searchProductsBySimilarity(
 		  AND Similarity.Distance <= @maximumDistance
 		ORDER BY %s
 		OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY`,
-		databaseName, resultOrderBy), queryArguments...)
+		databaseName, invoiceJoin, resultOrderBy), queryArguments...)
 	if err != nil {
 		return nil, fmt.Errorf("search similar products: %w", err)
 	}
@@ -454,7 +466,7 @@ func (repository *ProductRepository) searchProductsBySimilarity(
 		if err := rows.Scan(
 			&product.ID, &product.ProductCode, &product.Name, &product.Barcode,
 			&product.Unit, &product.NetPrice, &product.GrossPrice, &product.TaxRate,
-			&product.TaxCode,
+			&product.TaxCode, &product.InvoiceCount,
 		); err != nil {
 			return nil, fmt.Errorf("scan similar product: %w", err)
 		}
@@ -472,67 +484,21 @@ func (repository *ProductRepository) searchProductsBySimilarity(
 		PageSize: pageSize, TotalPages: totalPages}, nil
 }
 
-func (repository *ProductRepository) InvoiceCounts(
-	ctx context.Context,
-	businessYear string,
-	productCodes []string,
-) ([]*ProductInvoiceCount, error) {
+func (repository *ProductRepository) InvoiceCount(ctx context.Context, businessYear string, productCode string) (int, error) {
 	if !businessYearPattern.MatchString(businessYear) {
-		return nil, fmt.Errorf("businessYear must contain only digits")
+		return 0, fmt.Errorf("businessYear must contain only digits")
 	}
-
-	uniqueCodes := make([]string, 0, len(productCodes))
-	seenCodes := make(map[string]struct{}, len(productCodes))
-	for _, productCode := range productCodes {
-		productCode = strings.TrimSpace(productCode)
-		if productCode == "" {
-			continue
-		}
-		if _, exists := seenCodes[productCode]; exists {
-			continue
-		}
-		seenCodes[productCode] = struct{}{}
-		uniqueCodes = append(uniqueCodes, productCode)
-	}
-	if len(uniqueCodes) == 0 {
-		return []*ProductInvoiceCount{}, nil
-	}
-	if len(uniqueCodes) > 10000 {
-		return nil, fmt.Errorf("productCodes must contain at most 10000 values")
-	}
-
-	parameters := make([]string, len(uniqueCodes))
-	arguments := make([]any, len(uniqueCodes))
-	for index, productCode := range uniqueCodes {
-		parameterName := fmt.Sprintf("productCode%d", index)
-		parameters[index] = "@" + parameterName
-		arguments[index] = sql.Named(parameterName, productCode)
-	}
-
-	invoiceDatabaseName := fmt.Sprintf("BIRO%s5", businessYear)
-	rows, err := repository.database.QueryContext(ctx, fmt.Sprintf(`
-		SELECT Artikel, COUNT(DISTINCT Stevilka)
-		FROM [%s].[dbo].[RacuniSpecifikacija]
-		WHERE Artikel IN (%s)
-		  AND ISNULL(Deleted, 0) = 0
-		GROUP BY Artikel`, invoiceDatabaseName, strings.Join(parameters, ", ")), arguments...)
+	var count int
+	err := repository.database.QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT COUNT(DISTINCT Stevilka)
+		FROM [BIRO%s5].[dbo].[RacuniSpecifikacija]
+		WHERE Artikel = @productCode AND ISNULL(Deleted, 0) = 0`, businessYear),
+		sql.Named("productCode", strings.TrimSpace(productCode)),
+	).Scan(&count)
 	if err != nil {
-		return nil, fmt.Errorf("count product invoices: %w", err)
+		return 0, fmt.Errorf("count product invoices: %w", err)
 	}
-	defer rows.Close()
-
-	counts := make([]*ProductInvoiceCount, 0, len(uniqueCodes))
-	for rows.Next() {
-		count := &ProductInvoiceCount{}
-		if err := rows.Scan(&count.ProductCode, &count.InvoiceCount); err != nil {
-			return nil, fmt.Errorf("scan product invoice count: %w", err)
-		}
-		counts = append(counts, count)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("read product invoice counts: %w", err)
-	}
-	return counts, nil
+	return count, nil
 }
 
 func normalizedProductName(value *string) string {
@@ -558,14 +524,15 @@ func productOrderBy(sortBy *string, sortDirection *string) (string, error) {
 	}
 
 	columns := map[string]string{
-		"productCode": "Artikel",
-		"name":        "Opis",
-		"barcode":     "BarKoda",
-		"unit":        "Enota",
-		"netPrice":    "CenaBrezDavka",
-		"grossPrice":  "CenaZDavkom",
-		"taxRate":     "Davek",
-		"taxCode":     "SifraDavka",
+		"productCode":  "Artikel",
+		"name":         "Opis",
+		"barcode":      "BarKoda",
+		"unit":         "Enota",
+		"netPrice":     "CenaBrezDavka",
+		"grossPrice":   "CenaZDavkom",
+		"taxRate":      "Davek",
+		"taxCode":      "SifraDavka",
+		"invoiceCount": "InvoiceCount",
 	}
 	column, ok := columns[*sortBy]
 	if !ok {

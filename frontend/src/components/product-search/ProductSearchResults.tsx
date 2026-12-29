@@ -5,7 +5,6 @@ import {
     Table,
     TableBody,
     TableCell,
-    TableHead,
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
@@ -24,9 +23,6 @@ type ProductSearchResultsProps = {
     mode: ComponentMode
     showSearchFields: boolean
     selectedProductId: number | null
-    invoiceCounts: Record<string, number>
-    invoiceCountsLoading: boolean
-    invoiceCountsError: boolean
     onProductSelect: (product: Product) => void
     onPageChange: (page: number) => void
     onPageSizeChange: (pageSize: number) => void
@@ -41,9 +37,6 @@ function ProductSearchResults({
     mode,
     showSearchFields,
     selectedProductId,
-    invoiceCounts,
-    invoiceCountsLoading,
-    invoiceCountsError,
     onProductSelect,
     onPageChange,
     onPageSizeChange,
@@ -58,7 +51,7 @@ function ProductSearchResults({
     const hasLinkedRows = mode !== ComponentMode.Dialog
     const showPricing = !isStorageOnlyUser()
     const visibleColumns = productSortColumns.filter(({ containsPricing }) => showPricing || !containsPricing)
-    const columnCount = visibleColumns.length + 1
+    const columnCount = visibleColumns.length
 
     return (
         <div className={showSearchFields ? 'mt-8' : undefined}>
@@ -86,7 +79,6 @@ function ProductSearchResults({
                                 onSort={() => onSort(key)}
                             />
                         ))}
-                        <TableHead className="text-right">Invoices</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -161,13 +153,7 @@ function ProductSearchResults({
                                 linkLabel={`Open product ${product.productCode}`}
                                 className="text-right"
                             >
-                                {invoiceCountsLoading
-                                    ? '…'
-                                    : invoiceCountsError
-                                        ? '—'
-                                        : product.productCode
-                                            ? invoiceCounts[product.productCode] ?? 0
-                                            : 0}
+                                {product.invoiceCount}
                             </SearchResultCell>
                         </TableRow>
                     ))}

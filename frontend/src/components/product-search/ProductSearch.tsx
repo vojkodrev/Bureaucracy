@@ -1,6 +1,5 @@
 import { ComponentMode } from '@/lib/component-mode'
 import type { Product } from '@/lib/product-types'
-import { useProductInvoiceCounts } from './hooks/useProductInvoiceCounts'
 import { useProductSearchResults } from './hooks/useProductSearchResults'
 import { useProductSearchSelection } from './hooks/useProductSearchSelection'
 import { useProductSearchState } from './hooks/useProductSearchState'
@@ -29,7 +28,6 @@ function ProductSearch({
         similarName,
     )
     const selection = useProductSearchSelection(onProductSelect)
-    const invoiceCounts = useProductInvoiceCounts(productPage, searchKey)
 
     function updateSearchAndClearSelection(nextSearch: typeof search) {
         selection.clearSelection()
@@ -62,9 +60,6 @@ function ProductSearch({
                     mode={mode}
                     showSearchFields={showSearchFields}
                     selectedProductId={selection.selectedProductId}
-                    invoiceCounts={invoiceCounts.counts}
-                    invoiceCountsLoading={invoiceCounts.isLoading}
-                    invoiceCountsError={invoiceCounts.error}
                     onProductSelect={selection.selectProduct}
                     onPageChange={(page) => searchState.changePage(page, productPage?.pageSize)}
                     onPageSizeChange={searchState.changePageSize}

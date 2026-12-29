@@ -129,9 +129,6 @@ models:
   PurchasePredictionSnapshot:
     model:
       - bureaucracy/backend.PurchasePredictionSnapshot
-  ProductInvoiceCount:
-    model:
-      - bureaucracy/backend.ProductInvoiceCount
   TaxCode:
     model:
       - bureaucracy/backend.TaxCode

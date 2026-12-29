@@ -32,10 +32,8 @@ const saveProductMutation = `
 `
 
 const productInvoiceCountQuery = `
-    query ProductInvoiceCount($businessYear: String!, $productCodes: [String!]!) {
-        productInvoiceCounts(businessYear: $businessYear, productCodes: $productCodes) {
-            productCode invoiceCount
-        }
+    query ProductInvoiceCount($businessYear: String!, $productCode: String!) {
+        productInvoiceCount(businessYear: $businessYear, productCode: $productCode)
     }
 `
 
@@ -84,15 +82,15 @@ export async function postDeleteProduct(productId: number) {
 
 export async function fetchProductInvoiceCount(productCode: string, signal?: AbortSignal): Promise<number> {
     const result = await postGraphql<{
-        data?: { productInvoiceCounts: { productCode: string, invoiceCount: number }[] }
+        data?: { productInvoiceCount: number }
         errors?: { message: string }[]
     }>(
         productInvoiceCountQuery,
         {
             businessYear: getSelectedBusinessYear(),
-            productCodes: [productCode],
+            productCode,
         },
         signal,
     )
-    return result.data?.productInvoiceCounts[0]?.invoiceCount ?? 0
+    return result.data?.productInvoiceCount ?? 0
 }

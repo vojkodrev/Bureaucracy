@@ -383,20 +383,16 @@ type ComplexityRoot struct {
 	}
 
 	Product struct {
-		Barcode     func(childComplexity int) int
-		GrossPrice  func(childComplexity int) int
-		ID          func(childComplexity int) int
-		Name        func(childComplexity int) int
-		NetPrice    func(childComplexity int) int
-		ProductCode func(childComplexity int) int
-		TaxCode     func(childComplexity int) int
-		TaxRate     func(childComplexity int) int
-		Unit        func(childComplexity int) int
-	}
-
-	ProductInvoiceCount struct {
+		Barcode      func(childComplexity int) int
+		GrossPrice   func(childComplexity int) int
+		ID           func(childComplexity int) int
 		InvoiceCount func(childComplexity int) int
+		Name         func(childComplexity int) int
+		NetPrice     func(childComplexity int) int
 		ProductCode  func(childComplexity int) int
+		TaxCode      func(childComplexity int) int
+		TaxRate      func(childComplexity int) int
+		Unit         func(childComplexity int) int
 	}
 
 	ProductPage struct {
@@ -460,7 +456,7 @@ type ComplexityRoot struct {
 		MissingBankStatementDates      func(childComplexity int, businessYear string) int
 		PriceQuote                     func(childComplexity int, businessYear string, quoteNumber string) int
 		Product                        func(childComplexity int, businessYear string, productCode string) int
-		ProductInvoiceCounts           func(childComplexity int, businessYear string, productCodes []string) int
+		ProductInvoiceCount            func(childComplexity int, businessYear string, productCode string) int
 		PurchasePredictionSnapshots    func(childComplexity int) int
 		SearchBankStatements           func(childComplexity int, businessYear string, dateFrom *time.Time, dateTo *time.Time, statementNumber *int, documentNumber *string, reference *string, bankAccount *string, customerID *string, customerName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) int
 		SearchCreditNotes              func(childComplexity int, businessYear string, creditNoteNumber *string, customerID *string, customerName *string, productCode *string, productName *string, similarOriginalInvoiceNumber *string, issuedFrom *time.Time, issuedTo *time.Time, sortBy *string, sortDirection *string, page *int, pageSize *int) int
@@ -564,7 +560,7 @@ type QueryResolver interface {
 	SearchInventoryItems(ctx context.Context, businessYear string, inventoryItemCode *string, inventoryItemName *string, similarName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InventoryItemPage, error)
 	SearchLowStockInventoryItems(ctx context.Context, businessYear string, inventoryItemCode *string, inventoryItemName *string, sortBy *string, sortDirection *string, page *int, pageSize *int) (*InventoryItemPage, error)
 	InventoryItem(ctx context.Context, businessYear string, inventoryItemCode string) (*InventoryItem, error)
-	ProductInvoiceCounts(ctx context.Context, businessYear string, productCodes []string) ([]*ProductInvoiceCount, error)
+	ProductInvoiceCount(ctx context.Context, businessYear string, productCode string) (int, error)
 	TaxCodes(ctx context.Context, businessYear string) ([]*TaxCode, error)
 }
 
@@ -2235,6 +2231,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Product.ID(childComplexity), true
+	case "Product.invoiceCount":
+		if e.ComplexityRoot.Product.InvoiceCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Product.InvoiceCount(childComplexity), true
 	case "Product.name":
 		if e.ComplexityRoot.Product.Name == nil {
 			break
@@ -2271,19 +2273,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Product.Unit(childComplexity), true
-
-	case "ProductInvoiceCount.invoiceCount":
-		if e.ComplexityRoot.ProductInvoiceCount.InvoiceCount == nil {
-			break
-		}
-
-		return e.ComplexityRoot.ProductInvoiceCount.InvoiceCount(childComplexity), true
-	case "ProductInvoiceCount.productCode":
-		if e.ComplexityRoot.ProductInvoiceCount.ProductCode == nil {
-			break
-		}
-
-		return e.ComplexityRoot.ProductInvoiceCount.ProductCode(childComplexity), true
 
 	case "ProductPage.page":
 		if e.ComplexityRoot.ProductPage.Page == nil {
@@ -2693,17 +2682,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Product(childComplexity, args["businessYear"].(string), args["productCode"].(string)), true
-	case "Query.productInvoiceCounts":
-		if e.ComplexityRoot.Query.ProductInvoiceCounts == nil {
+	case "Query.productInvoiceCount":
+		if e.ComplexityRoot.Query.ProductInvoiceCount == nil {
 			break
 		}
 
-		args, err := ec.field_Query_productInvoiceCounts_args(ctx, rawArgs)
+		args, err := ec.field_Query_productInvoiceCount_args(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.ProductInvoiceCounts(childComplexity, args["businessYear"].(string), args["productCodes"].([]string)), true
+		return e.ComplexityRoot.Query.ProductInvoiceCount(childComplexity, args["businessYear"].(string), args["productCode"].(string)), true
 	case "Query.purchasePredictionSnapshots":
 		if e.ComplexityRoot.Query.PurchasePredictionSnapshots == nil {
 			break
@@ -3694,18 +3683,10 @@ func (ec *executionContext) childFields_Product(ctx context.Context, field graph
 		return ec.fieldContext_Product_taxRate(ctx, field)
 	case "taxCode":
 		return ec.fieldContext_Product_taxCode(ctx, field)
+	case "invoiceCount":
+		return ec.fieldContext_Product_invoiceCount(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Product", field.Name)
-}
-
-func (ec *executionContext) childFields_ProductInvoiceCount(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "productCode":
-		return ec.fieldContext_ProductInvoiceCount_productCode(ctx, field)
-	case "invoiceCount":
-		return ec.fieldContext_ProductInvoiceCount_invoiceCount(ctx, field)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type ProductInvoiceCount", field.Name)
 }
 
 func (ec *executionContext) childFields_ProductPage(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -4860,7 +4841,7 @@ func (ec *executionContext) field_Query_priceQuote_args(ctx context.Context, raw
 	return args, nil
 }
 
-func (ec *executionContext) field_Query_productInvoiceCounts_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+func (ec *executionContext) field_Query_productInvoiceCount_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "businessYear",
@@ -4871,14 +4852,14 @@ func (ec *executionContext) field_Query_productInvoiceCounts_args(ctx context.Co
 		return nil, err
 	}
 	args["businessYear"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "productCodes",
-		func(ctx context.Context, v any) ([]string, error) {
-			return ec.unmarshalNString2ᚕstringᚄ(ctx, v)
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "productCode",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["productCodes"] = arg1
+	args["productCode"] = arg1
 	return args, nil
 }
 
@@ -12683,50 +12664,27 @@ func (ec *executionContext) fieldContext_Product_taxCode(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("Product", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
-func (ec *executionContext) _ProductInvoiceCount_productCode(ctx context.Context, field graphql.CollectedField, obj *ProductInvoiceCount) (ret graphql.Marshaler) {
+func (ec *executionContext) _Product_invoiceCount(ctx context.Context, field graphql.CollectedField, obj *Product) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ProductInvoiceCount_productCode(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.ProductCode, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_ProductInvoiceCount_productCode(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ProductInvoiceCount", field, false, false, errors.New("field of type String does not have child fields"))
-}
-
-func (ec *executionContext) _ProductInvoiceCount_invoiceCount(ctx context.Context, field graphql.CollectedField, obj *ProductInvoiceCount) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ProductInvoiceCount_invoiceCount(ctx, field)
+			return ec.fieldContext_Product_invoiceCount(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.InvoiceCount, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint(ctx, selections, v)
 		},
 		true,
-		true,
+		false,
 	)
 }
-func (ec *executionContext) fieldContext_ProductInvoiceCount_invoiceCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("ProductInvoiceCount", field, false, false, errors.New("field of type Int does not have child fields"))
+func (ec *executionContext) fieldContext_Product_invoiceCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Product", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
 func (ec *executionContext) _ProductPage_products(ctx context.Context, field graphql.CollectedField, obj *ProductPage) (ret graphql.Marshaler) {
@@ -14947,34 +14905,34 @@ func (ec *executionContext) fieldContext_Query_inventoryItem(ctx context.Context
 	return fc, nil
 }
 
-func (ec *executionContext) _Query_productInvoiceCounts(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+func (ec *executionContext) _Query_productInvoiceCount(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_productInvoiceCounts(ctx, field)
+			return ec.fieldContext_Query_productInvoiceCount(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().ProductInvoiceCounts(ctx, fc.Args["businessYear"].(string), fc.Args["productCodes"].([]string))
+			return ec.Resolvers.Query().ProductInvoiceCount(ctx, fc.Args["businessYear"].(string), fc.Args["productCode"].(string))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []*ProductInvoiceCount) graphql.Marshaler {
-			return ec.marshalNProductInvoiceCount2ᚕᚖbureaucracyᚋbackendᚐProductInvoiceCountᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
 		},
 		true,
 		true,
 	)
 }
-func (ec *executionContext) fieldContext_Query_productInvoiceCounts(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Query_productInvoiceCount(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Query",
 		Field:      field,
 		IsMethod:   true,
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_ProductInvoiceCount(ctx, field)
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	defer func() {
@@ -14984,7 +14942,7 @@ func (ec *executionContext) fieldContext_Query_productInvoiceCounts(ctx context.
 		}
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_Query_productInvoiceCounts_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+	if fc.Args, err = ec.field_Query_productInvoiceCount_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -20137,47 +20095,9 @@ func (ec *executionContext) _Product(ctx context.Context, sel ast.SelectionSet, 
 			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		return graphql.Null
-	}
-
-	atomic.AddInt32(&ec.Deferred, int32(min(len(deferLabelToView), math.MaxInt32)))
-
-	ec.ProcessDeferredGroup(graphql.DeferredGroup{
-		Defers:   deferLabelToView,
-		Path:     graphql.GetPath(ctx),
-		FieldSet: deferredFieldSet,
-		Context:  ctx,
-	})
-
-	return out
-}
-
-var productInvoiceCountImplementors = []string{"ProductInvoiceCount"}
-
-func (ec *executionContext) _ProductInvoiceCount(ctx context.Context, sel ast.SelectionSet, obj *ProductInvoiceCount) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, productInvoiceCountImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferredFieldSet := graphql.NewFieldSet(nil)
-	deferLabelToView := make(map[string]*graphql.FieldSetView)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("ProductInvoiceCount")
-		case "productCode":
-			out.Values[i] = ec._ProductInvoiceCount_productCode(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
 		case "invoiceCount":
-			out.Values[i] = ec._ProductInvoiceCount_invoiceCount(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
+			out.Values[i] = ec._Product_invoiceCount(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:
@@ -21342,7 +21262,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
-		case "productInvoiceCounts":
+		case "productInvoiceCount":
 			field := field
 
 			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
@@ -21351,7 +21271,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 						ec.Error(ctx, ec.Recover(ctx, r))
 					}
 				}()
-				res = ec._Query_productInvoiceCounts(ctx, field)
+				res = ec._Query_productInvoiceCount(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -22911,32 +22831,6 @@ func (ec *executionContext) marshalNProduct2ᚖbureaucracyᚋbackendᚐProduct(c
 func (ec *executionContext) unmarshalNProductInput2bureaucracyᚋbackendᚋgraphᚋmodelᚐProductInput(ctx context.Context, v any) (model.ProductInput, error) {
 	res, err := ec.unmarshalInputProductInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
-}
-
-func (ec *executionContext) marshalNProductInvoiceCount2ᚕᚖbureaucracyᚋbackendᚐProductInvoiceCountᚄ(ctx context.Context, sel ast.SelectionSet, v []*ProductInvoiceCount) graphql.Marshaler {
-	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
-		fc := graphql.GetFieldContext(ctx)
-		fc.Result = &v[i]
-		return ec.marshalNProductInvoiceCount2ᚖbureaucracyᚋbackendᚐProductInvoiceCount(ctx, sel, v[i])
-	})
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
-}
-
-func (ec *executionContext) marshalNProductInvoiceCount2ᚖbureaucracyᚋbackendᚐProductInvoiceCount(ctx context.Context, sel ast.SelectionSet, v *ProductInvoiceCount) graphql.Marshaler {
-	if v == nil {
-		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
-			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
-		}
-		return graphql.Null
-	}
-	return ec._ProductInvoiceCount(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNProductPage2bureaucracyᚋbackendᚐProductPage(ctx context.Context, sel ast.SelectionSet, v ProductPage) graphql.Marshaler {
