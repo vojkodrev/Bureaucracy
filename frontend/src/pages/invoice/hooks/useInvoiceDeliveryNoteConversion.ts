@@ -68,10 +68,9 @@ export function useInvoiceDeliveryNoteConversion({ draft, navigate, allowNavigat
                 setMatch({ draft, number: existingNumber, businessYearCode: currentYear.code })
                 return
             }
-            const deliveryNoteNumber = deliveryNoteNumberFromInvoiceReference(
-                draft.deliveryNoteNumber,
-                draft.invoiceNumber,
-            )
+            const deliveryNoteNumber = selectedCode === currentYear.code
+                ? deliveryNoteNumberFromInvoiceReference(draft.deliveryNoteNumber, draft.invoiceNumber)
+                : ''
             convert(currentYear.code, deliveryNoteNumber)
         } catch (lookupError: unknown) {
             if (pendingLookup.current !== lookup) return
