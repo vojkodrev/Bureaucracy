@@ -19,7 +19,8 @@ var storageGraphQLFields = map[string]struct{}{
 	"businessYear": {}, "businessYears": {}, "currentBusinessYear": {},
 	"goodsReceipt": {}, "goodsReceiptStorages": {}, "latestInventoryItemPhotos": {},
 	"inventoryItem": {}, "product": {}, "productInvoiceCounts": {}, "searchGoodsReceipts": {},
-	"searchInventoryItems": {}, "inventoryItemGoodsReceiptCounts": {}, "searchProducts": {},
+	"searchInventoryItems": {}, "searchLowStockInventoryItems": {},
+	"inventoryItemGoodsReceiptCounts": {}, "searchProducts": {},
 	"searchPurchasePredictions": {}, "purchasePredictionSnapshots": {}, "taxCodes": {},
 	"saveGoodsReceipt": {}, "saveInventoryItem": {}, "deleteInventoryItem": {},
 }
