@@ -240,8 +240,8 @@ func (repository *BankStatementRepository) Save(ctx context.Context, businessYea
 		return nil, fmt.Errorf("businessYear must contain only digits")
 	}
 	input.BankAccount = strings.TrimSpace(input.BankAccount)
-	if input.StatementNumber < 0 || input.StatementNumber > 32767 {
-		return nil, fmt.Errorf("statementNumber must be between 0 and 32767")
+	if input.StatementNumber < 1 || input.StatementNumber > 32767 {
+		return nil, fmt.Errorf("statementNumber must be between 1 and 32767")
 	}
 	if input.BankAccount == "" {
 		return nil, fmt.Errorf("bankAccount is required")
