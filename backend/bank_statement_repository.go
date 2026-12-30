@@ -343,6 +343,19 @@ func (repository *BankStatementRepository) Save(ctx context.Context, businessYea
 			sql.Named("id", statementID), sql.Named("number", input.StatementNumber), sql.Named("date", input.StatementDate), sql.Named("account", input.BankAccount),
 			sql.Named("outflow", sumEntryAmounts(input.Entries, true)), sql.Named("inflow", sumEntryAmounts(input.Entries, false)))
 	} else {
+		var duplicateNumber bool
+		if err = tx.QueryRowContext(ctx, fmt.Sprintf(`
+			SELECT CASE WHEN EXISTS (
+				SELECT 1
+				FROM [%s].[dbo].[BankaZRSaldo] WITH (UPDLOCK, HOLDLOCK)
+				WHERE Stevilka = @number AND ISNULL(Deleted, 0) = 0
+			) THEN 1 ELSE 0 END`, databaseName),
+			sql.Named("number", input.StatementNumber)).Scan(&duplicateNumber); err != nil {
+			return nil, fmt.Errorf("check bank statement number: %w", err)
+		}
+		if duplicateNumber {
+			return nil, fmt.Errorf("a bank statement with number %d already exists", input.StatementNumber)
+		}
 		statementID, err = insertBankStatementHeader(ctx, tx, databaseName, input)
 	}
 	if err != nil {
