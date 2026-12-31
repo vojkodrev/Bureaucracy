@@ -3,6 +3,7 @@
 Before reading source code, choose one starting file uniformly at random from all eligible files in the repository. Use these rules to determine which files are eligible.
 
 - Skip hidden entries, names beginning with `.`, and reparse points, including symlinks and junctions.
+- Skip `run-dev.sh`, `run-dev.ps1`, `run-prod.sh`, and `run-prod.ps1` in every directory, including during follow-up searches and inspection.
 - Skip directories named `node_modules`, `vendor`, `dist`, `build`, `bin`, `obj`, `runtime`, `review`, `test`, `tests`, `__tests__`, `__pycache__`, `racunovodstvo`, or `BlagajneSample` and their entire contents.
 - Include only files with these extensions: `.go`, `.ts`, `.tsx`, `.js`, `.jsx`, `.py`, `.cs`, `.sql`, `.ps1`, `.sh`, `.rb`, `.html`, `.css`, `.graphqls`.
 - Exclude filenames matching `(^test_|_test\.|\.(test|spec)\.|Tests?\.cs$|\.d\.ts$|^generated\.go$|\.min\.)`. Apply extension, directory-name, and regex matching case-insensitively.
