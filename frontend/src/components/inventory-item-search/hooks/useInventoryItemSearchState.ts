@@ -14,14 +14,15 @@ export function useInventoryItemSearchState(mode: ComponentMode, similarName?: s
     const [dialogSearch, setDialogSearch] = useState<InventoryItemSearchCriteria>(() =>
         inventoryItemSearchFromParams(new URLSearchParams()),
     )
-    const search = mode === ComponentMode.Page ? pageSearch : dialogSearch
+    const isPage = mode === ComponentMode.Page
+    const search = isPage ? pageSearch : dialogSearch
     const searchKey = useMemo(
         () => new URLSearchParams({ ...search, similarName: similarName ?? '' }).toString(),
         [search, similarName],
     )
 
     function updateSearch(nextSearch: InventoryItemSearchCriteria) {
-        if (mode === ComponentMode.Page) {
+        if (isPage) {
             setParams(inventoryItemSearchToParams(nextSearch))
         } else {
             setDialogSearch(nextSearch)
@@ -29,7 +30,7 @@ export function useInventoryItemSearchState(mode: ComponentMode, similarName?: s
     }
 
     function clearSearch() {
-        if (mode === ComponentMode.Page) {
+        if (isPage) {
             setParams({})
         } else {
             setDialogSearch(inventoryItemSearchFromParams(new URLSearchParams()))
@@ -62,5 +63,5 @@ export function useInventoryItemSearchState(mode: ComponentMode, similarName?: s
         })
     }
 
-    return { search, searchKey, updateSearch, clearSearch, changePage, changePageSize, changeSort }
+    return { isPage, search, searchKey, updateSearch, clearSearch, changePage, changePageSize, changeSort }
 }

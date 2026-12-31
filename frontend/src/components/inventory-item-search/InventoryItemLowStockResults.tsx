@@ -20,11 +20,12 @@ type Props = {
     onPageSizeChange: (pageSize: number) => void;
     onSort: (sortBy: InventoryItemSortColumn) => void;
     onInventoryItemSelect?: (item: InventoryItem) => void;
+    onAddToReceipt?: (item: InventoryItem) => void;
 };
 
 export default function InventoryItemLowStockResults({
     search, itemPage, items, isLoading, mode, showSearchFields,
-    onPageChange, onPageSizeChange, onSort, onInventoryItemSelect,
+    onPageChange, onPageSizeChange, onSort, onInventoryItemSelect, onAddToReceipt,
 }: Props) {
     const hasLinkedRows = mode !== ComponentMode.Dialog;
     const firstItem = itemPage && itemPage.totalCount > 0
@@ -58,7 +59,9 @@ export default function InventoryItemLowStockResults({
                     const label = `Open inventory item ${item.productCode}`;
                     const currentStock = item.currentStock ?? 0;
                     const minimumStock = item.minimumStockLevel ?? 0;
-                    const status = currentStock < minimumStock ? "Below minimum"
+                    const belowMinimum = currentStock < minimumStock;
+                    const canAddToReceipt = belowMinimum && onAddToReceipt !== undefined;
+                    const status = belowMinimum ? "Below minimum"
                         : currentStock === minimumStock ? "At minimum" : "Near minimum";
                     return (
                         <TableRow key={item.id} className="cursor-pointer"
@@ -76,13 +79,25 @@ export default function InventoryItemLowStockResults({
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{minimumStock.toLocaleString("en-IE")}</SearchResultCell>
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{item.goodsReceiptCount}</SearchResultCell>
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{currentStock.toLocaleString("en-IE")}</SearchResultCell>
-                            <SearchResultCell to={to} linkLabel={label}>
+                            <SearchResultCell to={canAddToReceipt ? undefined : to} linkLabel={label}>
                                 <Alert
-                                    variant={currentStock < minimumStock ? "destructive" : "warning"}
+                                    variant={belowMinimum ? "destructive" : "warning"}
                                     className="w-fit min-w-36 whitespace-nowrap px-2 py-1"
                                 >
                                     <TriangleAlert aria-hidden="true" />
-                                    <AlertTitle>{status}</AlertTitle>
+                                    <AlertTitle>
+                                        {canAddToReceipt ? (
+                                            <button
+                                                type="button"
+                                                className="cursor-pointer after:absolute after:inset-0 hover:underline"
+                                                title="Add to goods receipt"
+                                                aria-label={`${status} – Add ${item.productCode ?? item.name} to goods receipt`}
+                                                onClick={() => onAddToReceipt(item)}
+                                            >
+                                                {status}
+                                            </button>
+                                        ) : status}
+                                    </AlertTitle>
                                 </Alert>
                             </SearchResultCell>
                         </TableRow>

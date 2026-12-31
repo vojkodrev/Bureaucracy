@@ -1,6 +1,8 @@
 import ErrorAlert from "@/components/ErrorAlert";
-import { ComponentMode } from "@/lib/component-mode";
+import type { ComponentMode } from "@/lib/component-mode";
 import type { InventoryItem } from "@/lib/inventory-item-types";
+import GoodsReceiptConversionDialog from "@/pages/goods-receipt/GoodsReceiptConversionDialog";
+import { useInventoryItemReceiptDialog } from "./hooks/useInventoryItemReceiptDialog";
 import { useInventoryItemSearchResults } from "./hooks/useInventoryItemSearchResults";
 import { useInventoryItemSearchState } from "./hooks/useInventoryItemSearchState";
 import InventoryItemSearchForm from "./InventoryItemSearchForm";
@@ -20,8 +22,9 @@ export default function InventoryItemSearch({
     similarName,
     onInventoryItemSelect,
 }: InventoryItemSearchProps) {
+    const { openReceipt, receiptDialog } = useInventoryItemReceiptDialog();
     const searchState = useInventoryItemSearchState(mode, similarName);
-    const { search, searchKey } = searchState;
+    const { isPage, search, searchKey } = searchState;
     const { itemPage, items, isLoading, error } = useInventoryItemSearchResults(
         search,
         searchKey,
@@ -43,7 +46,7 @@ export default function InventoryItemSearch({
                 <InventoryItemSearchForm
                     key={searchKey}
                     search={search}
-                    showResultsView={mode === ComponentMode.Page}
+                    showResultsView={isPage}
                     isLoading={isLoading}
                     onSubmit={searchState.updateSearch}
                     onReset={searchState.clearSearch}
@@ -67,6 +70,7 @@ export default function InventoryItemSearch({
             )}
             {!error && search.resultsView === "lowStock" && (
                 <InventoryItemLowStockResults
+                    onAddToReceipt={isPage ? openReceipt : undefined}
                     search={search}
                     itemPage={itemPage}
                     items={items}
@@ -79,6 +83,20 @@ export default function InventoryItemSearch({
                     onPageSizeChange={searchState.changePageSize}
                     onSort={searchState.changeSort}
                     onInventoryItemSelect={onInventoryItemSelect}
+                />
+            )}
+            {isPage && receiptDialog && (
+                <GoodsReceiptConversionDialog
+                    key={receiptDialog.item.id}
+                    source="Inventory item"
+                    items={[{
+                        productCode: receiptDialog.item.productCode,
+                        productName: receiptDialog.item.name,
+                        quantity: receiptDialog.item.currentStock == null ? null : Math.abs(receiptDialog.item.currentStock),
+                    }]}
+                    open={receiptDialog.open}
+                    onMinimize={receiptDialog.onMinimize}
+                    onClose={receiptDialog.onClose}
                 />
             )}
         </div>
