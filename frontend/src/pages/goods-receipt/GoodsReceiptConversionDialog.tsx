@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState } from 'react'
 import { Copy, MinusIcon, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import DatePickerField from '@/components/DatePickerField'
 import ErrorAlert from '@/components/ErrorAlert'
 import { fetchGoodsReceiptSearch } from '@/components/goods-receipt-search/goods-receipt-search-api'
 import GoodsReceiptPickerField from '@/components/goods-receipt-search/GoodsReceiptPickerField'
@@ -19,7 +20,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
-import { dateForInput } from '@/lib/dates'
+import { dateForInput, dateFromSearchValue } from '@/lib/dates'
 import { numberOrNull } from '@/lib/numbers'
 import { cn } from '@/lib/utils'
 import { fetchGoodsReceipt } from './goods-receipt-api'
@@ -83,6 +84,7 @@ export default function GoodsReceiptConversionDialog({
     const receiptDate = !fromInventory && conversionDate ? dateForInput(conversionDate) : ''
     const [destination, setDestination] = useState('new')
     const [receiptNumber, setReceiptNumber] = useState('')
+    const [existingReceiptDate, setExistingReceiptDate] = useState<Date>()
     const inventoryCode = fromInventory ? items[0]?.productCode?.trim() ?? '' : ''
     const lookupKey = inventoryCode || receiptDate
     const [receiptLookup, setReceiptLookup] = useState<{ key: string; message?: string } | null>(null)
@@ -109,6 +111,7 @@ export default function GoodsReceiptConversionDialog({
             if (controller.signal.aborted) return
             const number = receipt?.receiptNumber.trim() ?? ''
             setReceiptNumber(number)
+            setExistingReceiptDate(dateFromSearchValue(receipt?.receiptDate?.slice(0, 10) ?? ''))
             setDestination(number ? 'existing' : 'new')
             setReceiptLookup({ key: lookupKey })
         }).catch(() => {
@@ -247,13 +250,26 @@ export default function GoodsReceiptConversionDialog({
                         </Field>
                     </RadioGroup>
                     {destination === 'existing' && (
-                        <div className="max-w-96">
+                        <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
                             <GoodsReceiptPickerField
                                 id="conversion-receipt-number"
                                 name="receiptNumber"
                                 label="Goods receipt number"
                                 goodsReceiptNumber={receiptNumber}
-                                onGoodsReceiptNumberChange={setReceiptNumber}
+                                onGoodsReceiptNumberChange={(number) => {
+                                    setReceiptNumber(number)
+                                    setExistingReceiptDate(undefined)
+                                }}
+                                onGoodsReceiptSelect={({ receiptDate }) =>
+                                    setExistingReceiptDate(dateFromSearchValue(receiptDate?.slice(0, 10) ?? ''))
+                                }
+                            />
+                            <DatePickerField
+                                id="conversion-receipt-date"
+                                label="Receipt date"
+                                name="receiptDate"
+                                date={existingReceiptDate}
+                                onSelect={setExistingReceiptDate}
                             />
                         </div>
                     )}
