@@ -46,13 +46,20 @@ export async function fetchBusinessYear(
     return result.data?.businessYear?.year ?? null
 }
 
-export async function fetchCurrentBusinessYear(): Promise<{ code: string; year: number }> {
+export async function findCurrentBusinessYear() {
     const result = await request<{
         data?: { currentBusinessYear: { code: string | null; year: number | null } | null }
     }>(currentBusinessYearQuery)
     const current = result.data?.currentBusinessYear
+    if (current === null) return null
     if (!current?.code || current.year == null) throw new Error('No current business year exists')
     return { code: current.code, year: current.year }
+}
+
+export async function fetchCurrentBusinessYear() {
+    const current = await findCurrentBusinessYear()
+    if (!current) throw new Error('No current business year exists')
+    return current
 }
 
 export async function fetchBusinessYearCodes(signal?: AbortSignal): Promise<Pick<BusinessYear, 'code' | 'year'>[]> {

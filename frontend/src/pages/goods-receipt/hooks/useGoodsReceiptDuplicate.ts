@@ -1,10 +1,6 @@
 import { useState } from "react";
 import type { NavigateFunction } from "react-router-dom";
-import {
-    getSelectedBusinessYear,
-    setSelectedBusinessYear,
-} from "@/lib/business-year";
-import { fetchCurrentBusinessYear } from "@/lib/business-year-api";
+import { resolveDuplicateTarget, selectDuplicateTarget } from "@/lib/document-duplicate";
 import { toast } from "@/lib/toast";
 import { fetchNextGoodsReceiptNumber } from "../goods-receipt-api";
 import type { GoodsReceiptDraft } from "./useGoodsReceiptDraft";
@@ -32,18 +28,16 @@ export function useGoodsReceiptDuplicate(options: Options) {
         setIsDuplicating(true);
         setDuplicateError(null);
         try {
-            const currentYear = await fetchCurrentBusinessYear();
+            const target = await resolveDuplicateTarget(options.draft.receiptDate);
             const receiptNumber = await fetchNextGoodsReceiptNumber(
                 undefined,
-                currentYear.code,
+                target.code,
             );
-            if (currentYear.code !== getSelectedBusinessYear()) {
-                setSelectedBusinessYear(currentYear.code);
-            }
+            selectDuplicateTarget(target);
             const duplicateDraft: GoodsReceiptDraft = {
                 ...options.draft,
                 receiptNumber,
-                receiptDate: new Date(),
+                receiptDate: target.date,
                 items: options.draft.items.map((item, index) => ({
                     ...item,
                     id: -index - 1,

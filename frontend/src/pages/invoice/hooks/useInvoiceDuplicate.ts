@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import { getSelectedBusinessYear, setSelectedBusinessYear } from '@/lib/business-year'
-import { fetchCurrentBusinessYear } from '@/lib/business-year-api'
+import { resolveDuplicateTarget, selectDuplicateTarget } from '@/lib/document-duplicate'
 import { dateAfterDays } from '@/lib/dates'
 import { toast } from '@/lib/toast'
 import { fetchCustomerPaymentTerm, fetchNextInvoiceNumber } from '../invoice-api'
@@ -40,10 +39,10 @@ export function useInvoiceDuplicate(options: Options) {
             duplicateInvoiceNumber: undefined, customerPaymentTerm: undefined,
         }))
         try {
-            const currentYear = await fetchCurrentBusinessYear()
+            const target = await resolveDuplicateTarget(draft.invoiceDate, businessYear)
             const [numberResult, termResult] = await Promise.allSettled([
-                fetchNextInvoiceNumber(undefined, currentYear.code),
-                fetchCustomerPaymentTerm(draft.customerId, currentYear.code),
+                fetchNextInvoiceNumber(undefined, target.code),
+                fetchCustomerPaymentTerm(draft.customerId, target.code),
             ])
             const errors: InvoiceRequestErrors = {}
             if (numberResult.status === 'rejected') errors.duplicateInvoiceNumber =
@@ -54,11 +53,8 @@ export function useInvoiceDuplicate(options: Options) {
                 setRequestErrors((current) => ({ ...current, ...errors }))
                 return
             }
-            const invoiceDate = new Date()
-            if (businessYear !== currentYear.year || currentYear.code !== getSelectedBusinessYear()) {
-                setSelectedBusinessYear(currentYear.code)
-                setBusinessYear(currentYear.year)
-            }
+            const invoiceDate = target.date
+            selectDuplicateTarget(target, setBusinessYear)
             const duplicateDraft: InvoiceDraft = {
                 ...draft, invoiceNumber: numberResult.value, invoiceDate,
                 dueDate: dateAfterDays(invoiceDate, termResult.value), paymentDate: undefined,

@@ -1,10 +1,6 @@
 import { useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import {
-    getSelectedBusinessYear,
-    setSelectedBusinessYear,
-} from '@/lib/business-year'
-import { fetchCurrentBusinessYear } from '@/lib/business-year-api'
+import { resolveDuplicateTarget, selectDuplicateTarget } from '@/lib/document-duplicate'
 import { toast } from '@/lib/toast'
 import { fetchNextDeliveryNoteNumber } from '@/pages/delivery-note-search/delivery-note-search-api'
 import type { DeliveryNoteDraft } from './useDeliveryNoteDraft'
@@ -41,24 +37,17 @@ export function useDeliveryNoteDuplicate(options: Options) {
             duplicateNumber: undefined,
         }))
         try {
-            const currentYear = await fetchCurrentBusinessYear()
+            const target = await resolveDuplicateTarget(options.draft.issueDate, options.businessYear)
             const number = await fetchNextDeliveryNoteNumber(
                 undefined,
-                currentYear.code,
+                target.code,
             )
-            if (
-                options.businessYear !== currentYear.year
-                || currentYear.code !== getSelectedBusinessYear()
-            ) {
-                setSelectedBusinessYear(currentYear.code)
-                options.setBusinessYear(currentYear.year)
-            }
-            const now = new Date()
+            selectDuplicateTarget(target, options.setBusinessYear)
             const duplicate: DeliveryNoteDraft = {
                 ...options.draft,
                 deliveryNoteNumber: number,
-                issueDate: now,
-                deliveryDate: now,
+                issueDate: target.date,
+                deliveryDate: target.date,
                 items: options.draft.items.map((item, index) => ({
                     ...item,
                     id: -index - 1,
