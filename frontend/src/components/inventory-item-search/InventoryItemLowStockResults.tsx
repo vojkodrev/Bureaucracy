@@ -79,7 +79,7 @@ export default function InventoryItemLowStockResults({
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{minimumStock.toLocaleString("en-IE")}</SearchResultCell>
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{item.goodsReceiptCount}</SearchResultCell>
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{currentStock.toLocaleString("en-IE")}</SearchResultCell>
-                            <SearchResultCell to={canAddToReceipt ? undefined : to} linkLabel={label}>
+                            <SearchResultCell to={canAddToReceipt ? undefined : to} linkLabel={label} className="py-0.5">
                                 <Alert
                                     variant={belowMinimum ? "destructive" : "warning"}
                                     className="w-fit min-w-36 whitespace-nowrap px-2 py-1"
