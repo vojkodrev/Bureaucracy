@@ -39,12 +39,20 @@ function GeneralInformationInput(props: GeneralInformationInputProps) {
         date.setHours(time.getHours(), time.getMinutes(), time.getSeconds(), 0)
         props.onInvoiceDateChange(date)
     }
+    const setInvoiceTime = (hours: number, minutes: number, seconds = 0) => {
+        if (!props.invoiceDate) return
+        const date = new Date(props.invoiceDate)
+        date.setHours(hours, minutes, seconds, 0)
+        props.onInvoiceDateChange(date)
+    }
     const changeInvoiceTime = (value: string) => {
         if (!value) return
-        const [hours, minutes, seconds = '0'] = value.split(':')
-        const date = new Date(props.invoiceDate ?? new Date())
-        date.setHours(Number(hours), Number(minutes), Number(seconds), 0)
-        props.onInvoiceDateChange(date)
+        const [hours, minutes, seconds] = value.split(':').map(Number)
+        setInvoiceTime(hours, minutes, seconds)
+    }
+    const refreshInvoiceTime = () => {
+        const now = new Date()
+        setInvoiceTime(now.getHours(), now.getMinutes(), now.getSeconds())
     }
 
     return (
@@ -82,9 +90,22 @@ function GeneralInformationInput(props: GeneralInformationInputProps) {
                             date={props.invoiceDate} onSelect={selectInvoiceDate} />
                         <Field>
                             <FieldLabel htmlFor="invoice-time">Invoice time</FieldLabel>
-                            <Input id="invoice-time" name="invoiceTime" type="time" step="1"
-                                value={invoiceTime} disabled={!props.invoiceDate}
-                                onChange={(event) => changeInvoiceTime(event.target.value)} />
+                            <InputGroup>
+                                <InputGroupInput id="invoice-time" name="invoiceTime" type="time" step="1"
+                                    value={invoiceTime} disabled={!props.invoiceDate}
+                                    onChange={(event) => changeInvoiceTime(event.target.value)} />
+                                <InputGroupAddon align="inline-end">
+                                    <InputGroupButton
+                                        size="icon-xs"
+                                        aria-label="Set invoice time to current time"
+                                        title="Set invoice time to current time"
+                                        disabled={!props.invoiceDate}
+                                        onClick={refreshInvoiceTime}
+                                    >
+                                        <RefreshCwIcon />
+                                    </InputGroupButton>
+                                </InputGroupAddon>
+                            </InputGroup>
                         </Field>
                     </div>
                     <DatePickerField id="due-date" label="Due date" name="dueDate" date={props.dueDate}
