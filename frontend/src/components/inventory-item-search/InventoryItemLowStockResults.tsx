@@ -9,6 +9,13 @@ import { TriangleAlert } from "lucide-react";
 import { inventoryItemSortColumns } from "./inventory-item-search-columns";
 import type { InventoryItemSearchCriteria, InventoryItemSortColumn } from "./types";
 
+const stockStatusColors = {
+    "Below zero": "border-red-800 bg-red-700 text-white",
+    "Below minimum": "border-orange-300 bg-orange-100 text-orange-900",
+    "At minimum": "border-yellow-300 bg-yellow-100 text-yellow-900",
+    "Near minimum": "border-blue-300 bg-blue-100 text-blue-900",
+};
+
 type Props = {
     search: InventoryItemSearchCriteria;
     itemPage: InventoryItemPage | null;
@@ -82,8 +89,7 @@ export default function InventoryItemLowStockResults({
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{currentStock.toLocaleString("en-IE")}</SearchResultCell>
                             <SearchResultCell to={canAddToReceipt ? undefined : to} linkLabel={label} className="py-0.5">
                                 <Alert
-                                    variant={belowZero ? "destructive" : "warning"}
-                                    className="w-fit min-w-36 whitespace-nowrap px-2 py-1"
+                                    className={`w-fit min-w-36 whitespace-nowrap px-2 py-1 ${stockStatusColors[status]}`}
                                 >
                                     <TriangleAlert aria-hidden="true" />
                                     <AlertTitle>
