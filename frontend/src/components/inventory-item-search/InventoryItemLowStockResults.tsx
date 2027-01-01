@@ -59,9 +59,10 @@ export default function InventoryItemLowStockResults({
                     const label = `Open inventory item ${item.productCode}`;
                     const currentStock = item.currentStock ?? 0;
                     const minimumStock = item.minimumStockLevel ?? 0;
-                    const belowMinimum = currentStock < minimumStock;
-                    const canAddToReceipt = belowMinimum && onAddToReceipt !== undefined;
-                    const status = belowMinimum ? "Below minimum"
+                    const belowZero = currentStock < 0;
+                    const canAddToReceipt = belowZero && onAddToReceipt !== undefined;
+                    const status = belowZero ? "Below zero"
+                        : currentStock < minimumStock ? "Below minimum"
                         : currentStock === minimumStock ? "At minimum" : "Near minimum";
                     return (
                         <TableRow key={item.id} className="cursor-pointer"
@@ -81,7 +82,7 @@ export default function InventoryItemLowStockResults({
                             <SearchResultCell to={to} linkLabel={label} className="text-right tabular-nums">{currentStock.toLocaleString("en-IE")}</SearchResultCell>
                             <SearchResultCell to={canAddToReceipt ? undefined : to} linkLabel={label} className="py-0.5">
                                 <Alert
-                                    variant={belowMinimum ? "destructive" : "warning"}
+                                    variant={belowZero ? "destructive" : "warning"}
                                     className="w-fit min-w-36 whitespace-nowrap px-2 py-1"
                                 >
                                     <TriangleAlert aria-hidden="true" />
