@@ -132,7 +132,7 @@ export function usePriceQuoteLoader({
         }
         finishNavigation()
         const initialDraft: PriceQuoteDraft = {
-            ...emptyPriceQuoteDraft(), ...invoiceConversion, issueDate: new Date(),
+            ...emptyPriceQuoteDraft(), issueDate: new Date(), ...invoiceConversion,
         }
         setPriceQuoteId(null)
         replaceLoadedDraft(initialDraft)

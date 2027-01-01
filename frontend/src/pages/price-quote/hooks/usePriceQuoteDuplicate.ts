@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import { resolveDuplicateTarget, selectDuplicateTarget } from '@/lib/document-duplicate'
+import { resolveDocumentTarget, selectDocumentTarget } from '@/lib/document-target'
 import { dateAfterDays } from '@/lib/dates'
 import { toast } from '@/lib/toast'
 import {
@@ -42,7 +42,7 @@ export function usePriceQuoteDuplicate(options: Options) {
             duplicatePriceQuoteNumber: undefined, customerPaymentTerm: undefined,
         }))
         try {
-            const target = await resolveDuplicateTarget(draft.issueDate, businessYear)
+            const target = await resolveDocumentTarget(draft.issueDate, businessYear)
             const [numberResult, termResult] = await Promise.allSettled([
                 fetchNextPriceQuoteNumber(undefined, target.code),
                 fetchCustomerPaymentTerm(draft.customerId, target.code),
@@ -59,7 +59,7 @@ export function usePriceQuoteDuplicate(options: Options) {
                 return
             }
             const issueDate = target.date
-            selectDuplicateTarget(target, setBusinessYear)
+            selectDocumentTarget(target, setBusinessYear)
             const duplicateDraft: PriceQuoteDraft = {
                 ...draft, quoteNumber: numberResult.value, issueDate,
                 dueDate: dateAfterDays(issueDate, termResult.value),

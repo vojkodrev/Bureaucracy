@@ -156,10 +156,10 @@ export function useInvoiceLoader({
             return
         }
         finishNavigation()
-        const today = new Date()
+        const invoiceDate = deliveryNote?.invoiceDate ?? new Date()
         const initialDraft: InvoiceDraft = {
             invoiceNumber: '', customerId: '', customerName: '', customerAddress: '',
-            customerPostalCode: '', customerCity: '', customerCountry: '', invoiceDate: today,
+            customerPostalCode: '', customerCity: '', customerCountry: '', invoiceDate,
             serviceDate: undefined, dueDate: undefined, paymentDate: undefined, paidAmount: '',
             purchaseOrderNumber: '', deliveryNoteNumber: '',
             introductoryText: '', closingText: '', invoiceItems: [],
@@ -192,7 +192,7 @@ export function useInvoiceLoader({
                     closingText: template.closingText ?? '',
                 }
                 const dueDate = deliveryNote
-                    ? await calculateInvoiceDueDate(deliveryNote.customerId, today, controller.signal)
+                    ? await calculateInvoiceDueDate(deliveryNote.customerId, invoiceDate, controller.signal)
                         .catch((requestError: unknown) => {
                             if (!controller.signal.aborted) setRequestErrors((current) => ({
                                 ...current,

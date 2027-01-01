@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { NavigateFunction } from "react-router-dom";
-import { resolveDuplicateTarget, selectDuplicateTarget } from "@/lib/document-duplicate";
+import { resolveDocumentTarget, selectDocumentTarget } from "@/lib/document-target";
 import { toast } from "@/lib/toast";
 import { fetchNextGoodsReceiptNumber } from "../goods-receipt-api";
 import type { GoodsReceiptDraft } from "./useGoodsReceiptDraft";
@@ -28,12 +28,12 @@ export function useGoodsReceiptDuplicate(options: Options) {
         setIsDuplicating(true);
         setDuplicateError(null);
         try {
-            const target = await resolveDuplicateTarget(options.draft.receiptDate);
+            const target = await resolveDocumentTarget(options.draft.receiptDate);
             const receiptNumber = await fetchNextGoodsReceiptNumber(
                 undefined,
                 target.code,
             );
-            selectDuplicateTarget(target);
+            selectDocumentTarget(target);
             const duplicateDraft: GoodsReceiptDraft = {
                 ...options.draft,
                 receiptNumber,

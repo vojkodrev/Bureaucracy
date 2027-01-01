@@ -70,13 +70,13 @@ function InvoicePage() {
         setDueDate: (value) => setField('dueDate', value),
     })
     const deliveryNoteConversion = useInvoiceDeliveryNoteConversion({
-        draft, navigate, allowNavigation: guard.allowNavigation,
+        draft, businessYear: loader.businessYear, navigate, allowNavigation: guard.allowNavigation,
     })
     const creditNoteConversion = useInvoiceCreditNoteConversion({
         draft, navigate, allowNavigation: guard.allowNavigation,
     })
     const priceQuoteConversion = useInvoicePriceQuoteConversion({
-        draft, navigate, allowNavigation: guard.allowNavigation,
+        draft, businessYear: loader.businessYear, navigate, allowNavigation: guard.allowNavigation,
     })
     const bankStatementConversion = useInvoiceBankStatementConversion({
         draft, total: draftState.totalIncludingVat, navigate, allowNavigation: guard.allowNavigation,

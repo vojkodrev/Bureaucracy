@@ -45,10 +45,10 @@ export type InvoiceForDeliveryNote = {
     items: InvoiceItem[]
 }
 
-export function invoiceForDeliveryNote(draft: InvoiceDraft, deliveryNoteNumber: string, useToday = false): InvoiceForDeliveryNote {
+export function invoiceForDeliveryNote(draft: InvoiceDraft, deliveryNoteNumber: string, date: Date): InvoiceForDeliveryNote {
     return {
         deliveryNoteNumber,
-        serviceDate: dateForApi(useToday ? new Date() : draft.serviceDate),
+        serviceDate: dateForApi(date),
         customerId: draft.customerId,
         customerName: draft.customerName,
         customerAddress: draft.customerAddress,

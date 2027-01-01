@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import { getSelectedBusinessYear, setSelectedBusinessYear } from '@/lib/business-year'
-import { fetchCurrentBusinessYear } from '@/lib/business-year-api'
+import {
+    findConversionMatch, resolveDocumentTarget, selectDocumentTarget, type DocumentTarget,
+} from '@/lib/document-target'
+import { getSelectedBusinessYear } from '@/lib/business-year'
 import {
     deliveryNoteForInvoice, findExistingInvoice, invoiceNumberFromDeliveryNote,
 } from '../delivery-note-invoice-conversion'
@@ -21,20 +23,18 @@ export function useDeliveryNoteInvoiceConversion({
     const [match, setMatch] = useState<{
         draft: DeliveryNoteDraft
         number: string
-        businessYearCode: string
+        target: DocumentTarget
     } | null>(null)
     const currentMatch = match?.draft === draft ? match : null
     const pendingLookup = useRef<object | null>(null)
 
     useEffect(() => () => { pendingLookup.current = null }, [draft, businessYear])
 
-    const convert = (businessYearCode: string, invoiceNumber: string) => {
+    const convert = (target: DocumentTarget, invoiceNumber: string) => {
         try {
-            const deliveryNoteConversion = deliveryNoteForInvoice(draft, businessYear, invoiceNumber)
+            const deliveryNoteConversion = deliveryNoteForInvoice(draft, businessYear, invoiceNumber, target.date)
             setError(null)
-            if (businessYearCode !== getSelectedBusinessYear()) {
-                setSelectedBusinessYear(businessYearCode)
-            }
+            selectDocumentTarget(target)
             allowNavigation()
             navigate('/invoice', { state: { deliveryNoteConversion } })
         } catch (conversionError: unknown) {
@@ -51,19 +51,18 @@ export function useDeliveryNoteInvoiceConversion({
         try {
             if (businessYear == null) throw new Error('The delivery note business year is not available')
             const sourceYearCode = getSelectedBusinessYear()
-            const currentYear = await fetchCurrentBusinessYear()
+            const target = await resolveDocumentTarget(draft.issueDate, businessYear)
             if (pendingLookup.current !== lookup) return
-            const number = await findExistingInvoice(draft.deliveryNoteNumber, sourceYearCode)
-            if (pendingLookup.current !== lookup) return
-            const existingNumber = number ?? (sourceYearCode === currentYear.code
-                ? null
-                : await findExistingInvoice(draft.deliveryNoteNumber, currentYear.code))
+            const existingNumber = await findConversionMatch(
+                findExistingInvoice, draft.deliveryNoteNumber, sourceYearCode, target.code,
+                () => pendingLookup.current === lookup,
+            )
             if (pendingLookup.current !== lookup) return
             if (existingNumber) {
-                setMatch({ draft, number: existingNumber, businessYearCode: currentYear.code })
+                setMatch({ draft, number: existingNumber, target })
                 return
             }
-            convert(currentYear.code, invoiceNumberFromDeliveryNote(draft.deliveryNoteNumber))
+            convert(target, invoiceNumberFromDeliveryNote(draft.deliveryNoteNumber))
         } catch (lookupError: unknown) {
             if (pendingLookup.current !== lookup) return
             setError(lookupError instanceof Error
@@ -76,7 +75,7 @@ export function useDeliveryNoteInvoiceConversion({
     return {
         convertToInvoice,
         convertAnyway: () => {
-            if (currentMatch) convert(currentMatch.businessYearCode, '')
+            if (currentMatch) convert(currentMatch.target, '')
         },
         existingNumber: currentMatch?.number ?? null,
         dismissConfirmation: () => setMatch(null),

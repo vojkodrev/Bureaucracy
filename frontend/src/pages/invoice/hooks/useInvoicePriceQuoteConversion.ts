@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import { getSelectedBusinessYear, setSelectedBusinessYear } from '@/lib/business-year'
-import { fetchCurrentBusinessYear } from '@/lib/business-year-api'
+import { resolveDocumentTarget, selectDocumentTarget } from '@/lib/document-target'
 import type { PriceQuoteConversionDraft } from '@/pages/price-quote/hooks/usePriceQuoteDraft'
 import type { InvoiceDraft } from './useInvoiceDraft'
 
 type Options = {
     draft: InvoiceDraft
+    businessYear: number | null
     navigate: NavigateFunction
     allowNavigation: () => void
 }
 
-export function useInvoicePriceQuoteConversion({ draft, navigate, allowNavigation }: Options) {
+export function useInvoicePriceQuoteConversion({ draft, businessYear, navigate, allowNavigation }: Options) {
     const [error, setError] = useState<string | null>(null)
     const pendingLookup = useRef<object | null>(null)
 
-    useEffect(() => () => { pendingLookup.current = null }, [draft])
+    useEffect(() => () => { pendingLookup.current = null }, [draft, businessYear])
 
     const convertToPriceQuote = async () => {
         if (pendingLookup.current) return
@@ -23,9 +23,10 @@ export function useInvoicePriceQuoteConversion({ draft, navigate, allowNavigatio
         const lookup = {}
         pendingLookup.current = lookup
         try {
-            const currentYear = await fetchCurrentBusinessYear()
+            const target = await resolveDocumentTarget(draft.invoiceDate, businessYear)
             if (pendingLookup.current !== lookup) return
             const convertedInvoice: PriceQuoteConversionDraft = {
+                issueDate: target.date,
                 customerId: draft.customerId,
                 customerName: draft.customerName,
                 customerAddress: draft.customerAddress,
@@ -37,9 +38,7 @@ export function useInvoicePriceQuoteConversion({ draft, navigate, allowNavigatio
                 closingText: draft.closingText,
                 items: draft.invoiceItems.map((item, index) => ({ ...item, id: -index - 1 })),
             }
-            if (currentYear.code !== getSelectedBusinessYear()) {
-                setSelectedBusinessYear(currentYear.code)
-            }
+            selectDocumentTarget(target)
             allowNavigation()
             navigate('/price-quote', { state: { convertedInvoice } })
         } catch (conversionError: unknown) {

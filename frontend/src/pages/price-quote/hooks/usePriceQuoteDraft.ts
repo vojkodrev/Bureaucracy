@@ -19,7 +19,7 @@ export type PriceQuoteDraft = {
     items: InvoiceItem[]
 }
 
-export type PriceQuoteConversionDraft = Omit<PriceQuoteDraft, 'quoteNumber' | 'issueDate' | 'dueDate'>
+export type PriceQuoteConversionDraft = Omit<PriceQuoteDraft, 'quoteNumber' | 'dueDate'>
 
 export const emptyPriceQuoteDraft = (): PriceQuoteDraft => ({
     quoteNumber: '', customerId: '', customerName: '', customerAddress: '',

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import { resolveDuplicateTarget, selectDuplicateTarget } from '@/lib/document-duplicate'
+import { resolveDocumentTarget, selectDocumentTarget } from '@/lib/document-target'
 import { toast } from '@/lib/toast'
 import { fetchNextDeliveryNoteNumber } from '@/pages/delivery-note-search/delivery-note-search-api'
 import type { DeliveryNoteDraft } from './useDeliveryNoteDraft'
@@ -37,12 +37,12 @@ export function useDeliveryNoteDuplicate(options: Options) {
             duplicateNumber: undefined,
         }))
         try {
-            const target = await resolveDuplicateTarget(options.draft.issueDate, options.businessYear)
+            const target = await resolveDocumentTarget(options.draft.issueDate, options.businessYear)
             const number = await fetchNextDeliveryNoteNumber(
                 undefined,
                 target.code,
             )
-            selectDuplicateTarget(target, options.setBusinessYear)
+            selectDocumentTarget(target, options.setBusinessYear)
             const duplicate: DeliveryNoteDraft = {
                 ...options.draft,
                 deliveryNoteNumber: number,

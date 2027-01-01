@@ -26,6 +26,7 @@ export async function findExistingInvoice(
 
 export type DeliveryNoteForInvoice = {
     invoiceNumber?: string
+    invoiceDate: Date
     deliveryNoteNumber: string
     deliveryDate?: string
     customerId: string
@@ -44,6 +45,7 @@ export function deliveryNoteForInvoice(
     draft: DeliveryNoteDraft,
     businessYear: number | null,
     invoiceNumber: string,
+    invoiceDate: Date,
 ): DeliveryNoteForInvoice {
     if (businessYear == null) {
         throw new Error('The delivery note business year is not available')
@@ -54,6 +56,7 @@ export function deliveryNoteForInvoice(
         : number
     return {
         invoiceNumber,
+        invoiceDate,
         deliveryNoteNumber: `${normalizedNumber}/${businessYear}`,
         deliveryDate: draft.deliveryDate && dateForInput(draft.deliveryDate),
         customerId: draft.customerId,

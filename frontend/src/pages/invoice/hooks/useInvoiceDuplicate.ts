@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
-import { resolveDuplicateTarget, selectDuplicateTarget } from '@/lib/document-duplicate'
+import { resolveDocumentTarget, selectDocumentTarget } from '@/lib/document-target'
 import { dateAfterDays } from '@/lib/dates'
 import { toast } from '@/lib/toast'
 import { fetchCustomerPaymentTerm, fetchNextInvoiceNumber } from '../invoice-api'
@@ -39,7 +39,7 @@ export function useInvoiceDuplicate(options: Options) {
             duplicateInvoiceNumber: undefined, customerPaymentTerm: undefined,
         }))
         try {
-            const target = await resolveDuplicateTarget(draft.invoiceDate, businessYear)
+            const target = await resolveDocumentTarget(draft.invoiceDate, businessYear)
             const [numberResult, termResult] = await Promise.allSettled([
                 fetchNextInvoiceNumber(undefined, target.code),
                 fetchCustomerPaymentTerm(draft.customerId, target.code),
@@ -54,7 +54,7 @@ export function useInvoiceDuplicate(options: Options) {
                 return
             }
             const invoiceDate = target.date
-            selectDuplicateTarget(target, setBusinessYear)
+            selectDocumentTarget(target, setBusinessYear)
             const duplicateDraft: InvoiceDraft = {
                 ...draft, invoiceNumber: numberResult.value, invoiceDate,
                 dueDate: dateAfterDays(invoiceDate, termResult.value), paymentDate: undefined,
